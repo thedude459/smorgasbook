@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { openSite } from "../config/site";
+import { requireSignedIn } from "../core/access";
 import type { FormState } from "../ui/form-state";
 import { field, runForm } from "./run-form";
 import {
@@ -64,7 +65,8 @@ export async function resetPassword(
     const { accounts } = await openSite();
     const secret = field(form, "secret");
     const password = field(form, "newPassword");
-    await keepSession(await accounts.resetPassword(secret, password));
+    const { email } = await accounts.resetPassword(secret, password);
+    await keepSession(await accounts.signIn(email, password, null));
     return { goTo: "/" };
   });
 }
@@ -75,12 +77,10 @@ export async function changePassword(
 ): Promise<FormState> {
   return runForm("change-password", async () => {
     const { accounts } = await openSite();
-    const session = await accounts.changePassword(
-      await getPerson(),
-      field(form, "password"),
-      field(form, "newPassword"),
-    );
-    await keepSession(session);
+    const person = requireSignedIn(await getPerson());
+    const password = field(form, "newPassword");
+    await accounts.changePassword(person, field(form, "password"), password);
+    await keepSession(await accounts.signIn(person.email, password, null));
     return {
       done: "Your password is changed. Any other devices are signed out.",
     };

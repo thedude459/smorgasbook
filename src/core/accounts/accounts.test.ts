@@ -207,9 +207,10 @@ describe("passwords (ACC-4, ACC-7)", () => {
     const { secret } = await accounts.createResetLink(host, guest.id);
     expect(await accounts.isResetOpen(secret)).toBe(true);
 
-    const session = await accounts.resetPassword(secret, "a brand new one");
+    expect(await accounts.resetPassword(secret, "a brand new one")).toEqual(
+      guest,
+    );
 
-    expect(await accounts.findPerson(session.secret)).toEqual(guest);
     expect(await accounts.findPerson(old.secret)).toBeNull();
     expect(await accounts.isResetOpen(secret)).toBe(false);
     await expect(
@@ -242,12 +243,7 @@ describe("passwords (ACC-4, ACC-7)", () => {
     await expect(
       accounts.changePassword(host, "wrong", "a brand new one"),
     ).rejects.toEqual(failure("invalid-input"));
-    const session = await accounts.changePassword(
-      host,
-      password,
-      "a brand new one",
-    );
-    expect(await accounts.findPerson(session.secret)).toEqual(host);
+    await accounts.changePassword(host, password, "a brand new one");
     expect(await accounts.findPerson(other.secret)).toBeNull();
     await accounts.signIn(host.email, "a brand new one", null);
   });

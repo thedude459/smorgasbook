@@ -168,20 +168,19 @@ export class Accounts {
   }
 
   /**
-   * Changes a password and signs out every device but this one (ACC-7).
-   *
-   * @returns a new session for this device
+   * Changes a password and signs out every device, this one too (ACC-7). Sign
+   * in with the new password to go on.
    */
   async changePassword(
     actor: Person | null,
     currentPassword: string,
     newPassword: string,
-  ): Promise<Session> {
+  ): Promise<void> {
     const person = requireSignedIn(actor);
     const password = parse(newPasswordSchema, newPassword);
     await this.checkPassword(person, currentPassword);
     const { secret } = await this.addReset(person.id);
-    return this.resetPassword(secret, password);
+    await this.resetPassword(secret, password);
   }
 
   /** Lists every account, for the host alone. Sorted by name. */
@@ -225,12 +224,13 @@ export class Accounts {
   }
 
   /**
-   * Uses a reset link to choose a new password. Signs the person in here and
-   * out everywhere else (ACC-4).
+   * Uses a reset link to choose a new password, and signs the person out
+   * everywhere (ACC-4). Sign in with the new password to go on.
    *
+   * @returns whose password it is
    * @throws AppError if the link was used, replaced or has expired
    */
-  async resetPassword(secret: string, newPassword: string): Promise<Session> {
+  async resetPassword(secret: string, newPassword: string): Promise<Person> {
     const password = parse(newPasswordSchema, newPassword);
     const hash = hashSecret(secret);
     const reset = await this.store.findPasswordReset(hash, this.now());
@@ -248,8 +248,9 @@ export class Accounts {
       );
     }
     const person = await this.store.findPerson(reset.personId);
-    if (person) await forgetAttempts(this.store, "email", person.email);
-    return this.startSession(reset.personId);
+    if (!person) throw noSuchPerson();
+    await forgetAttempts(this.store, "email", person.email);
+    return person;
   }
 
   /** Deletes the person's own account and personal cookbook (ACC-6). */
