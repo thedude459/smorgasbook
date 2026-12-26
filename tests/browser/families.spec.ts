@@ -4,13 +4,13 @@ import {
   expectGoodPage,
   fillAccount,
   heading,
+  host,
   signIn,
   watchForProblems,
 } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
-const host = { email: "host@example.com", password: "host password one" };
 const cousin = { email: "cousin@example.com", password: "cousin password one" };
 
 let page: Page;

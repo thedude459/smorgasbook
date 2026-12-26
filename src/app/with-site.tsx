@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { SettingsError } from "../config/settings";
 import { openSite, type Site } from "../config/site";
-import { AppError } from "../core/errors";
+import { isAppError } from "../core/errors";
 
 /** Shows a page that needs the site, or why the site cannot be used. */
 export async function withSite(
@@ -30,7 +30,7 @@ export function explainProblem(error: unknown): string {
   if (error instanceof SettingsError) {
     return `The host has to fix a setting. ${error.message}`;
   }
-  if (error instanceof AppError && error.kind === "service-unavailable") {
+  if (isAppError(error) && error.kind === "service-unavailable") {
     return error.message;
   }
   throw error;

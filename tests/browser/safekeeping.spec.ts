@@ -3,16 +3,12 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   alertOn,
   expectGoodPage,
-  fillAccount,
   heading,
-  signIn,
+  openAsNewPerson,
   watchForProblems,
 } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
-
-const host = { email: "host@example.com", password: "host password one" };
-const keeper = { email: "keeper@example.com", password: "keeper password one" };
 
 let page: Page;
 let downloaded: string;
@@ -20,20 +16,8 @@ const problems: string[] = [];
 
 test.beforeAll(async ({ browser }) => {
   // Someone new, whose cookbook no other story uses
-  const hostPage = await (await browser.newContext()).newPage();
-  await hostPage.goto("/");
-  await signIn(hostPage, host);
-  await hostPage.getByRole("link", { name: "People" }).click();
-  await hostPage.getByRole("button", { name: /invit/i }).click();
-  const link = await hostPage.getByLabel("Link to pass on").inputValue();
-  await hostPage.context().close();
-
-  page = await (await browser.newContext()).newPage();
+  page = await openAsNewPerson(browser, "Test Keeper");
   watchForProblems(page, problems);
-  await page.goto(link);
-  await fillAccount(page, "Test Keeper", keeper);
-  await page.getByRole("button", { name: "Create your account" }).click();
-  await expect(heading(page)).toHaveText("My cookbook");
   await page.getByRole("link", { name: "Write a recipe" }).click();
   await page.getByLabel("Title").fill("Test pea soup");
   await page.getByLabel("The story").fill("</script><b>Thursdays</b>");

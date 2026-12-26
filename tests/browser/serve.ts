@@ -11,9 +11,9 @@ const drop = async () => {};
 const database =
   kind === "postgres"
     ? await openPostgres()
-    : kind === "sqlite"
-      ? { url: `file:${folder}/cookbook.db`, drop }
-      : { url: "postgres://nobody@127.0.0.1:1/unreachable", drop };
+    : kind === "no-database"
+      ? { url: "postgres://nobody@127.0.0.1:1/unreachable", drop }
+      : { url: `file:${folder}/cookbook.db`, drop };
 
 /** Loaded only when used, because it insists on a Postgres server in CI. */
 async function openPostgres() {

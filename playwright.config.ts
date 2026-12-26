@@ -1,14 +1,20 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const databases = [
+const sites = [
   { name: "sqlite", port: 3101 },
   // Skipped without a server, except in CI, where it must be there.
   ...(process.env.TEST_POSTGRES_URL || process.env.CI
     ? [{ name: "postgres", port: 3102 }]
     : []),
-  // To see what still works without one
+  // The browser engine of every iPhone. CI always has it.
+  ...(process.env.TEST_WEBKIT || process.env.CI
+    ? [{ name: "iphone", port: 3104 }]
+    : []),
+  // To see what still works without a database
   { name: "no-database", port: 3103 },
 ];
+
+const iphone = { ...devices["iPhone SE (3rd gen)"], launchOptions: {} };
 
 export default defineConfig({
   testDir: "tests/browser",
@@ -21,8 +27,11 @@ export default defineConfig({
     // For computers that have a browser but cannot download Playwright's
     launchOptions: { executablePath: process.env.CHROMIUM_PATH },
   },
-  projects: databases.flatMap(({ name, port }) => {
-    const use = { baseURL: `http://localhost:${port}` };
+  projects: sites.flatMap(({ name, port }) => {
+    const use = {
+      ...(name === "iphone" ? iphone : {}),
+      baseURL: `http://localhost:${port}`,
+    };
     if (name === "no-database") return { name, use, testMatch: /no-database/ };
     return [
       { name, use, testMatch: /accounts/ },
@@ -30,12 +39,12 @@ export default defineConfig({
       {
         name: `${name}-recipes`,
         use,
-        testMatch: /recipes|families|safekeeping/,
+        testMatch: /recipes|families|safekeeping|outsiders/,
         dependencies: [name],
       },
     ];
   }),
-  webServer: databases.map(({ name, port }) => ({
+  webServer: sites.map(({ name, port }) => ({
     command: `node tests/browser/serve.ts ${name} ${port}`,
     url: `http://localhost:${port}/sign-in`,
     gracefulShutdown: { signal: "SIGTERM", timeout: 10_000 },

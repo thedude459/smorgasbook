@@ -25,3 +25,13 @@ export class AppError extends Error {
     super(message, options);
   }
 }
+
+/**
+ * Tells whether a caught error is an {@link AppError}.
+ *
+ * Use this and not `instanceof`: Next.js can give a page and a route their
+ * own copies of this file, and `instanceof` does not know the other copy.
+ */
+export function isAppError(error: unknown): error is AppError {
+  return error instanceof Error && error.name === "AppError";
+}

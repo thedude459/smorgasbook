@@ -8,7 +8,7 @@ import { openSite } from "../config/site";
 import { visitorAddress } from "../config/visitor-address";
 import type { Session } from "../core/accounts/accounts";
 import type { Person } from "../core/accounts/person";
-import { AppError } from "../core/errors";
+import { isAppError } from "../core/errors";
 
 /**
  * Finds out who is signed in, once for each request.
@@ -33,7 +33,7 @@ export async function forPage<T>(rule: () => T | Promise<T>): Promise<T> {
   try {
     return await rule();
   } catch (error) {
-    if (error instanceof AppError) {
+    if (isAppError(error)) {
       if (error.kind === "not-signed-in") redirect("/sign-in");
       if (error.kind === "not-found" || error.kind === "not-allowed") {
         notFound();

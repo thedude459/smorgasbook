@@ -1,0 +1,86 @@
+import { expect, test, type Page } from "@playwright/test";
+import { findPaths, heading, openAsNewPerson } from "./helpers";
+
+/** Pages that open for whoever holds the secret, so not about access. */
+const byLink = ["/join/[secret]", "/reset/[secret]"];
+
+/** What only an owner of the family may open, not its other members. */
+const ownersOnly = [
+  "/cookbooks/[cookbookId]/backup",
+  "/cookbooks/[cookbookId]/download",
+];
+
+const paths = findPaths().filter((path) => !byLink.includes(path));
+const familyPaths = paths.filter((path) => path.includes("["));
+
+/** Words that only the family may see. */
+const secrets = /The Private Family|Secret test soup/;
+
+test("signed-in people reach only what is theirs (SHR-1, SHR-2)", async ({
+  browser,
+}) => {
+  const owner = await openAsNewPerson(browser, "Test Owner");
+  const member = await openAsNewPerson(browser, "Test Member");
+  const outsider = await openAsNewPerson(browser, "Test Outsider");
+  const ids = await startFamily(owner, member);
+  const open = async (who: Page, path: string) => {
+    const response = await who.request.get(fill(path, ids));
+    return { status: response.status(), text: await response.text() };
+  };
+
+  expect(familyPaths).toEqual(expect.arrayContaining(ownersOnly));
+  for (const path of familyPaths) {
+    // First that the address is right, or the refusals would prove nothing.
+    expect(await open(owner, path), path).toMatchObject({ status: 200 });
+
+    const asMember = ownersOnly.includes(path) ? 404 : 200;
+    expect(await open(member, path), path).toMatchObject({ status: asMember });
+
+    const refused = await open(outsider, path);
+    expect(refused.status, path).toBe(404);
+    expect(refused.text, path).not.toMatch(secrets);
+  }
+  for (const path of paths.filter((each) => !familyPaths.includes(each))) {
+    expect((await open(outsider, path)).text, path).not.toMatch(secrets);
+  }
+  expect((await open(outsider, "/people")).status).toBe(404);
+
+  for (const page of [owner, member, outsider]) await page.context().close();
+});
+
+/** @returns the ids that go in the addresses of its pages */
+async function startFamily(
+  owner: Page,
+  member: Page,
+): Promise<Record<string, string>> {
+  await owner.goto("/families");
+  await owner.getByLabel("Name of the family").fill("The Private Family");
+  await owner.getByRole("button", { name: "Start a family" }).click();
+  await expect(heading(owner)).toHaveText("The Private Family");
+  const familyId = lastPart(owner);
+  await owner.getByRole("button", { name: "Invite someone" }).click();
+  await member.goto(await owner.getByLabel("Link to pass on").inputValue());
+  await member.getByRole("button", { name: "Join this family" }).click();
+  await expect(member).toHaveURL("/families");
+
+  await owner.getByRole("link", { name: "Open the cookbook" }).click();
+  await expect(owner).toHaveURL(/cookbooks/);
+  const cookbookId = lastPart(owner);
+  await owner.getByRole("link", { name: "Write a recipe" }).click();
+  await owner.getByLabel("Title").fill("Secret test soup");
+  await owner.getByRole("button", { name: "Save recipe" }).click();
+  await expect(heading(owner)).toHaveText("Secret test soup");
+  return { familyId, cookbookId, recipeId: lastPart(owner) };
+}
+
+function lastPart(page: Page): string {
+  return page.url().split("/").at(-1)!;
+}
+
+function fill(path: string, ids: Record<string, string>): string {
+  return path.replace(/\[([^\]]+)\]/g, (_, name: string) => {
+    const id = ids[name];
+    if (!id) throw new Error(`Tell this test what goes in ${path}.`);
+    return id;
+  });
+}

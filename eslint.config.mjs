@@ -63,6 +63,19 @@ const config = [
     },
   },
   {
+    files: ["src/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "BinaryExpression[operator='instanceof'][right.name='AppError']",
+          message: "Use isAppError(), which also knows copies of AppError.",
+        },
+      ],
+    },
+  },
+  {
     files: ["src/**/*.ts", "src/**/*.tsx"],
     plugins: { tsdoc },
     rules: { "tsdoc/syntax": "error" },

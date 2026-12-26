@@ -45,7 +45,7 @@ A new dependency needs a reason in its pull request: what it saves, who maintain
 
 Automated tests use real Postgres and SQLite, a local S3-compatible server, and stand-ins for the AI services, so they are free and repeatable. Vercel Blob has no local version, so its adapter is also checked by hand on a real deployment before each release.
 
-The browser tests run on two setups: Postgres with S3-compatible storage, and SQLite with a local folder.
+The browser tests run on two setups: Postgres with S3-compatible storage, and SQLite with a local folder. They use Chrome's engine, and Safari's as on an iPhone. One test finds every page by itself and opens it as a stranger, and another as someone signed in who does not belong there.
 
 Stand-ins cannot show how well handwriting is read. Before 0.4.0, and whenever the reader changes, import at least five of the hardest real cards with one paid and one free model, and check every quantity. The README lists the models tried and how they did.
 

@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { SettingsError } from "../config/settings";
-import { AppError } from "../core/errors";
+import { AppError, isAppError } from "../core/errors";
 import type { FormState } from "../ui/form-state";
 import { isOurForm } from "./visitor";
 
@@ -29,7 +29,7 @@ export async function runForm(
     result = await work();
     console.info(`${name}: done`);
   } catch (error) {
-    if (error instanceof AppError) {
+    if (isAppError(error)) {
       console.info(`${name}: ${error.kind}`);
       return { error: error.message };
     }

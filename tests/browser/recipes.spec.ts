@@ -3,11 +3,10 @@ import {
   alertOn,
   expectGoodPage,
   heading,
+  host,
   signIn,
   watchForProblems,
 } from "./helpers";
-
-const host = { email: "host@example.com", password: "host password one" };
 
 test("someone writes and edits a recipe (BOOK-1 to 3, LANG-1)", async ({
   page,

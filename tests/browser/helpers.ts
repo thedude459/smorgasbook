@@ -1,5 +1,11 @@
+import { globSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
+
+export const host = {
+  email: "host@example.com",
+  password: "host password one",
+};
 
 export function heading(on: Page) {
   return on.getByRole("heading", { level: 1 });
@@ -54,4 +60,41 @@ export async function fillAccount(
   await on.getByLabel("Your name").fill(name);
   await on.getByLabel("Email address").fill(email);
   await on.getByLabel("Choose a password").fill(password);
+}
+
+/** Opens the site in a browser of their own, as the host. */
+async function openAsHost(browser: Browser): Promise<Page> {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto("/");
+  await signIn(page, host);
+  await expect(heading(page)).toHaveText("My cookbook");
+  return page;
+}
+
+/** Invites someone new, and opens the site as them. */
+export async function openAsNewPerson(
+  browser: Browser,
+  name: string,
+): Promise<Page> {
+  const hostPage = await openAsHost(browser);
+  await hostPage.goto("/people");
+  await hostPage.getByRole("button", { name: "Invite someone" }).click();
+  const link = await hostPage.getByLabel("Link to pass on").inputValue();
+  await hostPage.context().close();
+
+  const page = await (await browser.newContext()).newPage();
+  await page.goto(link);
+  const email = `${name.toLowerCase().replaceAll(" ", "-")}@example.com`;
+  await fillAccount(page, name, { email, password: `${name} password` });
+  await page.getByRole("button", { name: "Create your account" }).click();
+  await expect(heading(page)).toHaveText("My cookbook");
+  return page;
+}
+
+/** @returns every page and route, such as `/families/[familyId]` */
+export function findPaths(): string[] {
+  // Found by itself, so that a new one cannot be forgotten.
+  return globSync("src/app/**/{page.tsx,route.ts}")
+    .map((file) => file.replace(/^src\/app/, "").replace(/\/[^/]+$/, "") || "/")
+    .sort();
 }

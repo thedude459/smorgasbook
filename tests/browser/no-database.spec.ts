@@ -1,5 +1,5 @@
-import { globSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { findPaths } from "./helpers";
 
 /** Pages that may use the database before anyone signs in, and why. */
 const exceptions: Record<string, string> = {
@@ -8,10 +8,7 @@ const exceptions: Record<string, string> = {
   "/reset/[secret]": "Has to look up the reset link",
 };
 
-// Found by itself, so that a new page or route cannot be forgotten.
-const paths = globSync("src/app/**/{page.tsx,route.ts}")
-  .map((file) => file.replace(/^src\/app/, "").replace(/\/[^/]+$/, "") || "/")
-  .sort();
+const paths = findPaths();
 
 const unreachable = /cannot be reached right now/;
 

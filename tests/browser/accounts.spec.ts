@@ -4,6 +4,7 @@ import {
   expectGoodPage,
   fillAccount,
   heading,
+  host,
   signIn,
   watchForProblems,
 } from "./helpers";
@@ -11,7 +12,6 @@ import {
 // One story, because a site can be set up only once.
 test.describe.configure({ mode: "serial" });
 
-const host = { email: "host@example.com", password: "host password one" };
 const guest = { email: "guest@example.com", password: "guest password one" };
 
 let page: Page;
