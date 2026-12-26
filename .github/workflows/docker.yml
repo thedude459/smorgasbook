@@ -72,7 +72,8 @@ jobs:
       TEST_POSTGRES_URL: postgres://postgres:postgres@localhost:5432/postgres
     services:
       postgres:
-        image: postgres:17
+        # Only the part that uses it: GitHub starts nothing without a name.
+        image: ${{ matrix.part == 'postgres' && 'postgres:17' || '' }}
         env:
           # Only for this throwaway database
           POSTGRES_PASSWORD: postgres
