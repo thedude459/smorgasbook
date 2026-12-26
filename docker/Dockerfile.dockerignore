@@ -1,0 +1,8 @@
+# Only what the build needs, so that no database, setting or secret slips in
+*
+!package.json
+!package-lock.json
+!next.config.ts
+!tsconfig.json
+!src
+**/*.test.ts

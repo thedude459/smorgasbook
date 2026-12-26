@@ -2,7 +2,11 @@ node_modules/
 .next/
 .vercel/
 .env*
+!.env.example
 next-env.d.ts
 *.tsbuildinfo
 coverage/
 test-results/
+# Backups, as in docs/hosting/docker.md
+/docker/*.sql
+/docker/*.tar.gz
