@@ -18,12 +18,54 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  docker:
-    name: docker
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --file docker/Dockerfile --tag smorgasbook .
+      # As a host would, with HTTPS, on a name that needs no real certificate
+      - name: Start it with Compose
+        run: |
+          docker tag smorgasbook "$(docker compose --file docker/compose.yaml config --images app)"
+          docker compose --file docker/compose.yaml up --detach --wait
+          curl --insecure --fail --silent --show-error --retry 10 \
+            --retry-all-errors --output /dev/null https://localhost/sign-in
+        env:
+          DOMAIN: localhost
+      # It has been, now and then, and nobody knows by what (#67).
+      - name: Show what holds the ports
+        if: failure()
+        run: sudo ss --listening --tcp --numeric --processes 'sport = :80 or sport = :443'
+      # Its version tags were hijacked in March 2026, so it matters here above all
+      # that this names an exact commit. That also decides Trivy's version.
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: smorgasbook
+          severity: HIGH,CRITICAL
+          # Fails only on what an update can solve.
+          ignore-unfixed: true
+          exit-code: 1
+
+  # Each builds the image for itself, which is faster than passing it on.
+  stories:
+    name: stories in Docker (${{ matrix.browser }})
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
+    env:
+      TEST_IMAGE: smorgasbook
+      TEST_ENGINE: ${{ matrix.browser }}
+      TEST_POSTGRES_URL: postgres://postgres:postgres@localhost:5432/postgres
     services:
       postgres:
         image: postgres:17
@@ -39,31 +81,26 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build --file docker/Dockerfile --tag smorgasbook .
-      # Its version tags were hijacked in March 2026, so it matters here above all
-      # that this names an exact commit. That also decides Trivy's version.
-      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          image-ref: smorgasbook
-          severity: HIGH,CRITICAL
-          # Fails only on what an update can solve.
-          ignore-unfixed: true
-          exit-code: 1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: package.json
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps --only-shell chromium webkit
+      - run: npx playwright install --with-deps --only-shell "$TEST_ENGINE"
       - run: npm run test:browser
+
+  # The one name that main requires, however the parts above are split.
+  docker:
+    name: docker
+    needs: [image, stories]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Fail unless every part passed
         env:
-          TEST_IMAGE: smorgasbook
-          TEST_POSTGRES_URL: postgres://postgres:postgres@localhost:5432/postgres
-      # As a host would, with HTTPS, on a name that needs no real certificate
-      - name: Start it with Compose
+          RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          docker tag smorgasbook "$(docker compose --file docker/compose.yaml config --images app)"
-          docker compose --file docker/compose.yaml up --detach --wait
-          curl --insecure --fail --silent --show-error --retry 10 \
-            --retry-all-errors --output /dev/null https://localhost/sign-in
-        env:
-          DOMAIN: localhost
+          echo "$RESULTS"
+          for result in $RESULTS; do [ "$result" = success ]; done

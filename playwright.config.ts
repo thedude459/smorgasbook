@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const sites = [
+const everySite = [
   { name: "sqlite", port: 3101 },
   // Skipped without a server, except in CI, where it must be there.
   ...(process.env.TEST_POSTGRES_URL || process.env.CI
@@ -13,6 +13,13 @@ const sites = [
   // To see what still works without a database
   { name: "no-database", port: 3103 },
 ];
+
+// CI gives each engine a computer of its own. A new site runs in Chromium
+// unless this says otherwise, so none can be left out by mistake.
+const engine = process.env.TEST_ENGINE;
+const sites = everySite.filter(
+  ({ name }) => !engine || (name === "iphone") === (engine === "webkit"),
+);
 
 const iphone = { ...devices["iPhone SE (3rd gen)"], launchOptions: {} };
 
