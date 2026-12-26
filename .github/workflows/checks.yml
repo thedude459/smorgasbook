@@ -39,6 +39,8 @@ jobs:
           node-version-file: package.json
           cache: npm
       - run: npm ci
+      # Whether each package is the one its maintainer published
+      - run: npm audit signatures
       - run: npm run check
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run test:browser
