@@ -45,3 +45,7 @@ jobs:
           cmd_options: "-m 2 -T 10"
           fail_action: true
           allow_issue_writing: false
+      - name: Show what it found
+        if: always()
+        run: |
+          if [ -f report_md.md ]; then tee -a "$GITHUB_STEP_SUMMARY" < report_md.md; fi

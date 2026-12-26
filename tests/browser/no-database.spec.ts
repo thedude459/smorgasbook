@@ -53,3 +53,45 @@ test("signing in says when the database is unreachable", async ({ page }) => {
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.locator("p[role=alert]")).toHaveText(unreachable);
 });
+
+// `.github/zap-rules.tsv` relies on this.
+test("a form sent from another site is refused", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto("/sign-in");
+  const fields = await page
+    .locator("main form input")
+    .evaluateAll((inputs) =>
+      inputs.map((input) => [
+        (input as HTMLInputElement).name,
+        (input as HTMLInputElement).value || "someone@example.com",
+      ]),
+    );
+  const send = (origin: string) =>
+    page.request.post("/sign-in", {
+      headers: { origin },
+      multipart: Object.fromEntries(fields) as Record<string, string>,
+    });
+  const own = await send(new URL(page.url()).origin);
+  expect(await own.text()).toMatch(unreachable);
+  for (const origin of ["https://other.example", "null"]) {
+    const forged = await send(origin);
+    expect(forged.status()).toBe(500);
+    expect(await forged.text()).not.toMatch(unreachable);
+  }
+  await context.close();
+});
+
+test("pages tell the browser to protect them", async ({ page }) => {
+  const headers = (await page.request.get("/sign-in")).headers();
+  expect(headers["content-security-policy"]).toContain("default-src 'self'");
+  expect(headers["content-security-policy"]).toContain("object-src 'none'");
+  expect(headers["content-security-policy"]).not.toMatch(/unsafe|\*|data:/);
+  expect(headers).toMatchObject({
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "permissions-policy": expect.stringContaining("camera=()"),
+    "referrer-policy": "same-origin",
+    "x-content-type-options": "nosniff",
+  });
+});

@@ -1,2 +1,3 @@
 10044	IGNORE	(Big redirect: Next.js sends a page with its redirects, for browsers that do not follow them. It holds nothing about anyone)
 10202	IGNORE	(No anti-CSRF token: Next.js refuses forms sent from another site by comparing Origin with Host, and the session cookie is SameSite)
+20012	IGNORE	(The same as 10202, looked for in another way)
