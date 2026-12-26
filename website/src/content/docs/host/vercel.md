@@ -1,4 +1,7 @@
-# Run Smorgasbook on Vercel
+---
+title: Run it on Vercel
+description: Run Smorgasbook on the free plans of Vercel and Neon.
+---
 
 This runs Smorgasbook on Vercel, with the recipes in a Postgres database at [Neon](https://neon.com). Both have a free plan that is enough for a family. Vercel's free plan, Hobby, is for personal, non-commercial use.
 
@@ -39,7 +42,7 @@ Regularly, and **before every update**. On a computer with the Postgres tools, v
 pg_dump "postgresql://…" > smorgasbook.sql
 ```
 
-The file holds everyone's recipes and accounts, so keep it somewhere safe. Anyone can also download their own cookbook in the app, under "More…".
+The file holds everyone's recipes and accounts, so keep it somewhere safe. Anyone can also [download their own cookbook](/smorgasbook/how-to/download/) in the app.
 
 ## Update
 
@@ -53,4 +56,4 @@ Read the notes of the [release](https://github.com/thedude459/smorgasbook/releas
 - The connection to the database is always encrypted, and the server's identity is checked.
 - Visitors who are not signed in do not reach the database by opening a page, so passing bots do not use up the free plan.
 
-All settings are in [Architecture](../spec/2-architecture.md#settings).
+See also [every setting](/smorgasbook/host/settings/) and [how to invite people](/smorgasbook/host/people/).

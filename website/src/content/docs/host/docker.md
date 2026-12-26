@@ -1,4 +1,7 @@
-# Run Smorgasbook in Docker
+---
+title: Run it in Docker
+description: Run Smorgasbook on your own server, with the recipes in one file on its disk.
+---
 
 This runs Smorgasbook on your own server, with the recipes in one file on its disk. It needs no paid service.
 
@@ -37,7 +40,7 @@ docker run --rm -p 127.0.0.1:3000:3000 -e SITE_URL=http://localhost:3000 \
   -e SETUP_CODE=$(openssl rand -hex 16 | tee /dev/stderr) ghcr.io/thedude459/smorgasbook
 ```
 
-It shows the setup code. Open <http://localhost:3000/setup>. Everything is deleted when you stop it.
+It shows the setup code. Open `http://localhost:3000/setup`. Everything is deleted when you stop it.
 
 ### Without opening your home network
 
@@ -65,7 +68,7 @@ docker run --rm -v smorgasbook_data:/data -v "$PWD":/backup:ro busybox \
 docker compose start app
 ```
 
-Anyone can also download their own cookbook in the app, under "More…".
+Anyone can also [download their own cookbook](/smorgasbook/how-to/download/) in the app.
 
 ## Update
 
@@ -101,7 +104,7 @@ For a Postgres server elsewhere, set `DATABASE_URL` for the app in `compose.yaml
 
 ## Check or build the image yourself
 
-Every image is built and signed by [a public workflow](../../.github/workflows/publish.yml). To check that yours is, with [GitHub's command line tool](https://cli.github.com):
+Every image is built and signed by [a public workflow](https://github.com/thedude459/smorgasbook/blob/main/.github/workflows/publish.yml). To check that yours is, with [GitHub's command line tool](https://cli.github.com):
 
 ```bash
 gh attestation verify oci://ghcr.io/thedude459/smorgasbook:latest --repo thedude459/smorgasbook
@@ -119,4 +122,4 @@ docker build -f docker/Dockerfile -t smorgasbook .
 - Only the `https` part is open to the network. It gets and renews the certificate.
 - The recipes are not encrypted on the disk by Smorgasbook. Turn on disk encryption on the computer itself.
 
-All settings are in [Architecture](../spec/2-architecture.md#settings).
+See also [every setting](/smorgasbook/host/settings/) and [how to invite people](/smorgasbook/host/people/).

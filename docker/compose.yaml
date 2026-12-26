@@ -1,4 +1,5 @@
-# Smorgasbook with a certificate for HTTPS. See docs/hosting/docker.md.
+# Smorgasbook with a certificate for HTTPS. See
+# https://thedude459.github.io/smorgasbook/host/docker/
 name: smorgasbook
 
 services:

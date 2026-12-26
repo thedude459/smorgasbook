@@ -1,0 +1,42 @@
+/* The app's look (docs/spec/4-design.md), in Starlight's variables. */
+:root {
+  --sl-font: "Familjen Grotesk Variable";
+  --sl-color-white: #ffffff;
+  --sl-color-gray-1: #f8ecee;
+  --sl-color-gray-2: #e3cdd2;
+  --sl-color-gray-3: #c9aab1;
+  --sl-color-gray-4: #8a6870;
+  --sl-color-gray-5: #573841;
+  --sl-color-gray-6: #301b22;
+  --sl-color-black: #221318;
+  --sl-color-accent-low: #3a2028;
+  --sl-color-accent: #a3192f;
+  --sl-color-accent-high: #ffa3b0;
+}
+
+:root[data-theme="light"] {
+  --sl-color-white: #35141c;
+  --sl-color-gray-1: #35141c;
+  --sl-color-gray-2: #4d2a33;
+  --sl-color-gray-3: #71515a;
+  --sl-color-gray-4: #8a6870;
+  --sl-color-gray-5: #e0cbd0;
+  --sl-color-gray-6: #fbeef0;
+  --sl-color-gray-7: #fdf7f8;
+  --sl-color-black: #ffffff;
+  --sl-color-accent-low: #fbeef0;
+  --sl-color-accent: #a3192f;
+  --sl-color-accent-high: #7d1023;
+}
+
+header.header {
+  border-bottom: 3px solid #a3192f;
+}
+
+/* Screenshots of a phone */
+.sl-markdown-content img,
+.hero img {
+  max-width: min(100%, 20rem);
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 1rem;
+}

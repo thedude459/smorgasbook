@@ -6,7 +6,9 @@ node_modules/
 next-env.d.ts
 *.tsbuildinfo
 coverage/
+website/.astro/
+website/dist/
 test-results/
-# Backups, as in docs/hosting/docker.md
+# Backups, as in website/src/content/docs/host/docker.md
 /docker/*.sql
 /docker/*.tar.gz

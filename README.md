@@ -7,7 +7,9 @@
 
 **An open source, self-hosted family cookbook.** People keep a private cookbook each, and families build shared ones together. It runs on Vercel or in Docker, on Postgres or SQLite.
 
-> **Beta, before the first release (0.1.0).** Any 0.x release may bring breaking changes, but never lost recipes.
+**[Website: features, how-to and hosting guides](https://thedude459.github.io/smorgasbook/)**
+
+> **Beta.** Any 0.x release may bring breaking changes, but never lost recipes.
 
 ## Features
 
@@ -39,18 +41,7 @@ npm run dev
 
 Open <http://localhost:3000/setup> and create the first account with the setup code. The database is created and upgraded by itself.
 
-To host it for real, see the guides for [Docker](docs/hosting/docker.md) and [Vercel](docs/hosting/vercel.md).
-
-## Settings
-
-| Variable | Value |
-|---|---|
-| `DATABASE_URL` | `postgres://…`, or `file:/data/cookbook.db` for SQLite. Vercel needs Postgres |
-| `SITE_URL` | The site's address. Must be `https://`, except on localhost. Worked out by itself on Vercel |
-| `SETUP_CODE` | Creates the host's account, once, at `/setup`. At least 16 random characters |
-| `BEHIND_PROXY` | `yes` if a proxy you trust reports visitors' addresses. Always so on Vercel |
-
-A wrong or missing setting is named in the log and on the page.
+To host it for real, see the guides for [Docker](https://thedude459.github.io/smorgasbook/host/docker/) and [Vercel](https://thedude459.github.io/smorgasbook/host/vercel/), and [every setting](https://thedude459.github.io/smorgasbook/host/settings/).
 
 ## How it is built
 
@@ -65,6 +56,8 @@ src/
 └── app/        Pages, actions and routes (Next.js)
 ```
 
+The [website](website/) is a folder of its own with its own packages, so none of it reaches the app.
+
 Every access decision is made in `src/core/access.ts`. Every data store passes the same contract tests.
 
 ## Development
@@ -75,6 +68,8 @@ Every access decision is made in `src/core/access.ts`. Every data store passes t
 | `npm run check` | Layout, lint, unused code, types, tests with coverage, and build |
 | `npm test` | Unit, access and contract tests |
 | `npm run test:browser` | Playwright and accessibility tests, on the last build. Needs `npx playwright install chromium` once |
+
+To work on the website, run `npm ci` and `npm run dev` in `website/`.
 
 [AGENTS.md](AGENTS.md) explains testing against Postgres and the iPhone browser.
 

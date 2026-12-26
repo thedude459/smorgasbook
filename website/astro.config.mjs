@@ -1,0 +1,57 @@
+import starlight from "@astrojs/starlight";
+import { defineConfig } from "astro/config";
+import starlightLinksValidator from "starlight-links-validator";
+
+const repository = "https://github.com/thedude459/smorgasbook";
+
+export default defineConfig({
+  site: "https://thedude459.github.io",
+  base: "/smorgasbook",
+  integrations: [
+    starlight({
+      title: "Smorgasbook",
+      description:
+        "The open source family cookbook. Keep your family's recipes together, on a site of your own.",
+      logo: { src: "./src/assets/logo.svg", alt: "" },
+      customCss: [
+        "@fontsource-variable/familjen-grotesk",
+        "./src/styles/theme.css",
+      ],
+      social: [{ icon: "github", label: "GitHub", href: repository }],
+      // Long commands wrap, so that nothing has to scroll sideways on a phone.
+      expressiveCode: { defaultProps: { wrap: true } },
+      // A broken link, also to a heading, fails the build.
+      plugins: [starlightLinksValidator()],
+      sidebar: [
+        { label: "Features", link: "/features/" },
+        {
+          label: "How to",
+          items: [
+            { label: "Join and sign in", link: "/how-to/join/" },
+            { label: "Write and find recipes", link: "/how-to/recipes/" },
+            { label: "Share with your family", link: "/how-to/families/" },
+            { label: "Download and restore", link: "/how-to/download/" },
+          ],
+        },
+        {
+          label: "Host it",
+          items: [
+            { label: "Before you start", link: "/host/start/" },
+            { label: "On Vercel", link: "/host/vercel/" },
+            { label: "In Docker", link: "/host/docker/" },
+            { label: "Settings", link: "/host/settings/" },
+            { label: "Look after people", link: "/host/people/" },
+          ],
+        },
+        {
+          label: "Project",
+          items: [
+            { label: "What changed", link: `${repository}/releases` },
+            { label: "Report a problem", link: `${repository}/issues` },
+            { label: "Source code", link: repository },
+          ],
+        },
+      ],
+    }),
+  ],
+});

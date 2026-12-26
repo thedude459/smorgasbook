@@ -6,3 +6,6 @@ package-lock.json
 # Documents are laid out by hand
 *.md
 coverage/
+website/.astro/
+website/dist/
+website/package-lock.json

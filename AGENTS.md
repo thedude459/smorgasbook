@@ -45,7 +45,8 @@ Write the answers under **Security** in the pull request. Fix a security problem
 - Make a data store change in every adapter, and in the shared contract suite.
 - Test behaviour, including failures. Name the requirement ID in the test.
 - Use the spec's words for things: *cookbook*, *recipe*, *scan*, *member*, *guest*.
-- Write the repository for developers: README, changelog, documents and pull requests. Write the app itself for families, in plain words.
+- Write the repository for developers: README, changelog, documents and pull requests. Write the app itself and `website/` for families and hosts, in plain words.
+- Update the pages in `website/` in the same pull request when what people see or set changes. They describe the next release, in the app's own words for its buttons. Never name anyone's own site there.
 - Leave `CHANGELOG.md` alone. It is written from [pull request titles](CONTRIBUTING.md#titles).
 - Record a lasting technical choice in `docs/decisions/`.
 - Say plainly what you did not test or could not finish.

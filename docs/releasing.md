@@ -7,7 +7,9 @@ For the maintainer. [Release Please](https://github.com/googleapis/release-pleas
 1. Release Please keeps a pull request open named `chore(main): release X.Y.Z`. It appears after the first `feat` or `fix` since the last release, and updates itself.
 2. Check that the release is [ready](spec/3-development.md#build-order), and read the changelog in that pull request. To change a line, edit the merged pull request it came from, as described below. Edits to the release pull request itself are overwritten.
 3. Merge it. Release Please creates the tag and a GitHub release, marked as a pre-release until 1.0.0.
-4. [Publish](../.github/workflows/publish.yml) then builds, scans and signs the Docker image for amd64 and arm64, and moves the `release` branch. That updates the live site on Vercel. If it fails, nothing is sent to hosts: fix the cause and re-run it, or release a fix.
+4. [Publish](../.github/workflows/publish.yml) then builds, scans and signs the Docker image for amd64 and arm64, and moves the `release` branch. That updates sites on Vercel that follow it. If it fails, nothing is sent to hosts: fix the cause and re-run it, or release a fix.
+
+[Website](../.github/workflows/website.yml) publishes the documentation at the same time. To correct a page between releases, merge the change and start that workflow by hand on `main`, unless `main` already describes something unreleased.
 
 ## Correct a line in the changelog
 
@@ -36,10 +38,11 @@ Needed once for the repository. Until step 4 is done, the workflow is skipped.
 3. **An environment for the key,** so that only `main` can use it. Settings → Environments → New environment, named `release`. Under deployment branches and tags, choose "Selected branches and tags" and add `main`. Add an environment secret named `RELEASE_APP_PRIVATE_KEY` with everything in the `.pem` file, then delete the file.
 4. **The app's client ID.** Settings → Secrets and variables → Actions → Variables → New repository variable, named `RELEASE_APP_CLIENT_ID`. This is not a secret.
 5. **The title check.** Add `title` to the required checks for `main`.
+6. **The website.** Settings → Pages → Source: **GitHub Actions**. Then Settings → Environments → `github-pages` → add a deployment rule for the **tag** `v*`, because a release runs from its tag. Start [Website](../.github/workflows/website.yml) by hand once.
 
 After the first release:
 
-6. **Make the image public.** On the repository's page, under Packages, open `smorgasbook` → Package settings → Change visibility.
-7. **Let Vercel follow releases.** In the project's settings, under Environments → Production, change the branch from `main` to `release`. From then on, merging to `main` changes nothing for a family.
+7. **Make the image public.** On the repository's page, under Packages, open `smorgasbook` → Package settings → Change visibility.
+8. **Let Vercel follow releases.** In the project's settings, under Environments → Production, change the branch from `main` to `release`. From then on, merging to `main` changes nothing for a family.
 
 If the key may have leaked, delete it in the app's settings and generate a new one.

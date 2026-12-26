@@ -56,6 +56,7 @@ Stand-ins cannot show how well handwriting is read. Before 0.4.0, and whenever t
 - Prettier, ESLint, Knip and strict type checking
 - Unit, access, contract and browser tests, with at least 80% of `core/` and `adapters/` covered
 - Automated accessibility checks on every page
+- A build of the website, where a broken link is an error
 - A production build, and a Docker image that has no known serious vulnerability with a fix and passes the browser tests
 - CodeQL for security mistakes in the code, zizmor for those in the workflows, and a scan for secrets
 - A check that every package is the one its maintainer published
@@ -191,10 +192,10 @@ Also:
 
 | What | Where | For |
 |---|---|---|
-| **README, changelog** | Top of the repository | Developers, and hosts deciding whether to use it. The app itself speaks to families |
+| **README, changelog** | Top of the repository | Developers |
 | **TSDoc comments** | On every port, and everything `core/` exports | Contributors |
 | **Decision records** | `docs/decisions/`, one short page each: the situation, the choice, the consequences | Anyone asking "why?" |
-| **Host guide** | `docs/hosting/`: Vercel, Docker, settings, backup, upgrades | Hosts |
+| **[Website](https://thedude459.github.io/smorgasbook/)** | `website/`: features, how-to, and guides for Vercel, Docker, settings, backup and upgrades. Built with Starlight, and published with each release; see [decision 5](../decisions/0005-website.md) | Families, hosts, and anyone deciding whether to use it |
 | **`CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`** | Top of the repository | Contributors, and people reporting a security problem privately |
 | **`AGENTS.md`** | Top of the repository | AI coding tools, which follow the same rules and reviews as people |
 

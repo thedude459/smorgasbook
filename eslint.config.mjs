@@ -29,7 +29,15 @@ function mayNotUse(folder, others, packages = []) {
 }
 
 const config = [
-  { ignores: [".next/**", "coverage/**", "next-env.d.ts"] },
+  {
+    ignores: [
+      ".next/**",
+      "coverage/**",
+      "next-env.d.ts",
+      "website/.astro/**",
+      "website/dist/**",
+    ],
+  },
   ...nextVitals,
   ...nextTypescript,
   mayNotUse(

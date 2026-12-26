@@ -48,6 +48,22 @@ updates:
       - dependency-name: typescript
         versions: [">=6.1"]
 
+  # Not part of the app, so its updates never cause a release.
+  - package-ecosystem: npm
+    directory: /website
+    commit-message:
+      prefix: "docs"
+      include: scope
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+      semver-major-days: 21
+    groups:
+      website:
+        patterns: ["*"]
+
   - package-ecosystem: github-actions
     directory: /
     commit-message:
