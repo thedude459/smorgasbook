@@ -7,6 +7,7 @@ const config: NextConfig = {
       source: "/:path*",
       headers: [
         // No other site may load anything from here or keep a hold on its window.
+        { key: "Cross-Origin-Embedder-Policy", value: "require-corp" },
         { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
         { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
         {

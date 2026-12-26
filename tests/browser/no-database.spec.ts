@@ -96,6 +96,7 @@ test("pages tell the browser to protect them", async ({ page }) => {
   expect(headers["content-security-policy"]).toContain("object-src 'none'");
   expect(headers["content-security-policy"]).not.toMatch(/unsafe|\*|data:/);
   expect(headers).toMatchObject({
+    "cross-origin-embedder-policy": "require-corp",
     "cross-origin-opener-policy": "same-origin",
     "cross-origin-resource-policy": "same-origin",
     "permissions-policy": expect.stringContaining("camera=()"),
