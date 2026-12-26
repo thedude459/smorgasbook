@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { OpenCookbook } from "../../core/recipes/cookbooks";
 
 /** What someone sees when they open a cookbook. */
-export function RecipeList({ cookbook, recipes }: OpenCookbook) {
+export function RecipeList({ cookbook, recipes, isOwner }: OpenCookbook) {
   const path = `/cookbooks/${cookbook.id}`;
   return (
     <>
@@ -34,6 +34,18 @@ export function RecipeList({ cookbook, recipes }: OpenCookbook) {
         <p>
           <Link href={`/families/${cookbook.owner.familyId}`}>
             Who is in this family
+          </Link>
+        </p>
+      )}
+      <p>
+        <Link href={`${path}/deleted`} prefetch={false}>
+          Deleted recipes
+        </Link>
+      </p>
+      {isOwner && (
+        <p>
+          <Link href={`${path}/backup`} prefetch={false}>
+            Download or restore
           </Link>
         </p>
       )}

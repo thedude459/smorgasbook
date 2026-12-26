@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { openSite } from "../../config/site";
 import { NewPasswordField, PasswordField } from "../../ui/field";
 import { Form } from "../../ui/form";
 import { changePassword, deleteOwnAccount } from "../actions";
@@ -8,6 +9,8 @@ export const metadata: Metadata = { title: "Your account" };
 
 export default async function AccountPage() {
   const person = await getSignedIn();
+  const { cookbooks } = await openSite();
+  const [own] = await cookbooks.list(person);
   return (
     <>
       <h1>Your account</h1>
@@ -32,6 +35,11 @@ export default async function AccountPage() {
             This deletes your account and everything in your own cookbook. It
             cannot be undone. Recipes you added to a family’s cookbook stay
             there.
+          </p>
+          <p>
+            <a href={`/cookbooks/${own!.id}/download`}>
+              Download your cookbook first
+            </a>
           </p>
           <Form action={deleteOwnAccount} submit="Delete for good" danger>
             <PasswordField />

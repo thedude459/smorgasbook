@@ -1,0 +1,207 @@
+import { z } from "zod";
+import { AppError } from "../errors";
+import type { Recipe, RecipeContent } from "./recipe";
+import { recipeFormSchema, toRecipeForm } from "./recipe-form";
+
+/**
+ * The file a cookbook is downloaded as: a web page that any browser can show,
+ * with the same recipes inside in the schema.org format, for this app and
+ * others to read. See `docs/decisions/0003-a-cookbook-file-is-a-web-page.md`.
+ */
+
+/**
+ * The largest file that can be restored, in bytes. It holds well over a
+ * thousand ordinary recipes, and Vercel accepts little more than this.
+ */
+export const MAX_FILE_BYTES = 4_000_000;
+
+const MAX_RECIPES = 5_000;
+
+// A file from a newer format than this is refused. New fields that older
+// versions may ignore do not need a new number.
+const FORMAT = 1;
+
+const text = z.string().default("");
+
+const recipeInFileSchema = z.object({
+  name: z.string(),
+  author: z.object({ name: z.string() }).optional(),
+  description: text,
+  recipeYield: text,
+  prepTime: text,
+  cookTime: text,
+  recipeIngredient: z.array(z.string()).default([]),
+  recipeInstructions: z.array(z.object({ text: z.string() })).default([]),
+  comment: z.object({ text: z.string() }).optional(),
+  keywords: z.array(z.string().max(100)).max(100).default([]),
+  inLanguage: text,
+});
+
+const fileSchema = z.object({
+  "@graph": z.array(recipeInFileSchema).max(MAX_RECIPES),
+});
+
+/** Writes a cookbook as a file (BOOK-8). */
+export function writeCookbookFile(name: string, recipes: Recipe[]): string {
+  const data = {
+    "@context": "https://schema.org",
+    "@graph": recipes.map((recipe) => ({
+      ...describeRecipe(recipe.content),
+      dateCreated: recipe.addedAt.toISOString(),
+      dateModified: recipe.changedAt.toISOString(),
+    })),
+  };
+  // Without "<", nothing in a recipe can end the script early.
+  const json = JSON.stringify(data).replaceAll("<", "\\u003c");
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width">
+<title>${escape(name)}</title>
+<script type="application/ld+json" id="smorgasbook-${FORMAT}">${json}</script>
+<style>
+:root { color-scheme: light dark }
+body { max-width: 34rem; margin: 0 auto; padding: 1rem; font: 1.125rem/1.6 Georgia, serif; overflow-wrap: anywhere }
+article { margin-top: 3rem; border-top: 1px solid; break-before: page }
+.written { white-space: pre-line }
+</style>
+</head>
+<body>
+<h1>${escape(name)}</h1>
+<ol>
+${recipes.map(({ content }, i) => `<li><a href="#recipe-${i + 1}">${escape(content.title)}</a></li>`).join("\n")}
+</ol>
+${recipes.map(({ content }, i) => showRecipe(content, `recipe-${i + 1}`)).join("\n")}
+</body>
+</html>
+`;
+}
+
+/**
+ * Reads the recipes from a downloaded file (BOOK-9). They keep to the same
+ * limits as recipes that are typed in, because anyone can edit a file.
+ *
+ * @throws AppError of the kind `invalid-input`
+ */
+export function readCookbookFile(file: string): RecipeContent[] {
+  const start =
+    /<script type="application\/ld\+json" id="smorgasbook-(\d{1,4})">/.exec(
+      file,
+    );
+  if (!start) throw notACookbook();
+  if (Number(start[1]) > FORMAT) {
+    throw new AppError(
+      "invalid-input",
+      "This file comes from a newer version of Smorgasbook. Ask your host to update this site first.",
+    );
+  }
+  const from = start.index + start[0].length;
+  const to = file.indexOf("</script>", from);
+  const found = fileSchema.safeParse(parseJson(file.slice(from, to)));
+  if (to === -1 || !found.success) throw notACookbook();
+  return found.data["@graph"].map(readRecipe);
+}
+
+/** Tells whether two recipes say the same. */
+export function fingerprint(content: RecipeContent): string {
+  return JSON.stringify(describeRecipe(content));
+}
+
+/** Leaves out what was not written down. */
+function describeRecipe(content: RecipeContent) {
+  const { fromPerson, ingredients, steps, notes, tags } = content;
+  return {
+    "@type": "Recipe",
+    name: content.title,
+    author: fromPerson ? { "@type": "Person", name: fromPerson } : undefined,
+    description: content.description || undefined,
+    recipeYield: content.servings || undefined,
+    // As written. The format prefers "PT1H", but "until golden" has no such form.
+    prepTime: content.prepTime || undefined,
+    cookTime: content.cookTime || undefined,
+    recipeIngredient: ingredients.length > 0 ? ingredients : undefined,
+    recipeInstructions:
+      steps.length > 0
+        ? steps.map((step) => ({ "@type": "HowToStep", text: step }))
+        : undefined,
+    comment: notes ? { "@type": "Comment", text: notes } : undefined,
+    keywords: tags.length > 0 ? tags : undefined,
+    inLanguage: content.language || undefined,
+  };
+}
+
+function readRecipe(recipe: z.infer<typeof recipeInFileSchema>): RecipeContent {
+  const tags = recipe.keywords;
+  const form = toRecipeForm({
+    title: recipe.name,
+    fromPerson: recipe.author?.name ?? "",
+    description: recipe.description,
+    servings: recipe.recipeYield,
+    prepTime: recipe.prepTime,
+    cookTime: recipe.cookTime,
+    ingredients: recipe.recipeIngredient,
+    steps: recipe.recipeInstructions.map((step) => step.text),
+    notes: recipe.comment?.text ?? "",
+    tags,
+    language: recipe.inLanguage,
+  });
+  const checked = recipeFormSchema.safeParse(form);
+  if (checked.success) return { ...checked.data, tags };
+  const title = recipe.name.trim().slice(0, 50) || "without a title";
+  throw new AppError(
+    "invalid-input",
+    `Nothing was restored, because of the recipe “${title}”: ${checked.error.issues[0]!.message}`,
+  );
+}
+
+function showRecipe(content: RecipeContent, id: string): string {
+  const lang = content.language ? ` lang="${escape(content.language)}"` : "";
+  const show = (before: string, value: string, after: string) =>
+    value && before + escape(value) + after;
+  const list = (title: string, tag: "ul" | "ol", lines: string[]) =>
+    lines.length === 0
+      ? ""
+      : `<h3>${title}</h3>\n<${tag}${lang}>\n${lines.map((line) => `<li>${escape(line)}</li>`).join("\n")}\n</${tag}>`;
+  return [
+    `<article id="${id}">`,
+    `<h2${lang}>${escape(content.title)}</h2>`,
+    show("<p>From ", content.fromPerson, "</p>"),
+    show(`<p class="written"${lang}>`, content.description, "</p>"),
+    show(`<p>Servings: <span${lang}>`, content.servings, "</span></p>"),
+    show(`<p>Preparation: <span${lang}>`, content.prepTime, "</span></p>"),
+    show(`<p>Cooking: <span${lang}>`, content.cookTime, "</span></p>"),
+    list("Ingredients", "ul", content.ingredients),
+    list("Steps", "ol", content.steps),
+    show(`<h3>Notes</h3>\n<p class="written"${lang}>`, content.notes, "</p>"),
+    show("<p>Tags: ", content.tags.join(", "), "</p>"),
+    "</article>",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+function escape(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function parseJson(json: string): unknown {
+  try {
+    return JSON.parse(json);
+  } catch {
+    // The caller refuses anything that is not a cookbook.
+    return null;
+  }
+}
+
+function notACookbook(): AppError {
+  return new AppError(
+    "invalid-input",
+    "This is not a cookbook from Smorgasbook, so nothing was restored. Choose a file you downloaded here before. Its name ends in .html.",
+  );
+}

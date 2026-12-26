@@ -67,8 +67,13 @@ export default async function FamilyPage({
           <summary>Delete this family…</summary>
           <p>
             This deletes the family’s cookbook with every recipe in it, for
-            everyone. It cannot be undone. Copy the recipes you want to keep to
-            your own cookbook first.
+            everyone. It cannot be undone, so download the cookbook first. You
+            can restore the file into any other cookbook.
+          </p>
+          <p>
+            <a href={`/cookbooks/${cookbookId}/download`}>
+              Download the cookbook
+            </a>
           </p>
           <Form action={deleteFamily} submit="Delete for good" danger>
             {theFamily}

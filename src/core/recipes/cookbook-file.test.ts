@@ -1,0 +1,138 @@
+import { describe, expect, it } from "vitest";
+import { readCookbookFile, writeCookbookFile } from "./cookbook-file";
+import type { Recipe, RecipeContent } from "./recipe";
+
+const now = new Date("2026-03-01T12:00:00.000Z");
+
+const full: RecipeContent = {
+  title: "Test köttbullar & <b>more</b>",
+  fromPerson: 'Grandma "Test"',
+  description: "Every winter.\n\n</script><script>alert(1)</script>",
+  servings: "4 to 6",
+  prepTime: "about an hour",
+  cookTime: "until brown",
+  ingredients: ["butter the size of an egg", "½ onion <!-- small -->"],
+  steps: ["Mix.", "Fry at 200° & wait."],
+  notes: "Good with lingonberries\u2028and \u0000 potatoes",
+  tags: ["winter", "Sweden"],
+  language: "sv",
+};
+
+const bare: RecipeContent = {
+  title: "Test tea",
+  fromPerson: "",
+  description: "",
+  servings: "",
+  prepTime: "",
+  cookTime: "",
+  ingredients: [],
+  steps: [],
+  notes: "",
+  tags: [],
+  language: "",
+};
+
+function recipe(content: RecipeContent): Recipe {
+  return {
+    id: "id",
+    cookbookId: "book",
+    content,
+    addedBy: "secret-person-id",
+    addedAt: now,
+    changedBy: "secret-person-id",
+    changedAt: now,
+    version: 1,
+    deletedAt: null,
+    copiedFrom: null,
+  };
+}
+
+function fileWith(json: string, format = "1") {
+  return `<script type="application/ld+json" id="smorgasbook-${format}">${json}</script>`;
+}
+
+const refusal = (message: RegExp) =>
+  expect.objectContaining({
+    kind: "invalid-input",
+    message: expect.stringMatching(message),
+  });
+
+describe("a cookbook file (BOOK-8, BOOK-9)", () => {
+  it("gives back every word", () => {
+    const file = writeCookbookFile("Test", [recipe(full), recipe(bare)]);
+    expect(readCookbookFile(file)).toEqual([full, bare]);
+  });
+
+  it("gives back an empty cookbook", () => {
+    expect(readCookbookFile(writeCookbookFile("Test", []))).toEqual([]);
+  });
+
+  it("holds schema.org recipes for other apps", () => {
+    const file = writeCookbookFile("Test", [recipe(full)]);
+    const json = /ld\+json" id="[^"]+">(.*?)<\/script>/s.exec(file)![1]!;
+    expect(JSON.parse(json)).toMatchObject({
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Recipe",
+          name: full.title,
+          author: { "@type": "Person", name: full.fromPerson },
+          recipeIngredient: full.ingredients,
+          recipeInstructions: [
+            { "@type": "HowToStep", text: "Mix." },
+            { "@type": "HowToStep", text: full.steps[1] },
+          ],
+        },
+      ],
+    });
+  });
+
+  it("cannot be made to run what is written in a recipe or name", () => {
+    const evil = { ...full, language: '"><script>', tags: ["<script>"] };
+    const file = writeCookbookFile("<script>Test", [recipe(evil)]);
+    expect(file.match(/<script/g)).toHaveLength(1);
+    expect(file.match(/<\/script/g)).toHaveLength(1);
+    expect(file).not.toContain("<b>");
+    expect(file).not.toContain("<!--");
+    expect(file).toContain("default-src 'none'");
+  });
+
+  it("does not give away the ids of people", () => {
+    const file = writeCookbookFile("Test", [recipe(full)]);
+    expect(file).not.toContain("secret-person-id");
+  });
+
+  it("reads a file that lacks what is not written down", () => {
+    const file = fileWith('{"@graph":[{"name":" Test tea ","future":1}]}');
+    expect(readCookbookFile(file)).toEqual([bare]);
+  });
+
+  it.each([
+    ["an empty file", ""],
+    ["another page", "<html><script>1</script></html>"],
+    ["a file that was cut off", fileWith("{").replace("</script>", "")],
+    ["broken contents", fileWith("{")],
+    ["other contents", fileWith("[1]")],
+    ["a wrong kind of value", fileWith('{"@graph":[{"name":5}]}')],
+    [
+      "too many recipes",
+      fileWith(JSON.stringify({ "@graph": Array(5001).fill({ name: "a" }) })),
+    ],
+  ])("refuses %s", (_, file) => {
+    expect(() => readCookbookFile(file)).toThrow(refusal(/not a cookbook/));
+  });
+
+  it("refuses a file from a newer format", () => {
+    const file = fileWith('{"@graph":[]}', "2");
+    expect(() => readCookbookFile(file)).toThrow(refusal(/newer version/));
+  });
+
+  it.each([
+    [{ name: "Test pie", recipeYield: "x".repeat(201) }, /“Test pie”.*serving/],
+    [{ name: " " }, /“without a title”.*title/],
+    [{ name: "Test pie", inLanguage: "<script>" }, /“Test pie”.*language/],
+  ])("keeps to the limits of the form, naming the recipe", (entry, message) => {
+    const file = fileWith(JSON.stringify({ "@graph": [entry] }));
+    expect(() => readCookbookFile(file)).toThrow(refusal(message));
+  });
+});

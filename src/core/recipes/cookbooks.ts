@@ -5,14 +5,32 @@ import { AppError } from "../errors";
 import { parse } from "../parse";
 import type { DataStore } from "../ports/data-store";
 import type { Cookbook } from "./cookbook";
+import {
+  fingerprint,
+  MAX_FILE_BYTES,
+  readCookbookFile,
+  writeCookbookFile,
+} from "./cookbook-file";
 import type { Recipe, RecipeContent } from "./recipe";
 import { recipeFormSchema, type RecipeForm } from "./recipe-form";
+
+const KEEP_DELETED_MS = 30 * 24 * 60 * 60_000;
 
 /** A cookbook with what is in it. */
 export interface OpenCookbook {
   cookbook: Cookbook;
   /** Sorted by title. */
   recipes: Recipe[];
+  /** Whether the person may download and restore the whole cookbook. */
+  isOwner: boolean;
+}
+
+/** A recipe that can still be restored. */
+export interface DeletedRecipe {
+  recipe: Recipe;
+  deletedAt: Date;
+  /** When it is removed for good. */
+  goneAfter: Date;
 }
 
 /** A recipe with the names that go with it. */
@@ -59,10 +77,16 @@ export class Cookbooks {
 
   /** @throws AppError if the person may not see this cookbook */
   async open(actor: Person | null, cookbookId: string): Promise<OpenCookbook> {
-    const cookbook = await requireCookbook(this.store, actor, cookbookId);
-    const recipes = await this.store.listRecipes(cookbook.id);
-    recipes.sort((a, b) => a.content.title.localeCompare(b.content.title));
-    return { cookbook, recipes };
+    const access = await requireCookbook(this.store, actor, cookbookId);
+    const [recipes] = await Promise.all([
+      this.listByTitle(cookbookId),
+      this.clearDeleted(cookbookId),
+    ]);
+    return {
+      cookbook: access.cookbook,
+      recipes,
+      isOwner: access.role === "owner",
+    };
   }
 
   /** @throws AppError if there is no such recipe the person may see */
@@ -80,7 +104,7 @@ export class Cookbooks {
     cookbookId: string,
     recipeId: string,
   ): Promise<OpenRecipe> {
-    const cookbook = await requireCookbook(this.store, actor, cookbookId);
+    const { cookbook } = await requireCookbook(this.store, actor, cookbookId);
     const recipe = await this.store.findRecipe(cookbookId, recipeId);
     if (!recipe) throw noSuchRecipe();
     if (cookbook.owner.kind === "person") {
@@ -110,9 +134,11 @@ export class Cookbooks {
     form: RecipeForm,
   ): Promise<string> {
     const person = requireSignedIn(actor);
-    const cookbook = await requireCookbook(this.store, person, cookbookId);
-    const content = parse(recipeFormSchema, form);
-    return this.add(person, cookbook, { ...content, tags: [] }, null);
+    await requireCookbook(this.store, person, cookbookId);
+    const content = { ...parse(recipeFormSchema, form), tags: [] };
+    const recipe = this.newRecipe(person, cookbookId, content);
+    await this.store.addRecipes([recipe]);
+    return recipe.id;
   }
 
   /**
@@ -129,8 +155,10 @@ export class Cookbooks {
   ): Promise<string> {
     const person = requireSignedIn(actor);
     const { content } = await this.findRecipe(person, from.cookbookId, from.id);
-    const target = await requireCookbook(this.store, person, toCookbookId);
-    return this.add(person, target, content, from.id);
+    await requireCookbook(this.store, person, toCookbookId);
+    const copy = this.newRecipe(person, toCookbookId, content, from.id);
+    await this.store.addRecipes([copy]);
+    return copy.id;
   }
 
   /**
@@ -165,29 +193,146 @@ export class Cookbooks {
     }
   }
 
-  private async add(
-    person: Person,
-    cookbook: Cookbook,
-    content: RecipeContent,
-    copiedFrom: string | null,
-  ): Promise<string> {
-    const now = this.now();
-    const id = randomUUID();
-    await this.store.addRecipes([
-      {
-        id,
-        cookbookId: cookbook.id,
-        content,
-        addedBy: person.id,
-        addedAt: now,
-        changedBy: person.id,
-        changedAt: now,
-        version: 1,
-        deletedAt: null,
-        copiedFrom,
+  /**
+   * Deletes a recipe, which can be undone for 30 days (BOOK-10).
+   *
+   * @throws AppError if there is no such recipe the person may change
+   */
+  async deleteRecipe(
+    actor: Person | null,
+    cookbookId: string,
+    recipeId: string,
+  ): Promise<void> {
+    await requireCookbook(this.store, actor, cookbookId);
+    if (!(await this.store.deleteRecipe(cookbookId, recipeId, this.now()))) {
+      throw noSuchRecipe();
+    }
+  }
+
+  /** Lists what can still be restored, the last deleted first (BOOK-10). */
+  async listDeleted(
+    actor: Person | null,
+    cookbookId: string,
+  ): Promise<{ cookbook: Cookbook; deleted: DeletedRecipe[] }> {
+    const { cookbook } = await requireCookbook(this.store, actor, cookbookId);
+    await this.clearDeleted(cookbookId);
+    const deleted = (await this.store.listDeletedRecipes(cookbookId)).map(
+      (recipe) => {
+        const deletedAt = recipe.deletedAt!;
+        const goneAfter = new Date(deletedAt.getTime() + KEEP_DELETED_MS);
+        return { recipe, deletedAt, goneAfter };
       },
-    ]);
-    return id;
+    );
+    deleted.sort((a, b) => b.deletedAt.getTime() - a.deletedAt.getTime());
+    return { cookbook, deleted };
+  }
+
+  /**
+   * Undoes a delete (BOOK-10).
+   *
+   * @throws AppError if it was restored already, or is gone for good
+   */
+  async restoreRecipe(
+    actor: Person | null,
+    cookbookId: string,
+    recipeId: string,
+  ): Promise<void> {
+    await requireCookbook(this.store, actor, cookbookId);
+    await this.clearDeleted(cookbookId);
+    if (!(await this.store.restoreRecipe(cookbookId, recipeId))) {
+      throw new AppError(
+        "not-found",
+        "This recipe is no longer among the deleted ones. Someone may have restored it already.",
+      );
+    }
+  }
+
+  /** Finds a cookbook for someone who may download and restore all of it. */
+  async openAsOwner(
+    actor: Person | null,
+    cookbookId: string,
+  ): Promise<Cookbook> {
+    const needed = "owner";
+    return (await requireCookbook(this.store, actor, cookbookId, needed))
+      .cookbook;
+  }
+
+  /** Writes the whole cookbook as one file (BOOK-8). Owners only. */
+  async download(
+    actor: Person | null,
+    cookbookId: string,
+  ): Promise<{ name: string; file: string }> {
+    const { name } = await this.openAsOwner(actor, cookbookId);
+    const recipes = await this.listByTitle(cookbookId);
+    return { name, file: writeCookbookFile(name, recipes) };
+  }
+
+  /**
+   * Adds the recipes from a downloaded file (BOOK-9). Owners only.
+   *
+   * It never changes a recipe that is here. One that says exactly the same is
+   * not added again, so restoring twice does no harm. The recipes count as
+   * added now, by this person, because a file cannot prove who wrote them.
+   *
+   * @returns how many were added, and how many were here already
+   * @throws AppError if the file cannot be used, adding nothing
+   */
+  async restore(
+    actor: Person | null,
+    cookbookId: string,
+    file: string,
+  ): Promise<{ added: number; skipped: number }> {
+    const person = requireSignedIn(actor);
+    await this.openAsOwner(person, cookbookId);
+    if (Buffer.byteLength(file) > MAX_FILE_BYTES) {
+      throw new AppError("invalid-input", "This file is too large.");
+    }
+    const contents = readCookbookFile(file);
+    const here = await this.store.listRecipes(cookbookId);
+    const known = new Set(here.map(({ content }) => fingerprint(content)));
+    const added: Recipe[] = [];
+    for (const content of contents) {
+      const print = fingerprint(content);
+      if (known.has(print)) continue;
+      known.add(print);
+      added.push(this.newRecipe(person, cookbookId, content));
+    }
+    if (added.length > 0) await this.store.addRecipes(added);
+    return { added: added.length, skipped: contents.length - added.length };
+  }
+
+  private async listByTitle(cookbookId: string): Promise<Recipe[]> {
+    const recipes = await this.store.listRecipes(cookbookId);
+    return recipes.sort((a, b) =>
+      a.content.title.localeCompare(b.content.title),
+    );
+  }
+
+  /** Done when a cookbook is used, so that no scheduler is needed. */
+  private clearDeleted(cookbookId: string): Promise<void> {
+    const before = new Date(this.now().getTime() - KEEP_DELETED_MS);
+    return this.store.clearDeletedRecipes(cookbookId, before);
+  }
+
+  private newRecipe(
+    person: Person,
+    cookbookId: string,
+    content: RecipeContent,
+    copiedFrom: string | null = null,
+  ): Recipe {
+    const now = this.now();
+    return {
+      id: randomUUID(),
+      cookbookId,
+      content,
+      addedBy: person.id,
+      addedAt: now,
+      changedBy: person.id,
+      changedAt: now,
+      version: 1,
+      deletedAt: null,
+      copiedFrom,
+    };
   }
 }
 

@@ -190,6 +190,53 @@ export async function copyRecipe(
   });
 }
 
+export async function deleteRecipe(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return runForm("delete-recipe", form, async () => {
+    const { cookbooks } = await openSite();
+    const cookbookId = field(form, "cookbookId");
+    const recipeId = field(form, "recipeId");
+    await cookbooks.deleteRecipe(await getPerson(), cookbookId, recipeId);
+    return { goTo: `/cookbooks/${cookbookId}/deleted` };
+  });
+}
+
+export async function restoreRecipe(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return runForm("restore-recipe", form, async () => {
+    const { cookbooks } = await openSite();
+    const cookbookId = field(form, "cookbookId");
+    const recipeId = field(form, "recipeId");
+    await cookbooks.restoreRecipe(await getPerson(), cookbookId, recipeId);
+    return { goTo: `/cookbooks/${cookbookId}/recipes/${recipeId}` };
+  });
+}
+
+export async function restoreCookbook(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return runForm("restore-cookbook", form, async () => {
+    // Asked first, so that a stranger's file is not even read.
+    const person = requireSignedIn(await getPerson());
+    const { cookbooks } = await openSite();
+    const file = form.get("file");
+    const text = file instanceof File ? await file.text() : "";
+    const { added, skipped } = await cookbooks.restore(
+      person,
+      field(form, "cookbookId"),
+      text,
+    );
+    return {
+      done: `Recipes added: ${added}. Already here: ${skipped}.`,
+    };
+  });
+}
+
 export async function startFamily(
   _: FormState,
   form: FormData,

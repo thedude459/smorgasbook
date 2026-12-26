@@ -45,6 +45,8 @@ test("bots are asked to stay away, and wrong addresses cost nothing", async ({
   const front = await page.request.get("/", { maxRedirects: 0 });
   expect(front.headers()["location"]).toBe("/sign-in");
   expect((await front.text()).length).toBeLessThan(50);
+  const icon = await page.request.get("/favicon.ico");
+  expect(icon.headers()["content-type"]).toBe("image/svg+xml");
   const robots = await page.request.get("/robots.txt");
   expect(await robots.text()).toContain("Disallow: /");
 });

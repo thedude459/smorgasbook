@@ -35,7 +35,9 @@ export async function forPage<T>(rule: () => T | Promise<T>): Promise<T> {
   } catch (error) {
     if (error instanceof AppError) {
       if (error.kind === "not-signed-in") redirect("/sign-in");
-      if (error.kind === "not-found") notFound();
+      if (error.kind === "not-found" || error.kind === "not-allowed") {
+        notFound();
+      }
     }
     throw error;
   }

@@ -66,6 +66,15 @@ describe("who may open a cookbook (SHR-1, SHR-2)", () => {
           form,
         ),
     ],
+    ["delete", (who, book) => cookbooks.deleteRecipe(who, book, `in-${book}`)],
+    ["see deleted", (who, book) => cookbooks.listDeleted(who, book)],
+    [
+      "undo a delete",
+      async (who, book) => {
+        await store.deleteRecipe(book, `in-${book}`, now);
+        await cookbooks.restoreRecipe(who, book, `in-${book}`);
+      },
+    ],
   ];
 
   beforeEach(async () => {
@@ -287,5 +296,143 @@ describe("what someone sees", () => {
     const own = await cookbooks.addRecipe(people.ann, "ann-book", form);
     const { credits } = await cookbooks.openRecipe(people.ann, "ann-book", own);
     expect(credits).toBeNull();
+  });
+});
+
+describe("undoing a delete (BOOK-10)", () => {
+  const day = 24 * 60 * 60_000;
+  const daysLater = (days: number) => new Date(now.getTime() + days * day);
+  let id: string;
+
+  beforeEach(async () => {
+    id = await cookbooks.addRecipe(people.ann, "family-book", form);
+    await cookbooks.deleteRecipe(people.ben, "family-book", id);
+  });
+
+  it("takes the recipe away, and says until when it can come back", async () => {
+    const { recipes } = await cookbooks.open(people.ann, "family-book");
+    expect(recipes).toEqual([]);
+    const { deleted } = await cookbooks.listDeleted(people.ann, "family-book");
+    expect(deleted).toMatchObject([
+      { recipe: { id }, deletedAt: now, goneAfter: daysLater(30) },
+    ]);
+  });
+
+  it("restores it for 30 days, with its credit", async () => {
+    clock = daysLater(30);
+    await cookbooks.restoreRecipe(people.ann, "family-book", id);
+    const recipe = await cookbooks.findRecipe(people.ben, "family-book", id);
+    expect(recipe).toMatchObject({ addedBy: "ann", version: 1 });
+    const { deleted } = await cookbooks.listDeleted(people.ann, "family-book");
+    expect(deleted).toEqual([]);
+  });
+
+  it("refuses after that", async () => {
+    clock = new Date(daysLater(30).getTime() + 1);
+    await expect(
+      cookbooks.restoreRecipe(people.ann, "family-book", id),
+    ).rejects.toEqual(failure("not-found", /no longer among the deleted/));
+  });
+
+  it("removes old ones for good when the cookbook is opened", async () => {
+    clock = daysLater(31);
+    await cookbooks.open(people.ann, "family-book");
+    expect(await store.listDeletedRecipes("family-book")).toEqual([]);
+  });
+
+  it("lists the last deleted first", async () => {
+    const other = await cookbooks.addRecipe(people.ann, "family-book", form);
+    clock = daysLater(1);
+    await cookbooks.deleteRecipe(people.ann, "family-book", other);
+    const { deleted } = await cookbooks.listDeleted(people.ann, "family-book");
+    expect(deleted.map(({ recipe }) => recipe.id)).toEqual([other, id]);
+  });
+
+  it("says when it was deleted or restored already", async () => {
+    await expect(
+      cookbooks.deleteRecipe(people.ann, "family-book", id),
+    ).rejects.toEqual(failure("not-found", /recipe is not here/));
+    await cookbooks.restoreRecipe(people.ann, "family-book", id);
+    await expect(
+      cookbooks.restoreRecipe(people.ann, "family-book", id),
+    ).rejects.toEqual(failure("not-found"));
+  });
+});
+
+describe("taking a cookbook out and putting it back (BOOK-8, BOOK-9)", () => {
+  const nothing = "no file";
+  const ownerOnly: [
+    string,
+    (who: Person | null, book: string) => Promise<unknown>,
+  ][] = [
+    ["see the page", (who, book) => cookbooks.openAsOwner(who, book)],
+    ["download", (who, book) => cookbooks.download(who, book)],
+    ["restore", (who, book) => cookbooks.restore(who, book, nothing)],
+  ];
+
+  describe.each(ownerOnly)("%s", (_, act) => {
+    it.each([
+      ["a member", "ben", "family-book", "not-allowed"],
+      ["an outsider", "eve", "family-book", "not-found"],
+      ["the host", "ann", "eve-book", "not-found"],
+    ] as const)("%s may not", async (_who, who, book, kind) => {
+      await expect(act(people[who], book)).rejects.toEqual(failure(kind));
+    });
+
+    it("a stranger may not", async () => {
+      await expect(act(null, "ann-book")).rejects.toEqual(
+        failure("not-signed-in"),
+      );
+    });
+  });
+
+  it("tells pages who is an owner", async () => {
+    const as = (who: Person) => cookbooks.open(who, "family-book");
+    expect((await as(people.ann)).isOwner).toBe(true);
+    expect((await as(people.ben)).isOwner).toBe(false);
+    expect((await cookbooks.openOwn(people.ben)).isOwner).toBe(true);
+  });
+
+  it("restores into another cookbook, credited to who restores", async () => {
+    await cookbooks.addRecipe(people.ann, "family-book", form);
+    const gone = { ...form, title: "Test gone" };
+    const goneId = await cookbooks.addRecipe(people.ann, "family-book", gone);
+    await cookbooks.deleteRecipe(people.ann, "family-book", goneId);
+    const { name, file } = await cookbooks.download(people.ann, "family-book");
+    expect(name).toBe("Test family");
+    expect(file).not.toContain("Test gone");
+
+    clock = later;
+    await expect(
+      cookbooks.restore(people.eve, "others-book", file),
+    ).resolves.toEqual({ added: 1, skipped: 0 });
+    const { recipes } = await cookbooks.open(people.eve, "others-book");
+    const original = await cookbooks.open(people.ann, "family-book");
+    expect(recipes).toMatchObject([
+      { addedBy: "eve", addedAt: later, version: 1, copiedFrom: null },
+    ]);
+    expect(recipes[0]!.content).toEqual(original.recipes[0]!.content);
+  });
+
+  it("adds what is missing, and changes nothing that is there", async () => {
+    const id = await cookbooks.addRecipe(people.ann, "ann-book", form);
+    const tea = { ...form, title: "Test tea" };
+    await cookbooks.addRecipe(people.ann, "ann-book", tea);
+    const { file } = await cookbooks.download(people.ann, "ann-book");
+    const again = await cookbooks.restore(people.ann, "ann-book", file);
+    expect(again).toEqual({ added: 0, skipped: 2 });
+
+    const edited = { cookbookId: "ann-book", id, version: 1 };
+    await cookbooks.editRecipe(people.ann, edited, { ...form, notes: "New" });
+    const after = await cookbooks.restore(people.ann, "ann-book", file);
+    expect(after).toEqual({ added: 1, skipped: 1 });
+    const kept = await cookbooks.findRecipe(people.ann, "ann-book", id);
+    expect(kept.content.notes).toBe("New");
+  });
+
+  it("refuses a file that is too large", async () => {
+    await expect(
+      cookbooks.restore(people.ann, "ann-book", "é".repeat(2_000_001)),
+    ).rejects.toEqual(failure("invalid-input", /too large/));
   });
 });

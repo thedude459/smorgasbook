@@ -39,22 +39,31 @@ export function requireHost(person: Person | null): Person {
  * Requires someone who may read and change the recipes in a cookbook: its
  * person, or any member of its family (SHR-1, SHR-2).
  *
- * @throws AppError of the kind `not-signed-in` or `not-found`
+ * @param needed - `owner` for what concerns the whole cookbook. In a personal
+ * cookbook, its person is the owner.
+ * @throws AppError of the kind `not-signed-in`, `not-found`, or `not-allowed`
+ * for a member who is not an owner
  */
 export async function requireCookbook(
   store: DataStore,
   actor: Person | null,
   cookbookId: string,
-): Promise<Cookbook> {
+  needed: FamilyRole = "member",
+): Promise<{ cookbook: Cookbook; role: FamilyRole }> {
   const { id: personId } = requireSignedIn(actor);
   const cookbook = await store.findCookbook(cookbookId);
   if (cookbook) {
     const { owner } = cookbook;
-    const isAllowed =
-      owner.kind === "person"
-        ? owner.personId === personId
-        : (await store.findFamilyRole(owner.familyId, personId)) !== null;
-    if (isAllowed) return cookbook;
+    const role =
+      owner.kind === "family"
+        ? await store.findFamilyRole(owner.familyId, personId)
+        : owner.personId === personId
+          ? "owner"
+          : null;
+    if (role !== null) {
+      requireRole(role, needed);
+      return { cookbook, role };
+    }
   }
   throw new AppError("not-found", "This cookbook is not here.");
 }
@@ -78,11 +87,15 @@ export async function requireFamily(
   if (role === null) {
     throw new AppError("not-found", "This family is not here.");
   }
+  requireRole(role, needed);
+  return role;
+}
+
+function requireRole(role: FamilyRole, needed: FamilyRole): void {
   if (needed === "owner" && role !== "owner") {
     throw new AppError(
       "not-allowed",
       "Only an owner of the family can do this.",
     );
   }
-  return role;
 }

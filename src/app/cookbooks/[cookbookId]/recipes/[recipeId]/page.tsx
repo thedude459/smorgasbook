@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { openSite } from "../../../../../config/site";
 import { Form } from "../../../../../ui/form";
-import { copyRecipe } from "../../../../actions";
+import { copyRecipe, deleteRecipe } from "../../../../actions";
 import { getSignedIn } from "../../../../visitor";
 import { findRecipe } from "./find-recipe";
 
@@ -29,6 +29,12 @@ export default async function RecipePage({ params }: Props) {
     ["Preparation", content.prepTime],
     ["Cooking", content.cookTime],
   ].filter(([, value]) => value);
+  const thisRecipe = (
+    <>
+      <input type="hidden" name="cookbookId" value={cookbookId} />
+      <input type="hidden" name="recipeId" value={recipeId} />
+    </>
+  );
   const written = { lang: content.language || undefined };
   return (
     <>
@@ -103,8 +109,7 @@ export default async function RecipePage({ params }: Props) {
             cookbook, everyone in the family can read and edit the copy.
           </p>
           <Form action={copyRecipe} submit="Copy recipe">
-            <input type="hidden" name="cookbookId" value={cookbookId} />
-            <input type="hidden" name="recipeId" value={recipeId} />
+            {thisRecipe}
             <label className="field">
               <span>Copy it to</span>
               <select name="toCookbookId">
@@ -118,6 +123,16 @@ export default async function RecipePage({ params }: Props) {
           </Form>
         </details>
       )}
+      <details>
+        <summary>Delete this recipe…</summary>
+        <p>
+          {credits && "It disappears for everyone in the family. "}
+          You can restore it for 30 days.
+        </p>
+        <Form action={deleteRecipe} submit="Delete recipe" danger>
+          {thisRecipe}
+        </Form>
+      </details>
       <p>
         <Link href={`/cookbooks/${cookbookId}`}>Back to the cookbook</Link>
       </p>

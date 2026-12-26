@@ -2,6 +2,14 @@ import type { NextConfig } from "next";
 
 const config: NextConfig = {
   poweredByHeader: false,
+  experimental: {
+    // Room for the largest cookbook file, MAX_FILE_BYTES, and the form around it
+    serverActions: { bodySizeLimit: 4_100_000 },
+  },
+  rewrites: async () => [
+    // Browsers ask for this when a page has not named its icon yet.
+    { source: "/favicon.ico", destination: "/icon.svg" },
+  ],
   headers: async () => [
     {
       source: "/:path*",

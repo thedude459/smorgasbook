@@ -138,7 +138,7 @@ Each recipe is stored as one self-contained record, which suits both SQL and key
 
 The kept "original" photo is the JPEG from step 1. PDFs are kept unchanged.
 
-**Moving between services** uses the download and restore in BOOK-8 and BOOK-9, one cookbook at a time. People and families are set up again. It is also the backup.
+**Moving between services** uses the download and restore in BOOK-8 and BOOK-9, one cookbook at a time. People and families are set up again. It is also the backup. The file is a web page with the recipes inside it; see [decision 3](../decisions/0003-a-cookbook-file-is-a-web-page.md).
 
 ## Security
 
