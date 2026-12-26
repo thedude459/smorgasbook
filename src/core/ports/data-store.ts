@@ -12,7 +12,7 @@ export interface NewAccount {
 }
 
 /** What is needed to check a password when someone signs in. */
-export interface Credentials {
+interface Credentials {
   personId: string;
   passwordHash: string;
 }

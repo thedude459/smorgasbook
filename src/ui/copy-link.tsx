@@ -18,13 +18,13 @@ export function CopyLink({ link }: { link: string }) {
       <button
         type="button"
         className="quiet"
-        onClick={() =>
-          navigator.clipboard.writeText(link).then(
+        onClick={() => {
+          void navigator.clipboard.writeText(link).then(
             () => setCopied(link),
             // Some browsers refuse. The link can still be selected by hand.
             () => setCopied(""),
-          )
-        }
+          );
+        }}
       >
         {copied === link ? "Copied" : "Copy link"}
       </button>

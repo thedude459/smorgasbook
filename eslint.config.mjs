@@ -47,6 +47,22 @@ const config = [
   mayNotUse("config", ["app", "ui"]),
   mayNotUse("app", ["adapters"]),
   {
+    files: ["src/**/*.{ts,tsx}", "tests/**/*.ts"],
+    languageOptions: { parserOptions: { projectService: true } },
+    rules: {
+      // Small enough to read in one go
+      complexity: ["error", 15],
+      "max-depth": ["error", 3],
+      "max-params": ["error", 4],
+      eqeqeq: ["error", "always", { null: "ignore" }],
+      // A forgotten "await" hides failures, and can skip an access check.
+      "@typescript-eslint/no-floating-promises": "error",
+      "@typescript-eslint/no-misused-promises": "error",
+      "@typescript-eslint/await-thenable": "error",
+      "@typescript-eslint/switch-exhaustiveness-check": "error",
+    },
+  },
+  {
     files: ["src/**/*.ts", "src/**/*.tsx"],
     plugins: { tsdoc },
     rules: { "tsdoc/syntax": "error" },

@@ -38,8 +38,9 @@ const app = spawn(
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, () => app.kill(signal));
 }
-app.on("exit", async () => {
-  await database.drop();
-  rmSync(folder, { recursive: true });
-  process.exit();
+app.on("exit", () => {
+  void database.drop().finally(() => {
+    rmSync(folder, { recursive: true });
+    process.exit();
+  });
 });

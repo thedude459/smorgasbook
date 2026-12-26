@@ -48,6 +48,8 @@ Write the answers under **Security** in the pull request. Fix a security problem
 - Record a lasting technical choice in `docs/decisions/`.
 - Say plainly what you did not test or could not finish.
 
+- Keep functions small and wait for every promise. ESLint sets the limits, and Knip refuses code, files and packages that nothing uses.
+
 ## Never
 
 - Dismiss, silence or work around a security alert. Fix the cause, or ask the owner.
@@ -72,7 +74,7 @@ Use Node.js 24.
 | `npm run dev` | Runs the app at http://localhost:3000 |
 | `npm run format` | Fixes layout |
 | `npm test` | Runs the tests |
-| `npm run check` | Runs every check that exists so far: layout, lint, types, tests with coverage, and build. Run it before each pull request |
+| `npm run check` | Runs every check that exists so far: layout, lint, unused code, types, tests with coverage, and build. Run it before each pull request |
 | `npm run test:browser` | Runs the browser and accessibility tests on the last build. Needs `npx playwright install chromium` once |
 
 Tests against Postgres are skipped unless `TEST_POSTGRES_URL` names a server where they may create and drop databases of their own. CI always runs them. Set it when you touch a data store. For example:
