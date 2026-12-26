@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for helping. Smorgasbook is in early beta and looked after by volunteers, so replies can take a while.
+Thank you for helping. Smorgasbook is in early beta and looked after by volunteers, so replies can take a while. Everyone who takes part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Before you write code
 
