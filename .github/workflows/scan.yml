@@ -1,15 +1,14 @@
 name: Scan
 
-# Attacks a throwaway copy of the app every week, the way a stranger could.
+# Attacks a throwaway copy of the app, the way a stranger could: for every pull
+# request, and every week because the attacks themselves are updated.
 # Never point this at a real site: it sends thousands of harmful requests.
 
 on:
   schedule:
     - cron: "17 6 * * 4"
   workflow_dispatch:
-  # Only to try changes to the scan itself
   pull_request:
-    paths: [.github/workflows/scan.yml]
 
 permissions: {}
 

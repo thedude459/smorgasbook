@@ -58,7 +58,7 @@ Stand-ins cannot show how well handwriting is read. Before 0.4.0, and whenever t
 - CodeQL for security mistakes in the code, zizmor for those in the workflows, and a scan for secrets
 - A check that every package is the one its maintainer published
 
-Every week, OWASP ZAP also attacks a throwaway copy of the app, as a stranger who is not signed in. It never touches a real site. What it finds is fixed, not ignored.
+On every pull request and every week, OWASP ZAP also attacks a throwaway copy of the app, as a stranger who is not signed in. It never touches a real site. What it finds is fixed, not ignored.
 
 GitHub Actions runs them all, and Dependabot reports vulnerable packages and proposes updates every week. New versions wait 7 days, or 21 for major ones, so that others find bad releases first. Security fixes do not wait.
 
