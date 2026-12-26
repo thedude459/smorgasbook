@@ -247,7 +247,7 @@ Merging the pull request that Release Please keeps open makes a release; [Releas
 | Release | Delivers | Requirements |
 |---|---|---|
 | 0.1.0 | Accounts, personal and family cookbooks, copying, handwritten recipes, download and restore, on Postgres and SQLite, running on Vercel and Docker | ACC-1 to 9, FAM-1 to 6, SHR-1 to 4, BOOK-1 to 3, 8 to 10, LANG-1, HOST-1, 2, 5, 6, QUA-1, 2 |
-| 0.2.0 | Share links, the guest page and printing | SHR-5 to 7, 9, BOOK-7 |
+| 0.2.0 | An easier recipe form, then share links, the guest page and printing | BOOK-7, 12 to 16, SHR-5 to 7, 9 |
 | 0.3.0 | Attaching scans and photos, on all three storage choices | SHR-8, BOOK-6, 11, HOST-3, IMP-9 |
 | 0.4.0 | Import and checking, with Anthropic and OpenAI-compatible models, tested with real cards | IMP-1 to 8, 10, HOST-4, 7, 8, QUA-3 to 5 |
 | 0.5.0 | Search and tags | BOOK-4, 5, LANG-4 |

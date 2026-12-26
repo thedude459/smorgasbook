@@ -134,7 +134,7 @@ The app has no preferred model. The host chooses one that can read images.
 
 The version number is how the app notices that someone else saved first (BOOK-2). A copied recipe points at the same scan files, which are removed only when no recipe uses them. Recipes deleted over 30 days ago are cleared when the cookbook is next used, so no scheduler is needed.
 
-Each recipe is stored as one self-contained record, which suits both SQL and key-value databases. Each ingredient and step is kept as the line the family wrote (IMP-5). A line may also carry one or more estimates or suggestions: the amount, its kind, and the list entry or person it came from.
+Each recipe is stored as one self-contained record, which suits both SQL and key-value databases. Each ingredient and step is kept as the line the family wrote (IMP-5), never split into an amount, a unit and a name, because "butter the size of an egg" has none. A line can instead be a heading (BOOK-12). A line may also carry one or more estimates or suggestions: the amount, its kind, and the list entry or person it came from.
 
 The kept "original" photo is the JPEG from step 1. PDFs are kept unchanged.
 
