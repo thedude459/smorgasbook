@@ -1,0 +1,23 @@
+name: Bug
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "**Issues are public.** Please leave out real recipes, scans, names, passwords, and links to your site."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Include the steps to make it happen again.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+  - type: input
+    id: setup
+    attributes:
+      label: Where it runs
+      placeholder: For example, Vercel with Postgres, or Docker with SQLite

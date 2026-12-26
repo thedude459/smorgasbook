@@ -29,7 +29,7 @@ A new dependency needs a reason in its pull request: what it saves, who maintain
 
 - `main` holds finished work that may not be released yet. Families run releases, not `main`.
 - Work happens on short branches, each with a pull request.
-- The owner reviews and squash-merges on GitHub. Nobody else merges.
+- The owner reviews and squash-merges on GitHub. Nobody else merges, except that Dependabot's low-risk updates merge by themselves once the checks pass: fixes to any npm package, and minor versions of packages used only for development.
 - The repository is public, so it never holds family recipes, real scans, passwords or keys. Test files are made up for the purpose, and secret scanning is on.
 
 ## Testing
@@ -57,7 +57,7 @@ Stand-ins cannot show how well handwriting is read. Before 0.4.0, and whenever t
 - A production build and a Docker image build
 - CodeQL for security mistakes, and a scan for secrets
 
-GitHub Actions runs them all, and Dependabot reports vulnerable packages.
+GitHub Actions runs them all, and Dependabot reports vulnerable packages and proposes updates every week. New versions wait 7 days, or 21 for major ones, so that others find bad releases first. Security fixes do not wait.
 
 ## Code
 

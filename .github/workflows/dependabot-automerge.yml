@@ -1,0 +1,55 @@
+name: Dependabot auto-merge
+
+# Lets low-risk updates merge once the required checks pass:
+#
+# - fixes (patch versions) to npm packages
+# - new features (minor versions) in npm packages used only for development
+#
+# Everything else waits for a person: major versions, minor versions of what
+# the app runs on, and all GitHub Actions, because this one can write to main.
+
+on: pull_request
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+
+jobs:
+  automerge:
+    # The author, not whoever caused this run, so that nobody else's pull
+    # request can get in.
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_URL: ${{ github.event.pull_request.html_url }}
+    steps:
+      # The pull request's code is never checked out or run here.
+      - name: Read what is being updated
+        id: update
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+
+      - name: Refuse if main does not require the checks
+        run: |
+          # Without a required check, GitHub would merge at once, untested.
+          required=$(gh api "repos/$GITHUB_REPOSITORY/rules/branches/$GITHUB_BASE_REF" \
+            --jq 'any(.[]; .type == "required_status_checks" and any(.parameters.required_status_checks[]; .context == "checks"))')
+          if [ "$required" != "true" ]; then
+            echo "::error::Add 'checks' to the required status checks in the ruleset for $GITHUB_BASE_REF."
+            exit 1
+          fi
+
+      - name: Merge when the checks pass
+        if: >-
+          steps.update.outputs.package-ecosystem == 'npm_and_yarn' &&
+          (steps.update.outputs.update-type == 'version-update:semver-patch' ||
+          (steps.update.outputs.update-type == 'version-update:semver-minor' &&
+          steps.update.outputs.dependency-type == 'direct:development'))
+        run: gh pr merge --auto --squash "$PR_URL"
