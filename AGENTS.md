@@ -50,7 +50,7 @@ Write the answers under **Security** in the pull request. Fix a security problem
 - Leave `CHANGELOG.md` alone. It is written from [pull request titles](CONTRIBUTING.md#titles).
 - Record a lasting technical choice in `docs/decisions/`.
 - Say plainly what you did not test or could not finish.
-
+- Track every problem, bug or idea for a feature that you find along the way as a [GitHub issue](https://github.com/thedude459/smorgasbook/issues), unless the same pull request fixes it. Look for an existing one first, keep each issue to one thing, and say where you found it. An issue does not mean that a feature is agreed. Issues are public: report a security problem in released code privately, as [SECURITY.md](SECURITY.md) explains.
 - Keep functions small and wait for every promise. ESLint sets the limits, and Knip refuses code, files and packages that nothing uses.
 
 ## Never
