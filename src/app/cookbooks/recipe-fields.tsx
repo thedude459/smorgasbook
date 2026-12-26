@@ -2,6 +2,7 @@ import {
   recipeLanguages,
   type RecipeForm,
 } from "../../core/recipes/recipe-form";
+<<<<<<< HEAD
 import type { Suggestions } from "../../core/recipes/suggestions";
 import { ChoicesField } from "../../ui/choices-field";
 import { Field, Select, TextArea } from "../../ui/field";
@@ -9,6 +10,9 @@ import { RowsField } from "./rows-field";
 
 const SERVINGS = ["2", "4", "6", "8", "12"];
 const TIMES = ["15 minutes", "30 minutes", "45 minutes", "1 hour", "2 hours"];
+=======
+import { Field, Select, TextArea } from "../../ui/field";
+>>>>>>> origin/main
 
 const languageNames = new Intl.DisplayNames("en", { type: "language" });
 
