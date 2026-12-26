@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import { openSite } from "../../../../../../config/site";
 import { toRecipeForm } from "../../../../../../core/recipes/recipe-form";
+import { suggestFrom } from "../../../../../../core/recipes/suggestions";
 import { BackLink } from "../../../../../../ui/back-link";
 import { HiddenField } from "../../../../../../ui/field";
 import { Form } from "../../../../../../ui/form";
 import { editRecipe } from "../../../../../actions";
+import { getSignedIn } from "../../../../../visitor";
 import { RecipeFields } from "../../../../recipe-fields";
 import { findRecipe } from "../find-recipe";
 
@@ -15,6 +18,9 @@ export default async function EditRecipePage({
   const { cookbookId, recipeId } = await params;
   const { recipe } = await findRecipe(cookbookId, recipeId);
   const { content, version } = recipe;
+  const { cookbooks } = await openSite();
+  const { recipes } = await cookbooks.open(await getSignedIn(), cookbookId);
+  const suggestions = suggestFrom(recipes.map((each) => each.content));
   return (
     <>
       <BackLink href={`/cookbooks/${cookbookId}/recipes/${recipeId}`}>
@@ -25,7 +31,10 @@ export default async function EditRecipePage({
         <input type="hidden" name="cookbookId" value={cookbookId} />
         <input type="hidden" name="recipeId" value={recipeId} />
         <HiddenField name="version" value={String(version)} />
-        <RecipeFields recipe={toRecipeForm(content)} />
+        <RecipeFields
+          recipe={toRecipeForm(content)}
+          suggestions={suggestions}
+        />
       </Form>
       <p>
         <a

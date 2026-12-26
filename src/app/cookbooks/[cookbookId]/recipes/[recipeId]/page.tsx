@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Fragment } from "react";
 import { openSite } from "../../../../../config/site";
 import type { RecipeContent } from "../../../../../core/recipes/recipe";
+import { groupRows } from "../../../../../core/recipes/rows";
 import { BackLink } from "../../../../../ui/back-link";
 import { Select } from "../../../../../ui/field";
 import { Form } from "../../../../../ui/form";
@@ -139,27 +141,37 @@ function Cooking({
       {ingredients.length > 0 && (
         <section>
           <h2>Ingredients</h2>
-          {/* Safari does not read out a list without dots, unless told to. */}
-          <ul role="list" {...written}>
-            {ingredients.map((line, index) => (
-              <li key={index}>
-                <label>
-                  <input type="checkbox" />
-                  <span>{line}</span>
-                </label>
-              </li>
-            ))}
-          </ul>
+          {groupRows(ingredients).map(({ heading, lines, start }) => (
+            <Fragment key={start + heading}>
+              {heading && <h3 {...written}>{heading}</h3>}
+              {/* Safari reads out a list without dots only if told to. */}
+              <ul role="list" {...written}>
+                {lines.map((line, index) => (
+                  <li key={index}>
+                    <label>
+                      <input type="checkbox" />
+                      <span>{line}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </Fragment>
+          ))}
         </section>
       )}
       {steps.length > 0 && (
         <section>
           <h2>Steps</h2>
-          <ol role="list" {...written}>
-            {steps.map((line, index) => (
-              <li key={index}>{line}</li>
-            ))}
-          </ol>
+          {groupRows(steps).map(({ heading, lines, start }) => (
+            <Fragment key={start + heading}>
+              {heading && <h3 {...written}>{heading}</h3>}
+              <ol role="list" start={start} {...written}>
+                {lines.map((line, index) => (
+                  <li key={index}>{line}</li>
+                ))}
+              </ol>
+            </Fragment>
+          ))}
         </section>
       )}
     </div>

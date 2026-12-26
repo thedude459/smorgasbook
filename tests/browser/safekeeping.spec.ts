@@ -6,6 +6,7 @@ import {
   heading,
   openAsNewPerson,
   watchForProblems,
+  row,
 } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
@@ -22,7 +23,7 @@ test.beforeAll(async ({ browser }) => {
   await page.getByLabel("Title").fill("Test pea soup");
   await page.getByText("More details").click();
   await page.getByLabel("The story").fill("</script><b>Thursdays</b>");
-  await page.getByLabel("Ingredients").fill("yellow peas\nsalt pork");
+  await row(page, "Ingredient 1").fill("yellow peas\nsalt pork");
   await page.getByRole("button", { name: "Save recipe" }).click();
   await expect(heading(page)).toHaveText("Test pea soup");
 });

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { openSite } from "../../../../config/site";
+import { suggestFrom } from "../../../../core/recipes/suggestions";
 import { BackLink } from "../../../../ui/back-link";
 import { Form } from "../../../../ui/form";
 import { addRecipe } from "../../../actions";
@@ -14,7 +15,10 @@ export default async function NewRecipePage({
   const person = await getSignedIn();
   const { cookbookId } = await params;
   const { cookbooks } = await openSite();
-  const { cookbook } = await forPage(() => cookbooks.open(person, cookbookId));
+  const { cookbook, recipes } = await forPage(() =>
+    cookbooks.open(person, cookbookId),
+  );
+  const suggestions = suggestFrom(recipes.map(({ content }) => content));
   return (
     <>
       <BackLink href={`/cookbooks/${cookbookId}`}>
@@ -29,7 +33,7 @@ export default async function NewRecipePage({
       </p>
       <Form action={addRecipe} submit="Save recipe">
         <input type="hidden" name="cookbookId" value={cookbook.id} />
-        <RecipeFields />
+        <RecipeFields suggestions={suggestions} />
       </Form>
     </>
   );

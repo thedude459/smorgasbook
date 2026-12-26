@@ -2,12 +2,24 @@ import {
   recipeLanguages,
   type RecipeForm,
 } from "../../core/recipes/recipe-form";
+import type { Suggestions } from "../../core/recipes/suggestions";
+import { ChoicesField } from "../../ui/choices-field";
 import { Field, Select, TextArea } from "../../ui/field";
+import { RowsField } from "./rows-field";
+
+const SERVINGS = ["2", "4", "6", "8", "12"];
+const TIMES = ["15 minutes", "30 minutes", "45 minutes", "1 hour", "2 hours"];
 
 const languageNames = new Intl.DisplayNames("en", { type: "language" });
 
 /** What someone fills in to write or edit a recipe. */
-export function RecipeFields({ recipe }: { recipe?: RecipeForm }) {
+export function RecipeFields({
+  recipe,
+  suggestions,
+}: {
+  recipe?: RecipeForm;
+  suggestions: Suggestions;
+}) {
   const text = (name: keyof RecipeForm) => ({
     name,
     defaultValue: recipe?.[name],
@@ -15,24 +27,27 @@ export function RecipeFields({ recipe }: { recipe?: RecipeForm }) {
   return (
     <>
       <Field label="Title" {...text("title")} maxLength={200} />
-      <Field
+      <ChoicesField
         label="Whose recipe is it?"
         {...text("fromPerson")}
+        choices={suggestions.people}
         required={false}
         maxLength={200}
         hint="For example, Grandma Rose"
       />
-      <TextArea
+      <RowsField
         label="Ingredients"
+        one="Ingredient"
         {...text("ingredients")}
-        maxLength={20_000}
         hint="One on each line, just as the family writes it"
+        words={suggestions.ingredients}
       />
-      <TextArea
+      <RowsField
         label="Steps"
+        one="Step"
         {...text("steps")}
-        maxLength={20_000}
         hint="One on each line"
+        isNumbered
       />
       <details open={hasMore(recipe)}>
         <summary>
@@ -43,21 +58,24 @@ export function RecipeFields({ recipe }: { recipe?: RecipeForm }) {
           {...text("description")}
           maxLength={20_000}
         />
-        <Field
+        <ChoicesField
           label="Servings"
           {...text("servings")}
+          choices={SERVINGS}
           required={false}
           maxLength={200}
         />
-        <Field
+        <ChoicesField
           label="Preparation time"
           {...text("prepTime")}
+          choices={TIMES}
           required={false}
           maxLength={200}
         />
-        <Field
+        <ChoicesField
           label="Cooking time"
           {...text("cookTime")}
+          choices={TIMES}
           required={false}
           maxLength={200}
         />

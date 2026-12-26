@@ -7,7 +7,9 @@ description: What Smorgasbook does today, and what is planned.
 
 ### Recipes
 
-- Write recipes line by line, in the family's own words. Only a title is needed.
+- Write ingredients and steps row by row, in the family's own words. Only a title is needed.
+- Paste a whole list, group it under headings, and move or remove rows, with an undo.
+- Tap common ingredients, fractions, servings and times instead of typing them. No AI is involved.
 - Say whose recipe it is, tell its story, and note the language it is written in.
 - Tick off ingredients while you cook.
 - Restore a deleted recipe for 30 days.

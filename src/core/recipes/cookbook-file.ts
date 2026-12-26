@@ -3,6 +3,7 @@ import { cleanText } from "../clean-text";
 import { AppError } from "../errors";
 import type { Recipe, RecipeContent } from "./recipe";
 import { recipeFormSchema, toRecipeForm } from "./recipe-form";
+import { groupRows } from "./rows";
 
 /**
  * The file a cookbook is downloaded as: a web page that any browser can show,
@@ -172,10 +173,18 @@ function showRecipe(content: RecipeContent, id: string): string {
   const lang = content.language ? ` lang="${escape(content.language)}"` : "";
   const show = (before: string, value: string, after: string) =>
     value && before + escape(value) + after;
-  const list = (title: string, tag: "ul" | "ol", lines: string[]) =>
-    lines.length === 0
+  const list = (title: string, tag: "ul" | "ol", rows: string[]) =>
+    rows.length === 0
       ? ""
-      : `<h3>${title}</h3>\n<${tag}${lang}>\n${lines.map((line) => `<li>${escape(line)}</li>`).join("\n")}\n</${tag}>`;
+      : [
+          `<h3>${title}</h3>`,
+          ...groupRows(rows).flatMap(({ heading, lines, start }) => [
+            show(`<h4${lang}>`, heading, "</h4>"),
+            `<${tag}${lang}${tag === "ol" ? ` start="${start}"` : ""}>`,
+            ...lines.map((line) => `<li>${escape(line)}</li>`),
+            `</${tag}>`,
+          ]),
+        ].join("\n");
   return [
     `<article id="${id}">`,
     `<h2${lang}>${escape(content.title)}</h2>`,

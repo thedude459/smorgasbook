@@ -97,6 +97,15 @@ describe("a cookbook file (BOOK-8, BOOK-9)", () => {
     expect(file).toContain("default-src 'none'");
   });
 
+  it("shows headings, and goes on counting the steps (BOOK-12)", () => {
+    const steps = ["Mix.", "# The <sauce>", "Stir."];
+    const file = writeCookbookFile("Test", [recipe({ ...full, steps })]);
+    expect(file).toContain(
+      '<li>Mix.</li>\n</ol>\n<h4 lang="sv">The &lt;sauce&gt;</h4>\n<ol lang="sv" start="2">\n<li>Stir.</li>',
+    );
+    expect(readCookbookFile(file)[0]!.steps).toEqual(steps);
+  });
+
   it("does not give away the ids of people", () => {
     const file = writeCookbookFile("Test", [recipe(full)]);
     expect(file).not.toContain("secret-person-id");

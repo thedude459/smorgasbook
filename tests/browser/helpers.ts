@@ -12,6 +12,11 @@ export function heading(on: Page) {
 }
 
 /** Next.js has an empty alert of its own, which announces new pages. */
+/** One row of the ingredients or steps, such as "Ingredient 1". */
+export function row(page: Page, name: string) {
+  return page.getByRole("textbox", { name, exact: true });
+}
+
 export function alertOn(on: Page) {
   return on.locator("p[role=alert]");
 }

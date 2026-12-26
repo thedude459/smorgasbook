@@ -18,9 +18,9 @@ export const recipeContentSchema = z.object({
   prepTime: z.string().default(""),
   /** As written, such as "until golden". */
   cookTime: z.string().default(""),
-  /** One entry for each line. */
+  /** One entry for each line. Headings are lines too, see `rows.ts`. */
   ingredients: z.array(z.string()).default([]),
-  /** One entry for each step. */
+  /** One entry for each step or heading. */
   steps: z.array(z.string()).default([]),
   notes: z.string().default(""),
   tags: z.array(z.string()).default([]),

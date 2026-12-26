@@ -7,12 +7,27 @@ description: Write, edit, cook from, copy, delete and restore recipes.
 
 1. Open the cookbook it belongs in, and press **Write a recipe**.
 2. Give it a title. Everything else can wait.
-3. Write the ingredients and the steps, one on each line, just as the family says them.
+3. Write the ingredients and the steps, each in a box of its own, just as the family says them. Press Enter for the next one.
 4. Press **Save recipe**.
 
 **More details** has room for the story, servings, times, notes, and the language it is written in.
 
+### Quicker ways to write
+
+- **Paste a whole list.** Each line gets its own box.
+- **Tap a suggestion.** Type "but" and tap **butter**. Suggestions come from common ingredients and from the cookbook you are writing in. You can always type something else.
+- **Add a heading**, such as "For the sauce", with **+ Add heading**.
+- **Move or remove a line** with the **⋯** button beside it. **Undo** brings back what you just removed.
+
 ![The page for writing a recipe, with its title, whose it is, and the ingredients](../../../assets/write.png)
+
+### If something is not right
+
+Nothing is saved until every box is right. The page says what to change beside the box it is about, and keeps what you typed.
+
+### How much fits
+
+A recipe can have 300 ingredients and 300 steps, counting headings. A cookbook can have 5,000 recipes, counting deleted ones that you can still bring back.
 
 ## Cook from it
 
