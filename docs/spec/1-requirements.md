@@ -174,20 +174,9 @@ Menus and buttons in languages other than English, importing from web links, a p
 
 The app is in **beta** until 1.0.0, which is a long way off. The first release is 0.1.0. Any 0.x release may bring breaking changes, within the limits in [Development practices](3-development.md#releases).
 
-| Release | Delivers |
-|---|---|
-| **0.1.0** | Accounts, personal and family cookbooks, handwritten recipes, download and restore |
-| **0.2.0** | Share links, the guest page and printing |
-| **0.3.0** | Original scans and photos of the dish, attached to recipes |
-| **0.4.0** | Import from photos and PDFs |
-| **0.5.0** | Search and tags, ignoring accents |
-| **0.6.0** | Estimates for old measures, and US, metric and other countries' measures |
-| **0.7.0** | Old package sizes, suggestions for missing times, and translations |
-| **Later 0.x releases** | Weekly plan and shopping list, meal suggestions, a public API, and perhaps the pantry |
-| **1.0.0** | Stable and thoroughly tested |
-| **After 1.0.0** | New features as people suggest them, added without breaking what is there |
+The [milestones](https://github.com/thedude459/smorgasbook/milestones) say what each release brings and how far along it is. This document says what the app must do, whichever release brings it.
 
-The order matters more than the numbers, which may shift. This document specifies the releases up to 0.7.0. The planning features and the API get their own requirements before they are built.
+Later 0.x releases may bring a weekly plan and shopping list, meal suggestions, a public API, and perhaps the pantry. These get their own requirements before they are built. After 1.0.0, new features come as people suggest them, without breaking what is there.
 
 **1.0.0 is ready when** several families have used the app for months, at least one of them not ours; upgrades have gone smoothly for several releases in a row; the settings, download format and adapter ports have stopped changing; and access rules have had an independent security review.
 

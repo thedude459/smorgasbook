@@ -45,12 +45,12 @@ Run it on [Vercel](/smorgasbook/host/vercel/) or in [Docker](/smorgasbook/host/d
 
 These are plans, not promises, and the order can change.
 
-| Version | Plan |
-|---|---|
-| 0.2.0 | An easier form for writing recipes, links for sharing a recipe or cookbook with someone who has no account, and printing |
-| 0.3.0 | Photos, and scans of the original cards |
-| 0.4.0 | Reading recipes from photos and PDFs, with an AI model the host chooses |
-| 0.5.0 | Search and tags |
-| 0.6.0 | Help with old measures, and converting between cups and grams |
+- An easier form for writing recipes
+- Links for sharing a recipe or cookbook with someone who has no account
+- Printing
+- Photos, and scans of the original cards
+- Reading recipes from photos and PDFs, with an AI model the host chooses
+- Search and tags
+- Help with old measures, and converting between cups and grams
 
 Something missing? [Suggest it](https://github.com/thedude459/smorgasbook/issues).

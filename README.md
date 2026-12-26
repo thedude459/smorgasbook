@@ -21,7 +21,7 @@
 | **Export and restore** | A cookbook as one HTML file, with [schema.org](https://schema.org/Recipe) data inside |
 | **Hosting** | Vercel or Docker, Postgres or SQLite, chosen by settings |
 
-Planned: share links for guests, scans and photos, importing from photos and PDFs with an AI model of your choice, search, and unit conversions. The [build order](docs/spec/3-development.md#build-order) says what comes when.
+Planned: share links for guests, scans and photos, importing from photos and PDFs with an AI model of your choice, search, and unit conversions. The [milestones](https://github.com/thedude459/smorgasbook/milestones) say what comes when.
 
 ## Quick start
 

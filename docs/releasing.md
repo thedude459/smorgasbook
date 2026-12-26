@@ -5,9 +5,10 @@ For the maintainer. [Release Please](https://github.com/googleapis/release-pleas
 ## Make a release
 
 1. Release Please keeps a pull request open named `chore(main): release X.Y.Z`. It appears after the first `feat` or `fix` since the last release, and updates itself.
-2. Check that the release is [ready](spec/3-development.md#build-order), and read the changelog in that pull request. To change a line, edit the merged pull request it came from, as described below. Edits to the release pull request itself are overwritten.
+2. Check that the release is [ready](spec/3-development.md#build-order) and that its [milestone](https://github.com/thedude459/smorgasbook/milestones) has no open issues left, and read the changelog in that pull request. To change a line, edit the merged pull request it came from, as described below. Edits to the release pull request itself are overwritten.
 3. Merge it. Release Please creates the tag and a GitHub release, marked as a pre-release until 1.0.0.
 4. [Publish](../.github/workflows/publish.yml) then builds, scans and signs the Docker image for amd64 and arm64, and moves the `release` branch. That updates sites on Vercel that follow it. If it fails, nothing is sent to hosts: fix the cause and re-run it, or release a fix.
+5. Close the milestone.
 
 [Website](../.github/workflows/website.yml) publishes the documentation at the same time. To correct a page between releases, merge the change and start that workflow by hand on `main`, unless `main` already describes something unreleased.
 

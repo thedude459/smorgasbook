@@ -12,7 +12,7 @@ Rules for AI coding tools. People follow the same ones. This page points to the 
 2. Check [past decisions](docs/decisions/) before proposing a different approach.
 3. Find the requirement IDs for the change. If there are none, or the behaviour would differ from the spec, change the spec first and ask the owner to agree.
 
-Build only what the current release needs. The [build order](docs/spec/3-development.md#build-order) says what that is.
+Build only what the current release needs. The open [milestone](https://github.com/thedude459/smorgasbook/milestones) with the lowest number [says what that is](docs/spec/3-development.md#build-order).
 
 ## Security comes first
 
@@ -65,7 +65,7 @@ Write the answers under **Security** in the pull request. Fix a security problem
 
 ## Pull requests
 
-Work on a short branch and keep to one purpose. Start the title with a [type](CONTRIBUTING.md#titles), such as `feat:` or `fix:`. Say what changed, why, which requirement IDs it covers and how it was tested. Changes to sign-in, access, links or uploads also need a security review.
+Work on a short branch and keep to one purpose. Start the title with a [type](CONTRIBUTING.md#titles), such as `feat:` or `fix:`. Say what changed, why, which requirement IDs it covers and how it was tested. Write `Closes #12` if it finishes an issue. Changes to sign-in, access, links or uploads also need a security review.
 
 ## Commands
 

@@ -16,7 +16,7 @@ An open book on an enamel plate, in lingonberry and white, in light and dark mod
 
 Everyone a recipe comes from has a plate, with a colour and the first letter of their name. The same name has the same plate everywhere. Two people can share a colour, so the name always stands beside the plate. A recipe without a name gets an empty one.
 
-A recipe never looks unfinished because it has no photo. Photos of a dish come in 0.3.0 and stay optional (BOOK-11).
+A recipe never looks unfinished because it has no photo. Photos of a dish are planned and stay optional (BOOK-11).
 
 ## Colours
 

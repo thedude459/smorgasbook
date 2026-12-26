@@ -48,7 +48,7 @@ Automated tests use real Postgres and SQLite, a local S3-compatible server, and 
 
 The browser tests run on two setups: Postgres with S3-compatible storage, and SQLite with a local folder. They use Chrome's engine, and Safari's as on an iPhone. One test finds every page by itself and opens it as a stranger, and another as someone signed in who does not belong there.
 
-Stand-ins cannot show how well handwriting is read. Before 0.4.0, and whenever the reader changes, import at least five of the hardest real cards with one paid and one free model, and check every quantity. The README lists the models tried and how they did.
+Stand-ins cannot show how well handwriting is read. Before import is released, and whenever the reader changes, import at least five of the hardest real cards with one paid and one free model, and check every quantity. The README lists the models tried and how they did.
 
 ## Every pull request must pass
 
@@ -244,16 +244,12 @@ Merging the pull request that Release Please keeps open makes a release; [Releas
 
 ## Build order
 
-| Release | Delivers | Requirements |
-|---|---|---|
-| 0.1.0 | Accounts, personal and family cookbooks, copying, handwritten recipes, download and restore, on Postgres and SQLite, running on Vercel and Docker | ACC-1 to 9, FAM-1 to 6, SHR-1 to 4, BOOK-1 to 3, 8 to 10, LANG-1, HOST-1, 2, 5, 6, QUA-1, 2 |
-| 0.2.0 | An easier recipe form, then share links, the guest page and printing | BOOK-7, 12 to 16, SHR-5 to 7, 9 |
-| 0.3.0 | Attaching scans and photos, on all three storage choices | SHR-8, BOOK-6, 11, HOST-3, IMP-9 |
-| 0.4.0 | Import and checking, with Anthropic and OpenAI-compatible models, tested with real cards | IMP-1 to 8, 10, HOST-4, 7, 8, QUA-3 to 5 |
-| 0.5.0 | Search and tags | BOOK-4, 5, LANG-4 |
-| 0.6.0 | Estimates and conversions | EST-1 to 3, 5, 6, 9 to 11 |
-| 0.7.0 | Package sizes, suggestions and translations | EST-4, 7, 8, LANG-2, 3 |
+Each release has a [milestone](https://github.com/thedude459/smorgasbook/milestones), and each part of it an issue that names its requirements. The open milestone with the lowest number is the current release.
 
-Phone layout, accessibility and access tests are part of every release, not only the one that lists them. The download gains scans and photos in 0.3.0.
+- An issue in a milestone is agreed. One without a milestone is an idea, or a problem nobody has planned yet. The owner decides which milestone an issue goes in.
+- A pull request that finishes an issue says so with `Closes #12`, which closes it when the pull request is merged. One that does only a part names the issue without that word.
+- After a release, the owner closes its milestone, and moves what was left out to a later one.
+
+Phone layout, accessibility and access tests are part of every release.
 
 A release is ready when its requirements have passing tests and it works on a real phone.
