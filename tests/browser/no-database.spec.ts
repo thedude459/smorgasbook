@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 
 /** Pages that may use the database before anyone signs in, and why. */
 const exceptions: Record<string, string> = {
-  "/setup": "Linked only until the host removes SETUP_CODE",
+  "/setup": "Linked only while the site is new",
   "/join/[secret]": "Has to look up the invitation",
   "/reset/[secret]": "Has to look up the reset link",
 };
