@@ -2,7 +2,12 @@ import { expect, test, type Page } from "@playwright/test";
 import { findPaths, heading, openAsNewPerson } from "./helpers";
 
 /** Pages that open for whoever holds the secret, so not about access. */
-const byLink = ["/join/[secret]", "/reset/[secret]"];
+const byLink = [
+  "/join/[secret]",
+  "/reset/[secret]",
+  "/shared/[secret]",
+  "/shared/[secret]/recipes/[recipeId]",
+];
 
 /** What only an owner of the family may open, not its other members. */
 const ownersOnly = [

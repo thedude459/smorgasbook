@@ -30,6 +30,7 @@ export default defineConfig({
             { label: "Join and sign in", link: "/how-to/join/" },
             { label: "Write and find recipes", link: "/how-to/recipes/" },
             { label: "Share with your family", link: "/how-to/families/" },
+            { label: "Share by link", link: "/how-to/links/" },
             { label: "Download and restore", link: "/how-to/download/" },
           ],
         },

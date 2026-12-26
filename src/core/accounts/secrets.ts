@@ -6,6 +6,14 @@ export function newSecret(): string {
 }
 
 /**
+ * Whether a text could be a secret from {@link newSecret}. Asked before looking
+ * one up, so that made-up addresses do not reach the database.
+ */
+export function looksLikeSecret(text: string): boolean {
+  return /^[\w-]{43}$/.test(text);
+}
+
+/**
  * The form of a secret that is stored, so that a leaked database opens nothing.
  * A fast hash is enough here because, unlike passwords, secrets are random.
  */

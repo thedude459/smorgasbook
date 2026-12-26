@@ -46,7 +46,11 @@ export default async function FamilyPage({
             <h3>{member.person.name}</h3>
             {member.role === "owner" && <p>Owner</p>}
             {isOwner && member.person.id !== person.id && (
-              <ManageMember familyId={familyId} member={member} />
+              <ManageMember
+                familyId={familyId}
+                cookbookId={cookbookId}
+                member={member}
+              />
             )}
           </li>
         ))}
@@ -92,9 +96,11 @@ export default async function FamilyPage({
 /** What an owner can do about someone else in the family. */
 function ManageMember({
   familyId,
+  cookbookId,
   member: { person, role },
 }: {
   familyId: string;
+  cookbookId: string;
   member: FamilyMember;
 }) {
   const who = (
@@ -133,6 +139,12 @@ function ManageMember({
         <p>
           They can no longer open the family’s cookbook. Recipes they added stay
           there.
+        </p>
+        <p>
+          A link they have kept still works.{" "}
+          <Link href={`/cookbooks/${cookbookId}/sharing`} prefetch={false}>
+            See what is shared by link
+          </Link>
         </p>
         <Form action={removeFamilyMember} submit="Remove" danger>
           {who}

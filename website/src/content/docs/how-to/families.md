@@ -25,6 +25,8 @@ They do not need an account yet. Anyone who gets the link can use it, so send it
 | What you can do | Everyone in the family | Owners |
 |---|---|---|
 | Read, write, edit, copy and delete recipes | Yes | Yes |
+| [Share one recipe by link](/smorgasbook/how-to/links/) | Yes | Yes |
+| Share the whole cookbook by link | | Yes |
 | Invite and remove people | | Yes |
 | Choose other owners | | Yes |
 | [Download and restore](/smorgasbook/how-to/download/) the cookbook | | Yes |

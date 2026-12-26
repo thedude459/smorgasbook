@@ -2,6 +2,7 @@ import type { Person } from "../accounts/person";
 import type { Family, FamilyRole } from "../families/family";
 import type { Cookbook, CookbookOwner } from "../recipes/cookbook";
 import type { Recipe, RecipeContent } from "../recipes/recipe";
+import type { ShareLink } from "../sharing/share-link";
 
 /** A new account, with the personal cookbook that comes with it. */
 export interface NewAccount {
@@ -217,6 +218,21 @@ export interface DataStore {
   restoreRecipe(cookbookId: string, recipeId: string): Promise<boolean>;
   /** Removes for good the recipes that were deleted before the given time. */
   clearDeletedRecipes(cookbookId: string, before: Date): Promise<void>;
+
+  /**
+   * Adds a link, unless there is one to the same recipe or cookbook.
+   *
+   * It goes when its recipe or cookbook is removed for good.
+   *
+   * @returns the link there is now, which may be the earlier one.
+   */
+  addShareLink(link: ShareLink): Promise<ShareLink>;
+  /** @returns `null` if there is none, or it was removed. */
+  findShareLink(secret: string): Promise<ShareLink | null>;
+  /** Lists the links to a cookbook and to recipes in it, also deleted ones. */
+  listShareLinks(cookbookId: string): Promise<ShareLink[]>;
+  /** Does nothing if there is no such link. */
+  removeShareLink(cookbookId: string, recipeId: string | null): Promise<void>;
 
   /**
    * Adds one to a counter, such as failed sign-ins from one address.

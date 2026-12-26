@@ -666,6 +666,71 @@ export function describeDataStore(
       });
     });
 
+    describe("share links (SHR-5 to SHR-7)", () => {
+      async function addShared() {
+        const { cookbookId, person } = await addHost();
+        const recipe = newRecipe(cookbookId, person.id);
+        await store.addRecipes([recipe]);
+        const link = (recipeId: string | null) => ({
+          secret: randomUUID(),
+          cookbookId,
+          recipeId,
+          createdBy: person.id,
+          createdAt: now,
+        });
+        return { cookbookId, recipe, link };
+      }
+
+      it("keeps one link for each recipe and cookbook", async () => {
+        const { cookbookId, recipe, link } = await addShared();
+        const [one, whole] = [link(recipe.id), link(null)];
+        expect(await store.addShareLink(one)).toEqual(one);
+        expect(await store.addShareLink(whole)).toEqual(whole);
+        expect(await store.addShareLink(link(recipe.id))).toEqual(one);
+        expect(await store.addShareLink(link(null))).toEqual(whole);
+        expect(await store.findShareLink(one.secret)).toEqual(one);
+        expect(await store.findShareLink("unknown")).toBeNull();
+        const links = await store.listShareLinks(cookbookId);
+        expect(links).toHaveLength(2);
+        expect(links).toEqual(expect.arrayContaining([one, whole]));
+        expect(await store.listShareLinks("another")).toEqual([]);
+      });
+
+      it("gives two people who share at once the same link", async () => {
+        const { recipe, link } = await addShared();
+        const [a, b] = await Promise.all([
+          store.addShareLink(link(recipe.id)),
+          store.addShareLink(link(recipe.id)),
+        ]);
+        expect(a).toEqual(b);
+      });
+
+      it("removes only the link that is meant", async () => {
+        const { cookbookId, recipe, link } = await addShared();
+        const [one, whole] = [link(recipe.id), link(null)];
+        await store.addShareLink(one);
+        await store.addShareLink(whole);
+        await store.removeShareLink("another", recipe.id);
+        await store.removeShareLink(cookbookId, "another");
+        expect(await store.listShareLinks(cookbookId)).toHaveLength(2);
+        await store.removeShareLink(cookbookId, recipe.id);
+        expect(await store.listShareLinks(cookbookId)).toEqual([whole]);
+        await store.removeShareLink(cookbookId, null);
+        expect(await store.findShareLink(whole.secret)).toBeNull();
+      });
+
+      it("removes a link with its recipe, once that is gone for good", async () => {
+        const { cookbookId, recipe, link } = await addShared();
+        const [one, whole] = [link(recipe.id), link(null)];
+        await store.addShareLink(one);
+        await store.addShareLink(whole);
+        await store.deleteRecipe(cookbookId, recipe.id, now);
+        expect(await store.findShareLink(one.secret)).toEqual(one);
+        await store.clearDeletedRecipes(cookbookId, later);
+        expect(await store.listShareLinks(cookbookId)).toEqual([whole]);
+      });
+    });
+
     describe("counters and cleaning up", () => {
       it("counts until the count expires, then starts again (ACC-3)", async () => {
         expect(await store.readCount("a", now)).toBe(0);

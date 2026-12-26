@@ -1,0 +1,185 @@
+import { requireCookbook, requireShareLink, requireSignedIn } from "../access";
+import type { Person } from "../accounts/person";
+import { newSecret } from "../accounts/secrets";
+import { AppError } from "../errors";
+import type { DataStore } from "../ports/data-store";
+import type { Cookbook } from "../recipes/cookbook";
+import type { Recipe, RecipeContent } from "../recipes/recipe";
+
+/** A recipe as a guest sees it, without who added or changed it. */
+export interface SharedRecipe {
+  id: string;
+  content: RecipeContent;
+}
+
+/** What a share link opens. */
+export type Shared =
+  | { kind: "recipe"; recipe: SharedRecipe }
+  | { kind: "cookbook"; name: string; recipes: SharedRecipe[] };
+
+/** What is shared from one cookbook. */
+export interface SharedFromCookbook {
+  cookbook: Cookbook;
+  /** Whether the person may share the whole cookbook. */
+  isOwner: boolean;
+  isWholeShared: boolean;
+  /** For the whole cookbook. `null` if there is none, or for owners only. */
+  secret: string | null;
+  /** Sorted by title. */
+  recipes: { id: string; content: RecipeContent; secret: string }[];
+}
+
+/** Sharing recipes with guests, who need no account. */
+export class Sharing {
+  /** @param now - can be replaced in tests */
+  constructor(
+    private readonly store: DataStore,
+    private readonly now: () => Date = () => new Date(),
+  ) {}
+
+  /**
+   * Makes a link that opens one recipe (SHR-5) or, for owners, the whole
+   * cookbook (SHR-6). If there is one already, it stays.
+   *
+   * @param recipeId - `null` for the whole cookbook
+   * @returns the secret in the link
+   */
+  async share(
+    actor: Person | null,
+    cookbookId: string,
+    recipeId: string | null,
+  ): Promise<string> {
+    const person = requireSignedIn(actor);
+    await this.requireSharer(person, cookbookId, recipeId);
+    if (recipeId !== null) await this.findRecipe(cookbookId, recipeId);
+    const link = await this.store.addShareLink({
+      secret: newSecret(),
+      cookbookId,
+      recipeId,
+      createdBy: person.id,
+      createdAt: this.now(),
+    });
+    return link.secret;
+  }
+
+  /**
+   * Turns a link off at once (SHR-7). Sharing again makes a different link.
+   *
+   * @param recipeId - `null` for the whole cookbook
+   */
+  async stop(
+    actor: Person | null,
+    cookbookId: string,
+    recipeId: string | null,
+  ): Promise<void> {
+    await this.requireSharer(actor, cookbookId, recipeId);
+    await this.store.removeShareLink(cookbookId, recipeId);
+  }
+
+  /** Lists what is shared from a cookbook, for anyone who may open it. */
+  async list(
+    actor: Person | null,
+    cookbookId: string,
+  ): Promise<SharedFromCookbook> {
+    const access = await requireCookbook(this.store, actor, cookbookId);
+    const links = await this.store.listShareLinks(cookbookId);
+    const whole = links.find(({ recipeId }) => recipeId === null);
+    const recipes = await Promise.all(
+      links.map(async ({ recipeId, secret }) => {
+        if (recipeId === null) return null;
+        const recipe = await this.store.findRecipe(cookbookId, recipeId);
+        return recipe && { id: recipeId, content: recipe.content, secret };
+      }),
+    );
+    const isOwner = access.role === "owner";
+    return {
+      cookbook: access.cookbook,
+      isOwner,
+      isWholeShared: whole !== undefined,
+      secret: isOwner && whole ? whole.secret : null,
+      recipes: recipes.filter((recipe) => recipe !== null).sort(byTitle),
+    };
+  }
+
+  /**
+   * Finds the link to one recipe, for anyone who may open the recipe.
+   *
+   * @returns the secret in it, or `null` if the recipe is not shared
+   */
+  async findSecret(
+    actor: Person | null,
+    cookbookId: string,
+    recipeId: string,
+  ): Promise<string | null> {
+    await requireCookbook(this.store, actor, cookbookId);
+    const links = await this.store.listShareLinks(cookbookId);
+    return links.find((link) => link.recipeId === recipeId)?.secret ?? null;
+  }
+
+  /**
+   * Opens what a link is for. Nobody has to be signed in.
+   *
+   * @throws AppError of the kind `not-found` if the link does not work
+   */
+  async open(secret: string): Promise<Shared> {
+    const { cookbookId, recipeId } = await requireShareLink(this.store, secret);
+    if (recipeId !== null) {
+      const recipe = await this.findRecipe(cookbookId, recipeId);
+      return { kind: "recipe", recipe: forGuest(recipe) };
+    }
+    const [cookbook, recipes] = await Promise.all([
+      this.store.findCookbook(cookbookId),
+      this.store.listRecipes(cookbookId),
+    ]);
+    if (!cookbook) throw noSuchRecipe();
+    return {
+      kind: "cookbook",
+      name: cookbook.name,
+      recipes: recipes.map(forGuest).sort(byTitle),
+    };
+  }
+
+  /**
+   * Opens one recipe through a link that covers it.
+   *
+   * @throws AppError of the kind `not-found` if the link does not
+   */
+  async openRecipe(secret: string, recipeId: string): Promise<SharedRecipe> {
+    const link = await requireShareLink(this.store, secret, recipeId);
+    return forGuest(await this.findRecipe(link.cookbookId, recipeId));
+  }
+
+  /** One recipe takes any member, the whole cookbook an owner. */
+  private async requireSharer(
+    actor: Person | null,
+    cookbookId: string,
+    recipeId: string | null,
+  ): Promise<void> {
+    const needed = recipeId === null ? "owner" : "member";
+    await requireCookbook(this.store, actor, cookbookId, needed);
+  }
+
+  private async findRecipe(
+    cookbookId: string,
+    recipeId: string,
+  ): Promise<Recipe> {
+    const recipe = await this.store.findRecipe(cookbookId, recipeId);
+    if (!recipe) throw noSuchRecipe();
+    return recipe;
+  }
+}
+
+function forGuest({ id, content }: Recipe): SharedRecipe {
+  return { id, content };
+}
+
+function byTitle(a: SharedRecipe, b: SharedRecipe): number {
+  return a.content.title.localeCompare(b.content.title);
+}
+
+function noSuchRecipe(): AppError {
+  return new AppError(
+    "not-found",
+    "This recipe is not here. It may have been deleted.",
+  );
+}

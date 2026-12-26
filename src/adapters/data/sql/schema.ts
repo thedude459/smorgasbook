@@ -52,5 +52,14 @@ export interface Database {
     created_by: string;
     expires_at: string;
   };
+  share_links: {
+    /** The recipe or cookbook it opens, so that each has one link at most. */
+    opens_id: string;
+    secret: string;
+    cookbook_id: string;
+    recipe_id: string | null;
+    created_by: string;
+    created_at: string;
+  };
   counters: { key: string; count: number; expires_at: string };
 }

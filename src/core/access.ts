@@ -3,6 +3,8 @@ import { AppError } from "./errors";
 import type { FamilyRole } from "./families/family";
 import type { DataStore } from "./ports/data-store";
 import type { Cookbook } from "./recipes/cookbook";
+import type { ShareLink } from "./sharing/share-link";
+import { looksLikeSecret } from "./accounts/secrets";
 
 /**
  * Who may do what. Every page, action and route asks here, on the server.
@@ -66,6 +68,30 @@ export async function requireCookbook(
     }
   }
   throw new AppError("not-found", "This cookbook is not here.");
+}
+
+/**
+ * Requires a share link, for reading only what it covers (SHR-5 to SHR-7).
+ * Whoever holds the link may, signed in or not.
+ *
+ * @param recipeId - the recipe to read, or `null` for what the link opens
+ * @throws AppError of the kind `not-found` if the link is unknown, was turned
+ * off, or is for something else
+ */
+export async function requireShareLink(
+  store: DataStore,
+  secret: string,
+  recipeId: string | null = null,
+): Promise<ShareLink> {
+  const link = looksLikeSecret(secret)
+    ? await store.findShareLink(secret)
+    : null;
+  const isCovered =
+    recipeId === null || link?.recipeId === null || link?.recipeId === recipeId;
+  if (!link || !isCovered) {
+    throw new AppError("not-found", "This link does not work.");
+  }
+  return link;
 }
 
 /**

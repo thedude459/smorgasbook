@@ -58,6 +58,11 @@ export function RecipeList({
         <summary>More…</summary>
         <ul className="links">
           <li>
+            <Link href={`${path}/sharing`} prefetch={false}>
+              Share by link
+            </Link>
+          </li>
+          <li>
             <Link href={`${path}/deleted`} prefetch={false}>
               Deleted recipes
             </Link>
@@ -75,7 +80,14 @@ export function RecipeList({
   );
 }
 
-function Recipes({ path, recipes }: { path: string; recipes: Recipe[] }) {
+/** The recipes in a cookbook, each a link to its page under `path`. */
+export function Recipes({
+  path,
+  recipes,
+}: {
+  path: string;
+  recipes: Pick<Recipe, "id" | "content">[];
+}) {
   return (
     <ul className="recipes many">
       {recipes.map(({ id, content }) => (
@@ -95,6 +107,7 @@ function Recipes({ path, recipes }: { path: string; recipes: Recipe[] }) {
   );
 }
 
-function countRecipes({ length }: Recipe[]): string {
+/** Says how many there are. */
+export function countRecipes({ length }: unknown[]): string {
   return length === 1 ? "1 recipe" : `${length} recipes`;
 }

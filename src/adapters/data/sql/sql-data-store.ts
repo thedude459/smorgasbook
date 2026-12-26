@@ -13,6 +13,7 @@ import type {
 } from "../../../core/ports/data-store";
 import type { Cookbook, CookbookOwner } from "../../../core/recipes/cookbook";
 import { recipeContentSchema, type Recipe } from "../../../core/recipes/recipe";
+import type { ShareLink } from "../../../core/sharing/share-link";
 import type { Database } from "./schema";
 
 /** SQLite allows about 32,000 values in one statement; a recipe uses 10. */
@@ -492,6 +493,59 @@ export class SqlDataStore implements DataStore {
       .execute();
   }
 
+  async addShareLink(link: ShareLink): Promise<ShareLink> {
+    const opensId = link.recipeId ?? link.cookbookId;
+    return this.transaction(async (tx) => {
+      await tx
+        .insertInto("share_links")
+        .values({
+          opens_id: opensId,
+          secret: link.secret,
+          cookbook_id: link.cookbookId,
+          recipe_id: link.recipeId,
+          created_by: link.createdBy,
+          created_at: toText(link.createdAt),
+        })
+        .onConflict((conflict) => conflict.column("opens_id").doNothing())
+        .execute();
+      const row = await tx
+        .selectFrom("share_links")
+        .selectAll()
+        .where("opens_id", "=", opensId)
+        .executeTakeFirstOrThrow();
+      return toShareLink(row);
+    });
+  }
+
+  async findShareLink(secret: string): Promise<ShareLink | null> {
+    const row = await this.db
+      .selectFrom("share_links")
+      .selectAll()
+      .where("secret", "=", secret)
+      .executeTakeFirst();
+    return row ? toShareLink(row) : null;
+  }
+
+  async listShareLinks(cookbookId: string): Promise<ShareLink[]> {
+    const rows = await this.db
+      .selectFrom("share_links")
+      .selectAll()
+      .where("cookbook_id", "=", cookbookId)
+      .execute();
+    return rows.map(toShareLink);
+  }
+
+  async removeShareLink(
+    cookbookId: string,
+    recipeId: string | null,
+  ): Promise<void> {
+    await this.db
+      .deleteFrom("share_links")
+      .where("cookbook_id", "=", cookbookId)
+      .where("opens_id", "=", recipeId ?? cookbookId)
+      .execute();
+  }
+
   async countUp(key: string, now: Date, expiresAt: Date): Promise<number> {
     const row = await this.db
       .insertInto("counters")
@@ -566,6 +620,16 @@ export class SqlDataStore implements DataStore {
 }
 
 /** @returns `false` if the email address is taken. */
+function toShareLink(row: Selectable<Database["share_links"]>): ShareLink {
+  return {
+    secret: row.secret,
+    cookbookId: row.cookbook_id,
+    recipeId: row.recipe_id,
+    createdBy: row.created_by,
+    createdAt: new Date(row.created_at),
+  };
+}
+
 async function insertAccount(
   tx: Transaction<Database>,
   { person, passwordHash, cookbookId, cookbookName }: NewAccount,

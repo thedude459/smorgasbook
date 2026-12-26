@@ -1,0 +1,31 @@
+---
+title: Share by link
+description: Let someone without an account read a recipe or a whole cookbook.
+---
+
+A link lets anyone who has it read, without an account. They cannot change anything, and they do not see who added a recipe.
+
+## Share one recipe
+
+1. Open the recipe and press **Share by link…**.
+2. Press **Make a link**, then **Copy link**.
+3. Send it however you like.
+
+In a family's cookbook, anyone in the family can do this. The link always shows the recipe as it is now, also after an edit. A deleted recipe cannot be read, until you bring it back.
+
+## Share a whole cookbook
+
+Open the cookbook, then **More…** and **Share by link**. In a family's cookbook, only an owner can share all of it.
+
+Recipes you add later can be read through the same link.
+
+## Turn a link off
+
+Press **Turn off the link** in the same place. It stops working at once, for everyone. If you share again, you get a different link.
+
+**More…** and **Share by link** also lists the single recipes that are shared.
+
+## Before you send one
+
+- Whoever gets a link can pass it on. If a link went too far, turn it off.
+- When you remove someone from a family, links they have kept still work. Turn those off too.

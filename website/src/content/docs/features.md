@@ -23,6 +23,11 @@ description: What Smorgasbook does today, and what is planned.
 - Everyone in a family can read, write and edit its recipes. Owners decide who is in it.
 - Copy a recipe from one cookbook to another.
 
+### Sharing
+
+- Send a link to one recipe or a whole cookbook. Whoever gets it can read without an account, and change nothing.
+- Turn a link off at any time.
+
 ### Safekeeping
 
 - Download a cookbook as one web page that opens in any browser.

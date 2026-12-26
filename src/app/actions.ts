@@ -222,6 +222,34 @@ export async function deleteRecipe(
   });
 }
 
+export async function shareByLink(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return runForm("share-by-link", form, async () => {
+    const { sharing } = await openSite();
+    const cookbookId = field(form, "cookbookId");
+    const recipeId = sharedRecipe(form);
+    await sharing.share(await getPerson(), cookbookId, recipeId);
+    revalidatePath(`/cookbooks/${cookbookId}`, "layout");
+    return {};
+  });
+}
+
+export async function stopSharing(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return runForm("stop-sharing", form, async () => {
+    const { sharing } = await openSite();
+    const cookbookId = field(form, "cookbookId");
+    const recipeId = sharedRecipe(form);
+    await sharing.stop(await getPerson(), cookbookId, recipeId);
+    revalidatePath(`/cookbooks/${cookbookId}`, "layout");
+    return {};
+  });
+}
+
 export async function restoreRecipe(
   _: FormState,
   form: FormData,
@@ -343,6 +371,14 @@ export async function deleteFamily(
     await families.delete(await getPerson(), familyId, field(form, "name"));
     return { goTo: "/families" };
   });
+}
+
+/**
+ * Reads what a link is for: one recipe, or `null` for the whole cookbook. That
+ * has to be asked for, so that a missing field cannot share more than was meant.
+ */
+function sharedRecipe(form: FormData): string | null {
+  return field(form, "whole") === "yes" ? null : field(form, "recipeId");
 }
 
 function recipe(form: FormData): RecipeForm {

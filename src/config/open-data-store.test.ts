@@ -38,10 +38,11 @@ async function expectToKeepData(settings: DatabaseSettings): Promise<void> {
   await reopened.close();
 }
 
-/** Puts the tables back as they were before sessions could end sooner. */
+/** Puts the tables back as they were in the very first version. */
 const toFirstVersion = `
+  drop table share_links;
   alter table sessions drop column ends_at;
-  delete from kysely_migration where name = '0002_sessions_end_when_unused'`;
+  delete from kysely_migration where name > '0002'`;
 
 /** Upgrades a database in which someone was signed in. */
 async function expectToKeepSession(

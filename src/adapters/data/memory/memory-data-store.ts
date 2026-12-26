@@ -10,6 +10,7 @@ import type {
 } from "../../../core/ports/data-store";
 import type { Cookbook, CookbookOwner } from "../../../core/recipes/cookbook";
 import type { Recipe } from "../../../core/recipes/recipe";
+import type { ShareLink } from "../../../core/sharing/share-link";
 
 interface Account {
   person: Person;
@@ -39,6 +40,8 @@ export class MemoryDataStore implements DataStore {
   private readonly sessions = new Map<string, StoredSession>();
   private readonly resets = new Map<string, PersonToken>();
   private readonly invitations = new Map<string, Invitation>();
+  /** By the id of the recipe or cookbook each one opens. */
+  private readonly links = new Map<string, ShareLink>();
   private readonly counters = new Map<string, Counter>();
 
   async createHost(account: NewAccount) {
@@ -301,6 +304,33 @@ export class MemoryDataStore implements DataStore {
         r.deletedAt !== null &&
         r.deletedAt < before,
     );
+    removeWhere(
+      this.links,
+      (l) => l.recipeId !== null && !this.recipes.has(l.recipeId),
+    );
+  }
+
+  async addShareLink(link: ShareLink) {
+    const opensId = link.recipeId ?? link.cookbookId;
+    if (!this.links.has(opensId)) this.links.set(opensId, { ...link });
+    return { ...this.links.get(opensId)! };
+  }
+
+  async findShareLink(secret: string) {
+    const links = [...this.links.values()];
+    return structuredClone(links.find((l) => l.secret === secret) ?? null);
+  }
+
+  async listShareLinks(cookbookId: string) {
+    const links = [...this.links.values()];
+    return structuredClone(links.filter((l) => l.cookbookId === cookbookId));
+  }
+
+  async removeShareLink(cookbookId: string, recipeId: string | null) {
+    const opensId = recipeId ?? cookbookId;
+    if (this.links.get(opensId)?.cookbookId === cookbookId) {
+      this.links.delete(opensId);
+    }
   }
 
   async countUp(key: string, now: Date, expiresAt: Date) {
@@ -372,6 +402,7 @@ export class MemoryDataStore implements DataStore {
     if (!cookbook) return;
     this.cookbooks.delete(cookbook.id);
     removeWhere(this.recipes, (r) => r.cookbookId === cookbook.id);
+    removeWhere(this.links, (l) => l.cookbookId === cookbook.id);
   }
 
   private isLastOwner(familyId: string, personId: string): boolean {

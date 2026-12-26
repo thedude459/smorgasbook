@@ -6,6 +6,9 @@ const exceptions: Record<string, string> = {
   "/setup": "Linked only while the site is new",
   "/join/[secret]": "Has to look up the invitation",
   "/reset/[secret]": "Has to look up the reset link",
+  "/shared/[secret]": "Has to look up the share link, if it could be one",
+  "/shared/[secret]/recipes/[recipeId]":
+    "Has to look up the share link, if it could be one",
 };
 
 const paths = findPaths();
@@ -23,7 +26,7 @@ for (const path of paths) {
     ? `${path} says when the database is unreachable`
     : `${path} does not wake the database for strangers and bots`;
   test(title, async ({ page }) => {
-    await page.goto(path.replace(/\[[^\]]+\]/g, "made-up"));
+    await page.goto(path.replace(/\[[^\]]+\]/g, "x".repeat(43)));
     if (mayUse) {
       await expect(page.locator("p[role=alert]")).toHaveText(unreachable);
     } else {
@@ -46,6 +49,16 @@ test("bots are asked to stay away, and wrong addresses cost nothing", async ({
   expect(icon.headers()["content-type"]).toBe("image/svg+xml");
   const robots = await page.request.get("/robots.txt");
   expect(await robots.text()).toContain("Disallow: /");
+});
+
+test("a share link that cannot be one costs nothing", async ({ page }) => {
+  for (const path of ["/shared/made-up", "/shared/made-up/recipes/made-up"]) {
+    const response = await page.goto(path);
+    expect(response!.status()).toBe(404);
+    await expect(page.getByRole("heading")).toHaveText(
+      "This link does not work",
+    );
+  }
 });
 
 test("signing in says when the database is unreachable", async ({ page }) => {

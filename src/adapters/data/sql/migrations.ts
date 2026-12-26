@@ -148,6 +148,31 @@ const migrations: Record<string, Migration> = {
       await sql`update sessions set ends_at = expires_at`.execute(db);
     },
   },
+
+  "0003_share_links": {
+    async up(db: Kysely<unknown>) {
+      await db.schema
+        .createTable("share_links")
+        .addColumn("opens_id", "text", (c) => c.primaryKey())
+        .addColumn("secret", "text", (c) => c.notNull().unique())
+        .addColumn("cookbook_id", "text", (c) =>
+          c.notNull().references("cookbooks.id").onDelete("cascade"),
+        )
+        .addColumn("recipe_id", "text", (c) =>
+          c.references("recipes.id").onDelete("cascade"),
+        )
+        .addColumn("created_by", "text", (c) => c.notNull())
+        .addColumn("created_at", "text", (c) => c.notNull())
+        .execute();
+      for (const column of ["cookbook_id", "recipe_id"]) {
+        await db.schema
+          .createIndex(`share_links_${column}`)
+          .on("share_links")
+          .column(column)
+          .execute();
+      }
+    },
+  },
 };
 
 /**

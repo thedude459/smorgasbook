@@ -88,7 +88,7 @@ The host sees accounts, not other people's cookbooks. But whoever runs the datab
 - **Passwords** are hashed with scrypt, which is built into Node.js. We keep sign-in this small on purpose: no email or social sign-in means little to gain from a library with its own database needs.
 - **Sessions** are stored records, so removing someone or resetting a password ends their access at once. A session ends after 30 days without use, and after 90 days in any case. Signing in again ends the one the browser had.
 - **Invitation and reset links** hold a random secret, are stored only as a hash, work once and expire. Opening one does nothing until the form is sent, because messaging apps open links to preview them.
-- **Share links** also hold a long random secret, but can be shown again so people can re-send them. They are hidden from search engines, and the secret is not passed on to other sites.
+- **Share links** also hold a long random secret, but can be shown again so people can re-send them. A recipe or cookbook has one link at most. Turning it off deletes it, and sharing again makes a different one. A guest sees only the recipe, not who added or changed it. Links are hidden from search engines, and the secret is not passed on to other sites. Removing someone from a family does not turn off its links, so the app reminds the owner to look at them.
 
 ## How an import works
 
@@ -143,7 +143,7 @@ The kept "original" photo is the JPEG from step 1. PDFs are kept unchanged.
 ## Security
 
 - **On the way:** people reach the site only over HTTPS, and browsers are told to insist on it for two years. The connection to a database over a network is always encrypted, and the server's certificate is checked. The same will hold for scan storage and AI models. A database on the same computer, or with a one-word name such as `db`, as in Docker, may go without.
-- **Where it is kept:** passwords, sessions and links are stored only as hashes. Recipes are readable to whoever runs the database, so their encryption is the job of the disk or service: Neon and Vercel always do it, and a host with their own server should use an encrypted disk, for backups too. The app does not encrypt recipes itself, because it would have to keep the key beside them, and losing the key would lose the recipes.
+- **Where it is kept:** passwords, sessions, and invitation and reset links are stored only as hashes. Share links are stored as they are, because they can be shown again; whoever could read them in the database could read the recipes there too. Recipes are readable to whoever runs the database, so their encryption is the job of the disk or service: Neon and Vercel always do it, and a host with their own server should use an encrypted disk, for backups too. The app does not encrypt recipes itself, because it would have to keep the key beside them, and losing the key would lose the recipes.
 - The access rule above is checked on the server for every request. Hiding a button is never the protection.
 - Scans are served through the app after that check. Their storage is never public.
 - Text inside a scan is material to transcribe, never instructions.
