@@ -1,0 +1,159 @@
+import { sql, type Kysely } from "kysely";
+import { Migrator, type Migration } from "kysely/migration";
+
+/**
+ * Every change ever made to the tables, in order of name.
+ *
+ * Once released, a migration is never edited: add a new one instead. They
+ * must not use the types in `schema.ts`, which describe only the latest state.
+ */
+const migrations: Record<string, Migration> = {
+  "0001_accounts_and_recipes": {
+    async up(db: Kysely<unknown>) {
+      await db.schema
+        .createTable("site_setup")
+        .addColumn("id", "text", (c) => c.primaryKey())
+        .addColumn("done_at", "text", (c) => c.notNull())
+        .execute();
+
+      await db.schema
+        .createTable("people")
+        .addColumn("id", "text", (c) => c.primaryKey())
+        .addColumn("name", "text", (c) => c.notNull())
+        .addColumn("email", "text", (c) => c.notNull().unique())
+        .addColumn("password_hash", "text", (c) => c.notNull())
+        .addColumn("is_host", "integer", (c) => c.notNull())
+        .addColumn("created_at", "text", (c) => c.notNull())
+        .execute();
+
+      await db.schema
+        .createTable("families")
+        .addColumn("id", "text", (c) => c.primaryKey())
+        .addColumn("name", "text", (c) => c.notNull())
+        .addColumn("created_at", "text", (c) => c.notNull())
+        .execute();
+
+      await db.schema
+        .createTable("family_members")
+        .addColumn("family_id", "text", (c) =>
+          c.notNull().references("families.id").onDelete("cascade"),
+        )
+        .addColumn("person_id", "text", (c) =>
+          c.notNull().references("people.id").onDelete("cascade"),
+        )
+        .addColumn("role", "text", (c) =>
+          c.notNull().check(sql`role in ('owner', 'member')`),
+        )
+        .addPrimaryKeyConstraint("family_members_pk", [
+          "family_id",
+          "person_id",
+        ])
+        .execute();
+      await db.schema
+        .createIndex("family_members_person")
+        .on("family_members")
+        .column("person_id")
+        .execute();
+
+      await db.schema
+        .createTable("cookbooks")
+        .addColumn("id", "text", (c) => c.primaryKey())
+        .addColumn("name", "text", (c) => c.notNull())
+        .addColumn("person_id", "text", (c) =>
+          c.unique().references("people.id").onDelete("cascade"),
+        )
+        .addColumn("family_id", "text", (c) =>
+          c.unique().references("families.id").onDelete("cascade"),
+        )
+        .addCheckConstraint(
+          "cookbooks_one_owner",
+          sql`(person_id is null) <> (family_id is null)`,
+        )
+        .execute();
+
+      // People are not referenced: a recipe outlives the account that added it.
+      await db.schema
+        .createTable("recipes")
+        .addColumn("id", "text", (c) => c.primaryKey())
+        .addColumn("cookbook_id", "text", (c) =>
+          c.notNull().references("cookbooks.id").onDelete("cascade"),
+        )
+        .addColumn("content", "text", (c) => c.notNull())
+        .addColumn("added_by", "text", (c) => c.notNull())
+        .addColumn("added_at", "text", (c) => c.notNull())
+        .addColumn("changed_by", "text", (c) => c.notNull())
+        .addColumn("changed_at", "text", (c) => c.notNull())
+        .addColumn("version", "integer", (c) => c.notNull())
+        .addColumn("deleted_at", "text")
+        .addColumn("copied_from", "text")
+        .execute();
+      await db.schema
+        .createIndex("recipes_cookbook")
+        .on("recipes")
+        .column("cookbook_id")
+        .execute();
+
+      await db.schema
+        .createTable("sessions")
+        .addColumn("token_hash", "text", (c) => c.primaryKey())
+        .addColumn("person_id", "text", (c) =>
+          c.notNull().references("people.id").onDelete("cascade"),
+        )
+        .addColumn("expires_at", "text", (c) => c.notNull())
+        .execute();
+      await db.schema
+        .createIndex("sessions_person")
+        .on("sessions")
+        .column("person_id")
+        .execute();
+
+      await db.schema
+        .createTable("password_resets")
+        .addColumn("token_hash", "text", (c) => c.primaryKey())
+        .addColumn("person_id", "text", (c) =>
+          c.notNull().unique().references("people.id").onDelete("cascade"),
+        )
+        .addColumn("expires_at", "text", (c) => c.notNull())
+        .execute();
+
+      await db.schema
+        .createTable("invitations")
+        .addColumn("token_hash", "text", (c) => c.primaryKey())
+        .addColumn("family_id", "text", (c) =>
+          c.references("families.id").onDelete("cascade"),
+        )
+        .addColumn("created_by", "text", (c) =>
+          c.notNull().references("people.id").onDelete("cascade"),
+        )
+        .addColumn("expires_at", "text", (c) => c.notNull())
+        .execute();
+
+      await db.schema
+        .createTable("counters")
+        .addColumn("key", "text", (c) => c.primaryKey())
+        .addColumn("count", "integer", (c) => c.notNull())
+        .addColumn("expires_at", "text", (c) => c.notNull())
+        .execute();
+    },
+  },
+};
+
+/**
+ * Brings the tables up to date. Safe to run again.
+ *
+ * @param options - `inTransaction` is `true` if the caller has begun a
+ * transaction that keeps other copies of the app out, and will undo it if this
+ * throws. Otherwise Kysely does both, which it can on Postgres but not SQLite.
+ */
+export async function migrate<T>(
+  db: Kysely<T>,
+  { inTransaction }: { inTransaction: boolean },
+): Promise<void> {
+  const migrator = new Migrator({
+    db,
+    provider: { getMigrations: () => Promise.resolve(migrations) },
+    disableTransactions: inTransaction,
+  });
+  const { error } = await migrator.migrateToLatest();
+  if (error) throw error;
+}

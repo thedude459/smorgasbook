@@ -1,0 +1,51 @@
+import { z } from "zod";
+
+/**
+ * What a person writes in a recipe, kept in their own words.
+ *
+ * Only the title is required. An empty text or list means "not written down".
+ * New fields need a default, so that recipes stored earlier can still be read.
+ */
+export const recipeContentSchema = z.object({
+  title: z.string(),
+  /** Whose recipe it is, such as "Grandma Rose". */
+  fromPerson: z.string().default(""),
+  /** The story behind it. */
+  description: z.string().default(""),
+  /** As written, such as "4 to 6". */
+  servings: z.string().default(""),
+  /** As written, such as "about an hour". */
+  prepTime: z.string().default(""),
+  /** As written, such as "until golden". */
+  cookTime: z.string().default(""),
+  /** One entry for each line. */
+  ingredients: z.array(z.string()).default([]),
+  /** One entry for each step. */
+  steps: z.array(z.string()).default([]),
+  notes: z.string().default(""),
+  tags: z.array(z.string()).default([]),
+  /** A language tag such as "en", "sv" or "fr-CA". Empty when unknown. */
+  language: z.string().default(""),
+});
+
+/** What a person writes in a recipe. */
+export type RecipeContent = z.infer<typeof recipeContentSchema>;
+
+/** A recipe in a cookbook. */
+export interface Recipe {
+  id: string;
+  cookbookId: string;
+  content: RecipeContent;
+  /** A person's id. That person may since have deleted their account. */
+  addedBy: string;
+  addedAt: Date;
+  /** A person's id. That person may since have deleted their account. */
+  changedBy: string;
+  changedAt: Date;
+  /** Starts at 1 and goes up with every edit, to notice when two collide. */
+  version: number;
+  /** When it was deleted, or `null` if it was not. */
+  deletedAt: Date | null;
+  /** The id of the recipe it was copied from, or `null`. */
+  copiedFrom: string | null;
+}

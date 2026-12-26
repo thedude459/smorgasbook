@@ -56,4 +56,12 @@ Use Node.js 24.
 | `npm ci` | Installs exactly what the lock file lists |
 | `npm run dev` | Runs the app at http://localhost:3000 |
 | `npm run format` | Fixes layout |
-| `npm run check` | Runs every check that exists so far: layout, lint, types and build. Run it before each pull request |
+| `npm test` | Runs the tests |
+| `npm run check` | Runs every check that exists so far: layout, lint, types, tests with coverage, and build. Run it before each pull request |
+
+Tests against Postgres are skipped unless `TEST_POSTGRES_URL` names a server where they may create and drop databases of their own. CI always runs them. Set it when you touch a data store. For example:
+
+```sh
+docker run -d --name smorgasbook-test -p 5432:5432 -e POSTGRES_PASSWORD=postgres postgres:17
+export TEST_POSTGRES_URL=postgres://postgres:postgres@localhost:5432/postgres
+```

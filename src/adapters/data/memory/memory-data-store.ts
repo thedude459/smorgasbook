@@ -1,0 +1,389 @@
+import type { Person } from "../../../core/accounts/person";
+import type { Family, FamilyRole } from "../../../core/families/family";
+import type {
+  DataStore,
+  Invitation,
+  NewAccount,
+  PersonToken,
+  RecipeEdit,
+} from "../../../core/ports/data-store";
+import type { Cookbook, CookbookOwner } from "../../../core/recipes/cookbook";
+import type { Recipe } from "../../../core/recipes/recipe";
+
+interface Account {
+  person: Person;
+  passwordHash: string;
+}
+
+interface Counter {
+  count: number;
+  expiresAt: Date;
+}
+
+/**
+ * A data store for tests, which forgets everything when it is closed.
+ *
+ * It is not built on SQL, which keeps the port open to databases that are not
+ * either. No method may use `await`: running without a pause is what makes
+ * each one all or nothing.
+ */
+export class MemoryDataStore implements DataStore {
+  private hostCreated = false;
+  private readonly accounts = new Map<string, Account>();
+  private readonly families = new Map<string, Family>();
+  /** Family id, then person id. */
+  private readonly members = new Map<string, Map<string, FamilyRole>>();
+  private readonly cookbooks = new Map<string, Cookbook>();
+  private readonly recipes = new Map<string, Recipe>();
+  private readonly sessions = new Map<string, PersonToken>();
+  private readonly resets = new Map<string, PersonToken>();
+  private readonly invitations = new Map<string, Invitation>();
+  private readonly counters = new Map<string, Counter>();
+
+  async createHost(account: NewAccount) {
+    if (this.hostCreated) return false;
+    this.hostCreated = true;
+    this.insertAccount(account);
+    return true;
+  }
+
+  async createAccount(account: NewAccount, invitationHash: string, now: Date) {
+    const invitation = unexpired(this.invitations.get(invitationHash), now);
+    if (!invitation) return "invalid-invitation";
+    if (this.accountWith(account.person.email)) return "email-taken";
+    this.invitations.delete(invitationHash);
+    this.insertAccount(account);
+    if (invitation.familyId !== null) {
+      this.membersOf(invitation.familyId).set(account.person.id, "member");
+    }
+    return "created";
+  }
+
+  async findPerson(personId: string) {
+    return structuredClone(this.accounts.get(personId)?.person ?? null);
+  }
+
+  async listPeople() {
+    return structuredClone([...this.accounts.values()].map((a) => a.person));
+  }
+
+  async findCredentials(email: string) {
+    const account = this.accountWith(email);
+    if (!account) return null;
+    return {
+      personId: account.person.id,
+      passwordHash: account.passwordHash,
+    };
+  }
+
+  async removePerson(personId: string) {
+    if (!this.accounts.has(personId)) return "missing";
+    for (const familyId of this.members.keys()) {
+      if (this.isLastOwner(familyId, personId)) return "last-owner";
+    }
+    this.accounts.delete(personId);
+    for (const members of this.members.values()) members.delete(personId);
+    const cookbook = this.cookbookOf({ kind: "person", personId });
+    if (cookbook) {
+      this.cookbooks.delete(cookbook.id);
+      removeWhere(this.recipes, (r) => r.cookbookId === cookbook.id);
+    }
+    removeWhere(this.sessions, (s) => s.personId === personId);
+    removeWhere(this.resets, (r) => r.personId === personId);
+    removeWhere(this.invitations, (i) => i.createdBy === personId);
+    return "removed";
+  }
+
+  async addSession(session: PersonToken) {
+    this.requirePerson(session.personId);
+    this.sessions.set(session.tokenHash, structuredClone(session));
+  }
+
+  async findSessionPerson(tokenHash: string, now: Date) {
+    const session = unexpired(this.sessions.get(tokenHash), now);
+    return session ? this.findPerson(session.personId) : null;
+  }
+
+  async removeSession(tokenHash: string) {
+    this.sessions.delete(tokenHash);
+  }
+
+  async addPasswordReset(reset: PersonToken) {
+    this.requirePerson(reset.personId);
+    removeWhere(this.resets, (r) => r.personId === reset.personId);
+    this.resets.set(reset.tokenHash, structuredClone(reset));
+  }
+
+  async findPasswordReset(tokenHash: string, now: Date) {
+    return structuredClone(unexpired(this.resets.get(tokenHash), now));
+  }
+
+  async resetPassword(tokenHash: string, passwordHash: string, now: Date) {
+    const reset = unexpired(this.resets.get(tokenHash), now);
+    if (!reset) return false;
+    this.resets.delete(tokenHash);
+    this.requirePerson(reset.personId).passwordHash = passwordHash;
+    removeWhere(this.sessions, (s) => s.personId === reset.personId);
+    return true;
+  }
+
+  async addInvitation(invitation: Invitation) {
+    this.requirePerson(invitation.createdBy);
+    if (invitation.familyId !== null) this.membersOf(invitation.familyId);
+    this.invitations.set(invitation.tokenHash, structuredClone(invitation));
+  }
+
+  async findInvitation(tokenHash: string, now: Date) {
+    return structuredClone(unexpired(this.invitations.get(tokenHash), now));
+  }
+
+  async createFamily(
+    family: Family,
+    cookbook: { id: string; name: string },
+    ownerId: string,
+  ) {
+    this.requirePerson(ownerId);
+    this.families.set(family.id, structuredClone(family));
+    this.members.set(family.id, new Map([[ownerId, "owner"]]));
+    this.cookbooks.set(cookbook.id, {
+      id: cookbook.id,
+      name: cookbook.name,
+      owner: { kind: "family", familyId: family.id },
+    });
+  }
+
+  async findFamily(familyId: string) {
+    return structuredClone(this.families.get(familyId) ?? null);
+  }
+
+  async joinFamily(personId: string, invitationHash: string, now: Date) {
+    const invitation = unexpired(this.invitations.get(invitationHash), now);
+    if (!invitation || invitation.familyId === null) {
+      return "invalid-invitation";
+    }
+    const members = this.membersOf(invitation.familyId);
+    if (members.has(personId)) return "already-member";
+    this.requirePerson(personId);
+    this.invitations.delete(invitationHash);
+    members.set(personId, "member");
+    return "joined";
+  }
+
+  async findFamilyRole(familyId: string, personId: string) {
+    return this.members.get(familyId)?.get(personId) ?? null;
+  }
+
+  async listFamilyMembers(familyId: string) {
+    const members = [...(this.members.get(familyId) ?? [])];
+    return members.map(([personId, role]) => ({
+      person: structuredClone(this.requirePerson(personId).person),
+      role,
+    }));
+  }
+
+  async listFamiliesOf(personId: string) {
+    return [...this.families.values()].flatMap((family) => {
+      const role = this.membersOf(family.id).get(personId);
+      return role ? [{ family: structuredClone(family), role }] : [];
+    });
+  }
+
+  async setFamilyRole(familyId: string, personId: string, role: FamilyRole) {
+    const members = this.members.get(familyId);
+    if (!members?.has(personId)) return "missing";
+    if (role !== "owner") {
+      if (this.isLastOwner(familyId, personId)) return "last-owner";
+      this.removeInvitations(familyId, personId);
+    }
+    members.set(personId, role);
+    return "changed";
+  }
+
+  async removeFamilyMember(familyId: string, personId: string) {
+    const members = this.members.get(familyId);
+    if (!members?.has(personId)) return "missing";
+    if (this.isLastOwner(familyId, personId)) return "last-owner";
+    this.removeInvitations(familyId, personId);
+    members.delete(personId);
+    return "removed";
+  }
+
+  async findCookbook(cookbookId: string) {
+    return structuredClone(this.cookbooks.get(cookbookId) ?? null);
+  }
+
+  async findCookbookOf(owner: CookbookOwner) {
+    return structuredClone(this.cookbookOf(owner) ?? null);
+  }
+
+  async addRecipes(recipes: Recipe[]) {
+    const ids = new Set(this.recipes.keys());
+    for (const { id, cookbookId } of recipes) {
+      if (ids.has(id)) throw new Error(`Recipe ${id} is there already.`);
+      if (!this.cookbooks.has(cookbookId)) {
+        throw new Error(`There is no cookbook ${cookbookId}.`);
+      }
+      ids.add(id);
+    }
+    for (const recipe of recipes) {
+      this.recipes.set(recipe.id, structuredClone(recipe));
+    }
+  }
+
+  async findRecipe(cookbookId: string, recipeId: string) {
+    const recipe = this.recipeIn(cookbookId, recipeId);
+    return recipe?.deletedAt === null ? structuredClone(recipe) : null;
+  }
+
+  async listRecipes(cookbookId: string) {
+    return this.recipesIn(cookbookId).filter((r) => r.deletedAt === null);
+  }
+
+  async listDeletedRecipes(cookbookId: string) {
+    return this.recipesIn(cookbookId).filter((r) => r.deletedAt !== null);
+  }
+
+  async updateRecipe(edit: RecipeEdit) {
+    const recipe = this.recipeIn(edit.cookbookId, edit.id);
+    if (recipe?.deletedAt !== null) return "missing";
+    if (recipe.version !== edit.version) return "changed";
+    this.recipes.set(edit.id, {
+      ...recipe,
+      ...structuredClone(edit),
+      version: edit.version + 1,
+    });
+    return "saved";
+  }
+
+  async deleteRecipe(cookbookId: string, recipeId: string, now: Date) {
+    const recipe = this.recipeIn(cookbookId, recipeId);
+    if (recipe?.deletedAt !== null) return false;
+    recipe.deletedAt = new Date(now);
+    return true;
+  }
+
+  async restoreRecipe(cookbookId: string, recipeId: string) {
+    const recipe = this.recipeIn(cookbookId, recipeId);
+    if (!recipe || recipe.deletedAt === null) return false;
+    recipe.deletedAt = null;
+    return true;
+  }
+
+  async clearDeletedRecipes(cookbookId: string, before: Date) {
+    removeWhere(
+      this.recipes,
+      (r) =>
+        r.cookbookId === cookbookId &&
+        r.deletedAt !== null &&
+        r.deletedAt < before,
+    );
+  }
+
+  async countUp(key: string, now: Date, expiresAt: Date) {
+    const counter = unexpired(this.counters.get(key), now) ?? {
+      count: 0,
+      expiresAt: new Date(expiresAt),
+    };
+    counter.count += 1;
+    this.counters.set(key, counter);
+    return counter.count;
+  }
+
+  async readCount(key: string, now: Date) {
+    return unexpired(this.counters.get(key), now)?.count ?? 0;
+  }
+
+  async resetCount(key: string) {
+    this.counters.delete(key);
+  }
+
+  async clearExpired(now: Date) {
+    const expired = (item: { expiresAt: Date }) => item.expiresAt <= now;
+    removeWhere(this.sessions, expired);
+    removeWhere(this.invitations, expired);
+    removeWhere(this.resets, expired);
+    removeWhere(this.counters, expired);
+  }
+
+  async close() {
+    // Nothing is open.
+  }
+
+  private insertAccount(account: NewAccount): void {
+    const { person, passwordHash, cookbookId, cookbookName } = account;
+    this.accounts.set(person.id, {
+      person: structuredClone(person),
+      passwordHash,
+    });
+    this.cookbooks.set(cookbookId, {
+      id: cookbookId,
+      name: cookbookName,
+      owner: { kind: "person", personId: person.id },
+    });
+  }
+
+  private accountWith(email: string): Account | undefined {
+    return [...this.accounts.values()].find((a) => a.person.email === email);
+  }
+
+  private cookbookOf(owner: CookbookOwner): Cookbook | undefined {
+    const key = ownerKey(owner);
+    return [...this.cookbooks.values()].find((c) => ownerKey(c.owner) === key);
+  }
+
+  private requirePerson(personId: string): Account {
+    const account = this.accounts.get(personId);
+    if (!account) throw new Error(`There is no person ${personId}.`);
+    return account;
+  }
+
+  private membersOf(familyId: string): Map<string, FamilyRole> {
+    const members = this.members.get(familyId);
+    if (!members) throw new Error(`There is no family ${familyId}.`);
+    return members;
+  }
+
+  private isLastOwner(familyId: string, personId: string): boolean {
+    const owners = [...this.membersOf(familyId)].filter(
+      ([, role]) => role === "owner",
+    );
+    return owners.length === 1 && owners[0]?.[0] === personId;
+  }
+
+  private removeInvitations(familyId: string, createdBy: string): void {
+    removeWhere(
+      this.invitations,
+      (i) => i.familyId === familyId && i.createdBy === createdBy,
+    );
+  }
+
+  private recipeIn(cookbookId: string, recipeId: string): Recipe | undefined {
+    const recipe = this.recipes.get(recipeId);
+    return recipe?.cookbookId === cookbookId ? recipe : undefined;
+  }
+
+  private recipesIn(cookbookId: string): Recipe[] {
+    const recipes = [...this.recipes.values()];
+    return structuredClone(recipes.filter((r) => r.cookbookId === cookbookId));
+  }
+}
+
+function unexpired<T extends { expiresAt: Date }>(
+  item: T | undefined,
+  now: Date,
+): T | null {
+  return item && item.expiresAt > now ? item : null;
+}
+
+function removeWhere<T>(
+  items: Map<string, T>,
+  matches: (item: T) => boolean,
+): void {
+  for (const [key, item] of items) if (matches(item)) items.delete(key);
+}
+
+function ownerKey(owner: CookbookOwner): string {
+  return owner.kind === "person"
+    ? `person ${owner.personId}`
+    : `family ${owner.familyId}`;
+}

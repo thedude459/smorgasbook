@@ -1,0 +1,693 @@
+import { randomUUID } from "node:crypto";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type {
+  DataStore,
+  Invitation,
+  NewAccount,
+  RecipeEdit,
+} from "../../src/core/ports/data-store";
+import {
+  recipeContentSchema,
+  type Recipe,
+} from "../../src/core/recipes/recipe";
+
+const now = new Date("2026-03-01T12:00:00.000Z");
+const later = new Date("2026-03-08T12:00:00.000Z");
+const muchLater = new Date("2026-06-01T12:00:00.000Z");
+
+/**
+ * What every data store must do. Run it against each adapter.
+ *
+ * @param open - gives a new, empty store each time
+ */
+export function describeDataStore(
+  name: string,
+  open: () => Promise<DataStore>,
+): void {
+  describe(`${name} data store`, () => {
+    let store: DataStore;
+
+    beforeEach(async () => {
+      store = await open();
+    });
+
+    afterEach(async () => {
+      await store.close();
+    });
+
+    async function addHost(): Promise<NewAccount> {
+      const host = newAccount({ isHost: true });
+      expect(await store.createHost(host)).toBe(true);
+      return host;
+    }
+
+    async function invite(
+      createdBy: string,
+      familyId: string | null = null,
+    ): Promise<Invitation> {
+      const invitation = {
+        tokenHash: randomUUID(),
+        familyId,
+        createdBy,
+        expiresAt: later,
+      };
+      await store.addInvitation(invitation);
+      return invitation;
+    }
+
+    /** Adds someone who joined by invitation, and perhaps a family. */
+    async function addPerson(
+      invitedBy: NewAccount,
+      familyId: string | null = null,
+    ): Promise<NewAccount> {
+      const account = newAccount();
+      const { tokenHash } = await invite(invitedBy.person.id, familyId);
+      expect(await store.createAccount(account, tokenHash, now)).toBe(
+        "created",
+      );
+      return account;
+    }
+
+    async function addFamily(owner: NewAccount) {
+      const family = { id: randomUUID(), name: "Test family", createdAt: now };
+      const cookbook = { id: randomUUID(), name: "Test family cookbook" };
+      await store.createFamily(family, cookbook, owner.person.id);
+      return { family, cookbook };
+    }
+
+    describe("accounts", () => {
+      it("creates the host with a personal cookbook (ACC-5)", async () => {
+        const host = await addHost();
+        expect(await store.findPerson(host.person.id)).toEqual(host.person);
+        const cookbook = {
+          id: host.cookbookId,
+          name: host.cookbookName,
+          owner: { kind: "person", personId: host.person.id },
+        };
+        expect(await store.findCookbook(host.cookbookId)).toEqual(cookbook);
+        expect(
+          await store.findCookbookOf({
+            kind: "person",
+            personId: host.person.id,
+          }),
+        ).toEqual(cookbook);
+      });
+
+      it("creates only one host, even when two are asked for together (ACC-5)", async () => {
+        const results = await Promise.all([
+          store.createHost(newAccount({ isHost: true })),
+          store.createHost(newAccount({ isHost: true })),
+        ]);
+        expect(results.sort()).toEqual([false, true]);
+        expect(await store.listPeople()).toHaveLength(1);
+      });
+
+      it("does not create a second host after the first is gone (ACC-5)", async () => {
+        const host = await addHost();
+        await store.removePerson(host.person.id);
+        expect(await store.createHost(newAccount({ isHost: true }))).toBe(
+          false,
+        );
+      });
+
+      it("creates an account from an invitation, once (ACC-1)", async () => {
+        const host = await addHost();
+        const { tokenHash } = await invite(host.person.id);
+        const guest = newAccount();
+        expect(await store.createAccount(guest, tokenHash, now)).toBe(
+          "created",
+        );
+        expect(await store.createAccount(newAccount(), tokenHash, now)).toBe(
+          "invalid-invitation",
+        );
+        expect(await store.listPeople()).toHaveLength(2);
+        expect(await store.findPerson(guest.person.id)).toEqual(guest.person);
+      });
+
+      it("lets only one of two people use the same invitation (ACC-1)", async () => {
+        const host = await addHost();
+        const { tokenHash } = await invite(host.person.id);
+        const results = await Promise.all([
+          store.createAccount(newAccount(), tokenHash, now),
+          store.createAccount(newAccount(), tokenHash, now),
+        ]);
+        expect(results.sort()).toEqual(["created", "invalid-invitation"]);
+        expect(await store.listPeople()).toHaveLength(2);
+      });
+
+      it("refuses an unknown or expired invitation (ACC-1)", async () => {
+        const host = await addHost();
+        const { tokenHash } = await invite(host.person.id);
+        expect(await store.createAccount(newAccount(), "unknown", now)).toBe(
+          "invalid-invitation",
+        );
+        expect(await store.createAccount(newAccount(), tokenHash, later)).toBe(
+          "invalid-invitation",
+        );
+      });
+
+      it("keeps the invitation when the email address is taken", async () => {
+        const host = await addHost();
+        const { tokenHash } = await invite(host.person.id);
+        const copycat = newAccount({ email: host.person.email });
+        expect(await store.createAccount(copycat, tokenHash, now)).toBe(
+          "email-taken",
+        );
+        expect(await store.findPerson(copycat.person.id)).toBeNull();
+        expect(await store.createAccount(newAccount(), tokenHash, now)).toBe(
+          "created",
+        );
+      });
+
+      it("finds the password hash by email address (ACC-2)", async () => {
+        const host = await addHost();
+        expect(await store.findCredentials(host.person.email)).toEqual({
+          personId: host.person.id,
+          passwordHash: host.passwordHash,
+        });
+        expect(await store.findCredentials("nobody@example.com")).toBeNull();
+      });
+
+      it("removes an account with everything that is only theirs (ACC-6)", async () => {
+        const host = await addHost();
+        const person = await addPerson(host);
+        const {
+          person: { id },
+          cookbookId,
+        } = person;
+        const session = token(id);
+        const reset = token(id);
+        await store.addSession(session);
+        await store.addPasswordReset(reset);
+        await store.addRecipes([newRecipe(cookbookId, id)]);
+
+        expect(await store.removePerson(id)).toBe("removed");
+
+        expect(await store.findPerson(id)).toBeNull();
+        expect(await store.findCredentials(person.person.email)).toBeNull();
+        expect(
+          await store.findSessionPerson(session.tokenHash, now),
+        ).toBeNull();
+        expect(await store.findPasswordReset(reset.tokenHash, now)).toBeNull();
+        expect(await store.findCookbook(cookbookId)).toBeNull();
+        expect(await store.listRecipes(cookbookId)).toEqual([]);
+        expect(await store.removePerson(id)).toBe("missing");
+      });
+
+      it("cancels the invitations of a removed person", async () => {
+        const host = await addHost();
+        const person = await addPerson(host);
+        const { tokenHash } = await invite(person.person.id);
+        await store.removePerson(person.person.id);
+        expect(await store.findInvitation(tokenHash, now)).toBeNull();
+      });
+    });
+
+    describe("sessions and password resets", () => {
+      it("finds who a session belongs to until it expires", async () => {
+        const host = await addHost();
+        const session = token(host.person.id);
+        await store.addSession(session);
+        expect(await store.findSessionPerson(session.tokenHash, now)).toEqual(
+          host.person,
+        );
+        expect(
+          await store.findSessionPerson(session.tokenHash, later),
+        ).toBeNull();
+      });
+
+      it("ends one session without ending the others", async () => {
+        const host = await addHost();
+        const [phone, laptop] = [token(host.person.id), token(host.person.id)];
+        await store.addSession(phone);
+        await store.addSession(laptop);
+        await store.removeSession(phone.tokenHash);
+        expect(await store.findSessionPerson(phone.tokenHash, now)).toBeNull();
+        expect(
+          await store.findSessionPerson(laptop.tokenHash, now),
+        ).not.toBeNull();
+      });
+
+      it("resets a password once, and ends every session (ACC-4)", async () => {
+        const host = await addHost();
+        const session = token(host.person.id);
+        const reset = token(host.person.id);
+        await store.addSession(session);
+        await store.addPasswordReset(reset);
+        expect(await store.findPasswordReset(reset.tokenHash, now)).toEqual(
+          reset,
+        );
+
+        const results = await Promise.all([
+          store.resetPassword(reset.tokenHash, "new hash", now),
+          store.resetPassword(reset.tokenHash, "new hash", now),
+        ]);
+
+        expect(results.sort()).toEqual([false, true]);
+        expect(await store.findCredentials(host.person.email)).toEqual({
+          personId: host.person.id,
+          passwordHash: "new hash",
+        });
+        expect(
+          await store.findSessionPerson(session.tokenHash, now),
+        ).toBeNull();
+      });
+
+      it("refuses an expired or replaced reset (ACC-4)", async () => {
+        const host = await addHost();
+        const [first, second] = [token(host.person.id), token(host.person.id)];
+        await store.addPasswordReset(first);
+        await store.addPasswordReset(second);
+        expect(await store.resetPassword(first.tokenHash, "x", now)).toBe(
+          false,
+        );
+        expect(await store.resetPassword(second.tokenHash, "x", later)).toBe(
+          false,
+        );
+        expect(await store.findPasswordReset(second.tokenHash, later)).toBe(
+          null,
+        );
+      });
+    });
+
+    describe("families", () => {
+      it("starts a family with an owner and a cookbook (FAM-1)", async () => {
+        const host = await addHost();
+        const { family, cookbook } = await addFamily(host);
+        expect(await store.findFamily(family.id)).toEqual(family);
+        expect(await store.findFamilyRole(family.id, host.person.id)).toBe(
+          "owner",
+        );
+        expect(
+          await store.findCookbookOf({ kind: "family", familyId: family.id }),
+        ).toEqual({
+          ...cookbook,
+          owner: { kind: "family", familyId: family.id },
+        });
+      });
+
+      it("creates nothing when the owner does not exist", async () => {
+        const family = { id: randomUUID(), name: "Nobody's", createdAt: now };
+        const cookbook = { id: randomUUID(), name: "Nobody's cookbook" };
+        await expect(
+          store.createFamily(family, cookbook, randomUUID()),
+        ).rejects.toThrow();
+        expect(await store.findFamily(family.id)).toBeNull();
+        expect(await store.findCookbook(cookbook.id)).toBeNull();
+      });
+
+      it("adds a new person through a family invitation (FAM-2)", async () => {
+        const host = await addHost();
+        const { family } = await addFamily(host);
+        const person = await addPerson(host, family.id);
+        expect(await store.findFamilyRole(family.id, person.person.id)).toBe(
+          "member",
+        );
+      });
+
+      it("adds someone who has an account, once for each invitation (FAM-2)", async () => {
+        const host = await addHost();
+        const { family } = await addFamily(host);
+        const [first, second] = [await addPerson(host), await addPerson(host)];
+        const invitation = await invite(host.person.id, family.id);
+        expect(await store.findInvitation(invitation.tokenHash, now)).toEqual(
+          invitation,
+        );
+        const results = await Promise.all(
+          [first, second].map(({ person }) =>
+            store.joinFamily(person.id, invitation.tokenHash, now),
+          ),
+        );
+        expect(results.sort()).toEqual(["invalid-invitation", "joined"]);
+        expect(await store.listFamilyMembers(family.id)).toHaveLength(2);
+      });
+
+      it("refuses an expired invitation, or one for the site alone (FAM-2)", async () => {
+        const host = await addHost();
+        const { family } = await addFamily(host);
+        const person = await addPerson(host);
+        const forFamily = await invite(host.person.id, family.id);
+        const forSite = await invite(host.person.id);
+        const { id } = person.person;
+        expect(await store.joinFamily(id, forFamily.tokenHash, later)).toBe(
+          "invalid-invitation",
+        );
+        expect(await store.joinFamily(id, forSite.tokenHash, now)).toBe(
+          "invalid-invitation",
+        );
+        expect(await store.findInvitation(forSite.tokenHash, now)).toEqual(
+          forSite,
+        );
+      });
+
+      it("keeps the invitation when an owner opens their own link", async () => {
+        const host = await addHost();
+        const { family } = await addFamily(host);
+        const { tokenHash } = await invite(host.person.id, family.id);
+        expect(await store.joinFamily(host.person.id, tokenHash, now)).toBe(
+          "already-member",
+        );
+        expect(await store.findFamilyRole(family.id, host.person.id)).toBe(
+          "owner",
+        );
+        expect(await store.findInvitation(tokenHash, now)).not.toBeNull();
+      });
+
+      it("keeps several families apart (FAM-3)", async () => {
+        const host = await addHost();
+        const first = await addFamily(host);
+        const second = await addFamily(host);
+        const person = await addPerson(host, first.family.id);
+        const { id } = person.person;
+        expect(await store.findFamilyRole(second.family.id, id)).toBeNull();
+        expect(await store.listFamiliesOf(id)).toEqual([
+          { family: first.family, role: "member" },
+        ]);
+        expect(await store.listFamiliesOf(host.person.id)).toHaveLength(2);
+        expect(await store.listFamilyMembers(second.family.id)).toEqual([
+          { person: host.person, role: "owner" },
+        ]);
+      });
+
+      it("removes a member but keeps their recipes (FAM-4)", async () => {
+        const host = await addHost();
+        const { family, cookbook } = await addFamily(host);
+        const person = await addPerson(host, family.id);
+        const { id } = person.person;
+        const recipe = newRecipe(cookbook.id, id);
+        await store.addRecipes([recipe]);
+
+        expect(await store.removeFamilyMember(family.id, id)).toBe("removed");
+        expect(await store.findFamilyRole(family.id, id)).toBeNull();
+        expect(await store.removeFamilyMember(family.id, id)).toBe("missing");
+        expect(await store.removePerson(id)).toBe("removed");
+        expect(await store.findRecipe(cookbook.id, recipe.id)).toEqual(recipe);
+      });
+
+      it("always keeps an owner (FAM-5)", async () => {
+        const host = await addHost();
+        const { family } = await addFamily(host);
+        const { id } = host.person;
+        expect(await store.removeFamilyMember(family.id, id)).toBe(
+          "last-owner",
+        );
+        expect(await store.setFamilyRole(family.id, id, "member")).toBe(
+          "last-owner",
+        );
+        expect(await store.removePerson(id)).toBe("last-owner");
+        expect(await store.findFamilyRole(family.id, id)).toBe("owner");
+        expect(await store.findPerson(id)).toEqual(host.person);
+      });
+
+      it("lets an owner hand over and leave (FAM-5)", async () => {
+        const host = await addHost();
+        const { family } = await addFamily(host);
+        const next = await addPerson(host, family.id);
+        expect(
+          await store.setFamilyRole(family.id, next.person.id, "owner"),
+        ).toBe("changed");
+        expect(await store.removeFamilyMember(family.id, host.person.id)).toBe(
+          "removed",
+        );
+        expect(
+          await store.setFamilyRole(family.id, host.person.id, "owner"),
+        ).toBe("missing");
+      });
+
+      it("keeps an owner when both leave in different ways at once (FAM-5)", async () => {
+        const host = await addHost();
+        const { family } = await addFamily(host);
+        const other = await addPerson(host, family.id);
+        await store.setFamilyRole(family.id, other.person.id, "owner");
+        const results = await Promise.all([
+          store.removeFamilyMember(family.id, host.person.id),
+          store.removePerson(other.person.id),
+        ]);
+        expect(results.sort()).toEqual(["last-owner", "removed"]);
+        const members = await store.listFamilyMembers(family.id);
+        expect(members.map((m) => m.role)).toEqual(["owner"]);
+      });
+
+      it.each(["demoted", "removed"])(
+        "cancels a family's invitations made by an owner who is %s",
+        async (how) => {
+          const host = await addHost();
+          const { family } = await addFamily(host);
+          const other = await addPerson(host, family.id);
+          const { id } = other.person;
+          await store.setFamilyRole(family.id, id, "owner");
+          const theirs = await invite(id, family.id);
+          const hosts = await invite(host.person.id, family.id);
+          await (how === "demoted"
+            ? store.setFamilyRole(family.id, id, "member")
+            : store.removeFamilyMember(family.id, id));
+          expect(await store.findInvitation(theirs.tokenHash, now)).toBeNull();
+          expect(
+            await store.findInvitation(hosts.tokenHash, now),
+          ).not.toBeNull();
+        },
+      );
+    });
+
+    describe("recipes", () => {
+      it("keeps every word as written (BOOK-1, BOOK-3, LANG-1)", async () => {
+        const { cookbookId, person } = await addHost();
+        const recipe: Recipe = {
+          ...newRecipe(cookbookId, person.id),
+          content: {
+            title: "Köttbullar 'à la maison' — 1½ \"batch\" 🧆",
+            fromPerson: "Test Grandmother",
+            description: "First line\nSecond line; drop table recipes;--",
+            servings: "4 to 6",
+            prepTime: "about an hour",
+            cookTime: "until golden",
+            ingredients: ["butter the size of an egg", "  1 dl mjölk", ""],
+            steps: ["Brown the butter.", "Stir\tin the milk."],
+            notes: "\\ %s ${x}",
+            tags: ["jul", "Noël"],
+            language: "sv",
+          },
+          copiedFrom: "another-recipe",
+        };
+        await store.addRecipes([recipe]);
+        expect(await store.findRecipe(cookbookId, recipe.id)).toEqual(recipe);
+        expect(await store.listRecipes(cookbookId)).toEqual([recipe]);
+      });
+
+      it("finds a recipe only through its own cookbook (SHR-1)", async () => {
+        const host = await addHost();
+        const other = await addPerson(host);
+        const recipe = newRecipe(host.cookbookId, host.person.id);
+        await store.addRecipes([recipe]);
+        const wrong = other.cookbookId;
+        expect(await store.findRecipe(wrong, recipe.id)).toBeNull();
+        expect(await store.listRecipes(wrong)).toEqual([]);
+        expect(await store.deleteRecipe(wrong, recipe.id, now)).toBe(false);
+        expect(
+          await store.updateRecipe({ ...edit(recipe), cookbookId: wrong }),
+        ).toBe("missing");
+        await store.deleteRecipe(host.cookbookId, recipe.id, now);
+        expect(await store.restoreRecipe(wrong, recipe.id)).toBe(false);
+        await store.clearDeletedRecipes(wrong, muchLater);
+        expect(await store.listDeletedRecipes(host.cookbookId)).toHaveLength(1);
+      });
+
+      it("adds many recipes, or none if one cannot be added (BOOK-9)", async () => {
+        const { cookbookId, person } = await addHost();
+        const many = Array.from({ length: 1201 }, () =>
+          newRecipe(cookbookId, person.id),
+        );
+        const last = many.at(-1)!;
+        await expect(store.addRecipes([...many, last])).rejects.toThrow();
+        expect(await store.listRecipes(cookbookId)).toEqual([]);
+        await store.addRecipes(many);
+        expect(await store.listRecipes(cookbookId)).toHaveLength(1201);
+        await store.addRecipes([]);
+      });
+
+      it("refuses a recipe for a cookbook that does not exist", async () => {
+        const { person } = await addHost();
+        await expect(
+          store.addRecipes([newRecipe(randomUUID(), person.id)]),
+        ).rejects.toThrow();
+      });
+
+      it("saves an edit and remembers who made it (SHR-2)", async () => {
+        const host = await addHost();
+        const recipe = newRecipe(host.cookbookId, "someone-else");
+        await store.addRecipes([recipe]);
+        const change = {
+          ...edit(recipe),
+          content: { ...recipe.content, title: "Better title" },
+          changedBy: host.person.id,
+          changedAt: later,
+        };
+        expect(await store.updateRecipe(change)).toBe("saved");
+        expect(await store.findRecipe(host.cookbookId, recipe.id)).toEqual({
+          ...recipe,
+          content: change.content,
+          changedBy: host.person.id,
+          changedAt: later,
+          version: 2,
+        });
+      });
+
+      it("refuses the second of two edits made together (BOOK-2)", async () => {
+        const { cookbookId, person } = await addHost();
+        const recipe = newRecipe(cookbookId, person.id);
+        await store.addRecipes([recipe]);
+        const results = await Promise.all([
+          store.updateRecipe(edit(recipe)),
+          store.updateRecipe(edit(recipe)),
+        ]);
+        expect(results.sort()).toEqual(["changed", "saved"]);
+        const saved = await store.findRecipe(cookbookId, recipe.id);
+        expect(saved?.version).toBe(2);
+      });
+
+      it("deletes and restores a recipe (BOOK-10)", async () => {
+        const { cookbookId, person } = await addHost();
+        const recipe = newRecipe(cookbookId, person.id);
+        await store.addRecipes([recipe]);
+        expect(await store.restoreRecipe(cookbookId, recipe.id)).toBe(false);
+
+        expect(await store.deleteRecipe(cookbookId, recipe.id, now)).toBe(true);
+        expect(await store.deleteRecipe(cookbookId, recipe.id, later)).toBe(
+          false,
+        );
+        expect(await store.findRecipe(cookbookId, recipe.id)).toBeNull();
+        expect(await store.listRecipes(cookbookId)).toEqual([]);
+        expect(await store.listDeletedRecipes(cookbookId)).toEqual([
+          { ...recipe, deletedAt: now },
+        ]);
+        expect(await store.updateRecipe(edit(recipe))).toBe("missing");
+
+        expect(await store.restoreRecipe(cookbookId, recipe.id)).toBe(true);
+        expect(await store.findRecipe(cookbookId, recipe.id)).toEqual(recipe);
+      });
+
+      it("clears only recipes deleted before a given time (BOOK-10)", async () => {
+        const { cookbookId, person } = await addHost();
+        const [old, recent, kept] = [
+          newRecipe(cookbookId, person.id),
+          newRecipe(cookbookId, person.id),
+          newRecipe(cookbookId, person.id),
+        ];
+        await store.addRecipes([old, recent, kept]);
+        await store.deleteRecipe(cookbookId, old.id, now);
+        await store.deleteRecipe(cookbookId, recent.id, later);
+        await store.clearDeletedRecipes(cookbookId, later);
+        const deleted = await store.listDeletedRecipes(cookbookId);
+        expect(deleted.map((r) => r.id)).toEqual([recent.id]);
+        expect(await store.listRecipes(cookbookId)).toEqual([kept]);
+      });
+
+      it("does not let a caller change what is stored by changing its copy", async () => {
+        const { cookbookId, person } = await addHost();
+        const recipe = newRecipe(cookbookId, person.id);
+        await store.addRecipes([recipe]);
+        const copy = await store.findRecipe(cookbookId, recipe.id);
+        copy!.content.ingredients.push("a mistake");
+        expect(await store.findRecipe(cookbookId, recipe.id)).toEqual(recipe);
+      });
+    });
+
+    describe("counters and cleaning up", () => {
+      it("counts until the count expires, then starts again (ACC-3)", async () => {
+        expect(await store.readCount("a", now)).toBe(0);
+        expect(await store.countUp("a", now, later)).toBe(1);
+        expect(await store.countUp("a", now, muchLater)).toBe(2);
+        expect(await store.readCount("a", now)).toBe(2);
+        expect(await store.readCount("b", now)).toBe(0);
+        // The second call did not extend it.
+        expect(await store.readCount("a", later)).toBe(0);
+        expect(await store.countUp("a", later, muchLater)).toBe(1);
+        expect(await store.readCount("a", later)).toBe(1);
+      });
+
+      it("misses nothing when many arrive together (ACC-3)", async () => {
+        const counts = await Promise.all(
+          Array.from({ length: 20 }, () => store.countUp("a", now, later)),
+        );
+        expect(Math.max(...counts)).toBe(20);
+        expect(new Set(counts).size).toBe(20);
+      });
+
+      it("can be reset", async () => {
+        await store.countUp("a", now, later);
+        await store.resetCount("a");
+        expect(await store.readCount("a", now)).toBe(0);
+      });
+
+      it("clears what has expired and nothing else", async () => {
+        const host = await addHost();
+        const session = token(host.person.id);
+        const lasting = { ...token(host.person.id), expiresAt: muchLater };
+        const reset = token(host.person.id);
+        const invitation = await invite(host.person.id);
+        await store.addSession(session);
+        await store.addSession(lasting);
+        await store.addPasswordReset(reset);
+        await store.countUp("a", now, later);
+
+        await store.clearExpired(later);
+
+        // Asking as of an earlier time shows whether they are really gone.
+        expect(
+          await store.findSessionPerson(session.tokenHash, now),
+        ).toBeNull();
+        expect(await store.findPasswordReset(reset.tokenHash, now)).toBeNull();
+        expect(
+          await store.findInvitation(invitation.tokenHash, now),
+        ).toBeNull();
+        expect(await store.readCount("a", now)).toBe(0);
+        expect(await store.findSessionPerson(lasting.tokenHash, now)).toEqual(
+          host.person,
+        );
+      });
+    });
+  });
+}
+
+function newAccount(
+  person: { email?: string; isHost?: boolean } = {},
+): NewAccount {
+  const id = randomUUID();
+  return {
+    person: {
+      id,
+      name: "Test Person",
+      email: `${id}@example.com`,
+      isHost: false,
+      createdAt: now,
+      ...person,
+    },
+    passwordHash: `hash for ${id}`,
+    cookbookId: randomUUID(),
+    cookbookName: "Test cookbook",
+  };
+}
+
+function newRecipe(cookbookId: string, addedBy: string): Recipe {
+  return {
+    id: randomUUID(),
+    cookbookId,
+    content: recipeContentSchema.parse({ title: "Test recipe" }),
+    addedBy,
+    addedAt: now,
+    changedBy: addedBy,
+    changedAt: now,
+    version: 1,
+    deletedAt: null,
+    copiedFrom: null,
+  };
+}
+
+function edit(recipe: Recipe): RecipeEdit {
+  const { cookbookId, id, content, changedBy, changedAt, version } = recipe;
+  return { cookbookId, id, content, changedBy, changedAt, version };
+}
+
+function token(personId: string) {
+  return { tokenHash: randomUUID(), personId, expiresAt: later };
+}

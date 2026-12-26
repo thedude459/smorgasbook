@@ -1,0 +1,51 @@
+/**
+ * The tables, as both Postgres and SQLite hold them.
+ *
+ * Only text and whole numbers are used, because the two agree on those. Dates
+ * are ISO 8601 text in UTC, which sorts in time order.
+ */
+export interface Database {
+  site_setup: { id: string; done_at: string };
+  people: {
+    id: string;
+    name: string;
+    email: string;
+    password_hash: string;
+    is_host: number;
+    created_at: string;
+  };
+  families: { id: string; name: string; created_at: string };
+  family_members: { family_id: string; person_id: string; role: string };
+  cookbooks: {
+    id: string;
+    name: string;
+    person_id: string | null;
+    family_id: string | null;
+  };
+  recipes: {
+    id: string;
+    cookbook_id: string;
+    /** JSON of the recipe's content. */
+    content: string;
+    added_by: string;
+    added_at: string;
+    changed_by: string;
+    changed_at: string;
+    version: number;
+    deleted_at: string | null;
+    copied_from: string | null;
+  };
+  sessions: { token_hash: string; person_id: string; expires_at: string };
+  password_resets: {
+    token_hash: string;
+    person_id: string;
+    expires_at: string;
+  };
+  invitations: {
+    token_hash: string;
+    family_id: string | null;
+    created_by: string;
+    expires_at: string;
+  };
+  counters: { key: string; count: number; expires_at: string };
+}
