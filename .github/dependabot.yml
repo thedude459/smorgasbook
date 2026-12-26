@@ -1,0 +1,56 @@
+# Which updates merge by themselves is decided in
+# workflows/dependabot-automerge.yml.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # Bad releases are usually noticed within days. Security fixes do not wait.
+    cooldown:
+      default-days: 7
+      semver-major-days: 21
+    open-pull-requests-limit: 5
+    # A package joins the first group that fits. Any other update, such as a
+    # new minor version of something the app runs on, gets its own pull request.
+    groups:
+      # These only work in matching versions.
+      next-and-react:
+        patterns:
+          - next
+          - eslint-config-next
+          - react
+          - react-dom
+          - "@types/react"
+          - "@types/react-dom"
+      vitest:
+        patterns:
+          - vitest
+          - "@vitest/*"
+      app-fixes:
+        dependency-type: production
+        update-types: [patch]
+      developer-tools:
+        dependency-type: development
+        update-types: [minor, patch]
+    ignore:
+      # Must match the Node.js version in package.json.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # eslint-config-next does not support these yet. Remove when it does.
+      - dependency-name: eslint
+        versions: [">=10"]
+      - dependency-name: typescript
+        versions: [">=6.1"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
