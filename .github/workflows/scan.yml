@@ -45,7 +45,7 @@ jobs:
         with:
           target: http://localhost:3101
           # A fixed port of its own (-P), because a random one may be taken.
-          cmd_options: "-m 2 -T 10 -P 8090"
+          cmd_options: "-m 2 -T 10 -P 8090 -d"
           fail_action: true
           allow_issue_writing: false
       - name: Show what it found

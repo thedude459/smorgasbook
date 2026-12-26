@@ -10,6 +10,9 @@ import {
   watchForProblems,
 } from "./helpers";
 
+// Each story has a person of its own, so none waits for another.
+test.describe.configure({ mode: "parallel" });
+
 test("someone writes and edits a recipe (BOOK-1 to 3, LANG-1)", async ({
   page,
 }) => {

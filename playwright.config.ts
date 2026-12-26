@@ -14,11 +14,13 @@ const everySite = [
   { name: "no-database", port: 3103 },
 ];
 
-// CI gives each engine a computer of its own. A new site runs in Chromium
-// unless this says otherwise, so none can be left out by mistake.
-const engine = process.env.TEST_ENGINE;
+// CI gives each part a computer of its own. A new site belongs to "others", so
+// that none can be left out by mistake.
+const apart = ["postgres", "iphone"];
+const part = process.env.TEST_PART;
 const sites = everySite.filter(
-  ({ name }) => !engine || (name === "iphone") === (engine === "webkit"),
+  ({ name }) =>
+    !part || (part === "others" ? !apart.includes(name) : name === part),
 );
 
 const iphone = { ...devices["iPhone SE (3rd gen)"], launchOptions: {} };

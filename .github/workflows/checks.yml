@@ -53,17 +53,21 @@ jobs:
       - run: npm ci && npm audit signatures && npm run build
         working-directory: website
 
-  # Each engine on a computer of its own, because these take the longest.
+  # Each part on a computer of its own, because these take the longest.
   stories:
-    name: stories (${{ matrix.browser }})
+    name: stories (${{ matrix.part }})
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, webkit]
+        include:
+          - { part: others, browser: chromium }
+          - { part: postgres, browser: chromium }
+          - { part: iphone, browser: webkit }
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      TEST_ENGINE: ${{ matrix.browser }}
+      BROWSER: ${{ matrix.browser }}
+      TEST_PART: ${{ matrix.part }}
       TEST_POSTGRES_URL: postgres://postgres:postgres@localhost:5432/postgres
     services:
       postgres:
@@ -85,7 +89,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npx playwright install --with-deps --only-shell "$TEST_ENGINE"
+      - run: npx playwright install --with-deps --only-shell "$BROWSER"
       - run: npm run test:browser
 
   # The one name that main requires, however the parts above are split.
