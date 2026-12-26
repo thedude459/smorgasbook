@@ -30,7 +30,8 @@ const app = spawn(
       ...process.env,
       DATABASE_URL: database.url,
       SITE_URL: `http://localhost:${port}`,
-      SETUP_CODE: "only-for-browser-tests",
+      // While it is set, the sign-in page may ask whether the site is new.
+      SETUP_CODE: kind === "no-database" ? "" : "only-for-browser-tests",
     },
   },
 );

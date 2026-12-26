@@ -18,7 +18,7 @@ function problemWith(env: Record<string, string>): string {
 
 describe("DATABASE_URL (HOST-2, HOST-6)", () => {
   it.each([
-    "postgres://cook:secret@db.example.com/cookbook?sslmode=require",
+    "postgres://cook:secret@db.example.com/cookbook?sslmode=verify-full",
     "postgresql://localhost/cookbook",
   ])("accepts the Postgres address %s", (url) => {
     const env = { DATABASE_URL: ` ${url}\n`, VERCEL: "1" };
@@ -27,6 +27,46 @@ describe("DATABASE_URL (HOST-2, HOST-6)", () => {
       url,
     });
   });
+
+  it.each([
+    "",
+    "?sslmode=require",
+    "?sslmode=prefer&uselibpqcompat=true",
+    "?ssl=0",
+  ])(
+    "always checks and encrypts a connection over a network, given '%s'",
+    (query) => {
+      const DATABASE_URL = `postgres://cook@db.example.com/cookbook${query}`;
+      expect(readSettings({ ...valid, DATABASE_URL }).database).toEqual({
+        kind: "postgres",
+        url: "postgres://cook@db.example.com/cookbook?sslmode=verify-full",
+      });
+    },
+  );
+
+  it.each(["disable", "no-verify"])(
+    "refuses sslmode=%s over a network",
+    (mode) => {
+      const at = (host: string) => ({
+        DATABASE_URL: `postgres://cook:hunter2@${host}/cookbook?sslmode=${mode}`,
+      });
+      for (const host of ["db.example.com", "192.168.1.5", "[2001:db8::1]"]) {
+        expect(problemWith(at(host))).toMatch(/^DATABASE_URL: .*verify-full/);
+        expect(problemWith(at(host))).not.toContain("hunter2");
+      }
+    },
+  );
+
+  it.each(["localhost", "127.0.0.1", "[::1]", "db"])(
+    "does not need it on the same computer, as %s",
+    (host) => {
+      const url = `postgres://cook@${host}/cookbook`;
+      expect(readSettings({ ...valid, DATABASE_URL: url }).database).toEqual({
+        kind: "postgres",
+        url,
+      });
+    },
+  );
 
   it.each([
     ["file:/data/cookbook.db", "/data/cookbook.db"],

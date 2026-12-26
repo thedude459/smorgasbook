@@ -47,6 +47,10 @@ test("the first visit leads to setting up the site (ACC-5)", async () => {
   await expectGoodPage(page, "Welcome, Test Host");
   await page.goto("/setup");
   await expect(page).toHaveURL("/");
+
+  await guestPage.goto("/sign-in");
+  await expect(heading(guestPage)).toHaveText("Smorgasbook");
+  await expect(guestPage.getByText("Is this site new?")).toHaveCount(0);
 });
 
 test("the session cannot be read by scripts", async () => {
