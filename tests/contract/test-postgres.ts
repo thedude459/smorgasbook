@@ -17,17 +17,32 @@ export async function createTestDatabase(): Promise<{
   drop: () => Promise<void>;
 }> {
   const name = `test_${randomBytes(8).toString("hex")}`;
-  await runOnServer(`create database ${name}`);
+  await run(testPostgresUrl!, `create database ${name}`);
   const url = new URL(testPostgresUrl!);
   url.pathname = `/${name}`;
   return {
     url: url.href,
-    drop: () => runOnServer(`drop database ${name} with (force)`),
+    drop: () => run(testPostgresUrl!, `drop database ${name} with (force)`),
   };
 }
 
-async function runOnServer(statement: string): Promise<void> {
-  const client = new Client({ connectionString: testPostgresUrl });
+/**
+ * Empties every table, which is far quicker than a new database: Postgres
+ * writes all its files to disk before it drops one.
+ */
+export async function emptyTestDatabase(url: string): Promise<void> {
+  await run(
+    url,
+    `do $$ begin execute (
+       select 'truncate ' || string_agg(quote_ident(tablename), ', ')
+       from pg_tables
+       where schemaname = 'public' and tablename not like 'kysely%'
+     ); end $$`,
+  );
+}
+
+async function run(url: string, statement: string): Promise<void> {
+  const client = new Client({ connectionString: url });
   await client.connect();
   try {
     await client.query(statement);

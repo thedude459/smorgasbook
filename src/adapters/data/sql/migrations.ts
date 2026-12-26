@@ -1,5 +1,6 @@
 import { sql, type Kysely } from "kysely";
 import { Migrator, type Migration } from "kysely/migration";
+import type { Database } from "./schema";
 
 /**
  * Every change ever made to the tables, in order of name.
@@ -141,18 +142,18 @@ const migrations: Record<string, Migration> = {
 /**
  * Brings the tables up to date. Safe to run again.
  *
- * @param options - `inTransaction` is `true` if the caller has begun a
- * transaction that keeps other copies of the app out, and will undo it if this
- * throws. Otherwise Kysely does both, which it can on Postgres but not SQLite.
+ * Kysely's own locks and transactions are not used: it does not lock SQLite,
+ * and its lock on Postgres is unsafe through a connection pooler.
+ *
+ * @param db - in a transaction that keeps other copies of the app out until it
+ * ends. The caller begins it, and undoes it if this throws.
  */
-export async function migrate<T>(
-  db: Kysely<T>,
-  { inTransaction }: { inTransaction: boolean },
-): Promise<void> {
+export async function migrate(db: Kysely<Database>): Promise<void> {
   const migrator = new Migrator({
     db,
     provider: { getMigrations: () => Promise.resolve(migrations) },
-    disableTransactions: inTransaction,
+    // Kysely refuses this option when it can see the transaction itself.
+    disableTransactions: !db.isTransaction,
   });
   const { error } = await migrator.migrateToLatest();
   if (error) throw error;

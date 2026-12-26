@@ -17,7 +17,7 @@ To make sharing possible:
 - A family is locked by writing to its row, which works the same way in both.
 - The app sorts lists, because databases order letters differently.
 
-Migrations run when the store is opened, all or nothing. Kysely keeps other copies of the app out while they run on Postgres. It does not on SQLite, so that adapter does it.
+Migrations run when the store is opened, all or nothing. Each adapter keeps other copies of the app out while they run. We do not use Kysely's own lock: SQLite has none, and on Postgres it belongs to a connection, which is unsafe when a pooler such as Neon's shares connections between copies of the app.
 
 ## Consequences
 

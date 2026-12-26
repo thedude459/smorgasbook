@@ -27,7 +27,7 @@ export async function openSqlite(path: string): Promise<DataStore> {
   });
   try {
     await beginAlone(file);
-    await migrate(db, { inTransaction: true });
+    await migrate(db);
     file.exec("commit");
   } catch (error) {
     // Closing the file undoes a transaction that was not finished.

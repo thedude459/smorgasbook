@@ -1,12 +1,16 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, describe } from "vitest";
+import { afterAll, beforeAll, describe } from "vitest";
 import { MemoryDataStore } from "../../src/adapters/data/memory/memory-data-store";
 import { openPostgres } from "../../src/adapters/data/postgres/open-postgres";
 import { openSqlite } from "../../src/adapters/data/sqlite/open-sqlite";
 import { describeDataStore } from "./data-store.contract";
-import { createTestDatabase, testPostgresUrl } from "./test-postgres";
+import {
+  createTestDatabase,
+  emptyTestDatabase,
+  testPostgresUrl,
+} from "./test-postgres";
 
 const cleanUps: (() => Promise<void>)[] = [];
 
@@ -23,9 +27,17 @@ describeDataStore("SQLite", async () => {
 });
 
 describe.skipIf(!testPostgresUrl)("with TEST_POSTGRES_URL", () => {
+  let database: Awaited<ReturnType<typeof createTestDatabase>>;
+
+  beforeAll(async () => {
+    database = await createTestDatabase();
+  });
+
+  afterAll(() => database.drop());
+
   describeDataStore("Postgres", async () => {
-    const { url, drop } = await createTestDatabase();
-    cleanUps.push(drop);
-    return openPostgres(url);
+    const store = await openPostgres(database.url);
+    await emptyTestDatabase(database.url);
+    return store;
   });
 });

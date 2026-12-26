@@ -1,10 +1,27 @@
-import { Kysely, PostgresDialect } from "kysely";
+import { Kysely, PostgresAdapter, PostgresDialect, sql } from "kysely";
 import { Pool } from "pg";
 import type { DataStore } from "../../../core/ports/data-store";
 import { migrate } from "../sql/migrations";
 import type { Database } from "../sql/schema";
 import { SqlDataStore } from "../sql/sql-data-store";
 import { asAppError, errorCode, translateErrors } from "../translate-errors";
+
+/** Any number will do, as long as nothing else in the database uses it. */
+const MIGRATION_LOCK = 7_604_381_279;
+
+/**
+ * Leaves locking to `migrateAlone`. Kysely's lock belongs to a connection, but
+ * hosts such as Neon share each connection between many copies of the app, so
+ * it could be left behind and block every later upgrade.
+ */
+class UnlockedPostgresDialect extends PostgresDialect {
+  override createAdapter() {
+    return new (class extends PostgresAdapter {
+      override async acquireMigrationLock() {}
+      override async releaseMigrationLock() {}
+    })();
+  }
+}
 
 /**
  * Connects to Postgres and brings its tables up to date.
@@ -26,14 +43,26 @@ export async function openPostgres(url: string): Promise<DataStore> {
     console.error("Lost an idle Postgres connection:", errorCode(error));
   });
 
-  const db = new Kysely<Database>({ dialect: new PostgresDialect({ pool }) });
+  const db = new Kysely<Database>({
+    dialect: new UnlockedPostgresDialect({ pool }),
+  });
   try {
-    await migrate(db, { inTransaction: false });
+    await migrateAlone(db);
   } catch (error) {
     await db.destroy();
     throw asAppError(error, isUnavailable);
   }
   return translateErrors(new SqlDataStore(db), isUnavailable);
+}
+
+/** Upgrades the tables under a lock that ends with the transaction. */
+async function migrateAlone(db: Kysely<Database>): Promise<void> {
+  await db.transaction().execute(async (tx) => {
+    await sql`select pg_advisory_xact_lock(${sql.lit(MIGRATION_LOCK)})`.execute(
+      tx,
+    );
+    await migrate(tx);
+  });
 }
 
 function isUnavailable(error: unknown): boolean {
