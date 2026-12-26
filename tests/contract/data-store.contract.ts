@@ -642,6 +642,20 @@ export function describeDataStore(
         expect(await store.listRecipes(cookbookId)).toEqual([kept]);
       });
 
+      it("counts the recipes in one cookbook, deleted ones too (BOOK-16)", async () => {
+        const { cookbookId, person } = await addHost();
+        const [kept, deleted] = [
+          newRecipe(cookbookId, person.id),
+          newRecipe(cookbookId, person.id),
+        ];
+        await store.addRecipes([kept, deleted]);
+        await store.deleteRecipe(cookbookId, deleted.id, now);
+        expect(await store.countRecipes(cookbookId)).toBe(2);
+        expect(await store.countRecipes("another")).toBe(0);
+        await store.clearDeletedRecipes(cookbookId, later);
+        expect(await store.countRecipes(cookbookId)).toBe(1);
+      });
+
       it("does not let a caller change what is stored by changing its copy", async () => {
         const { cookbookId, person } = await addHost();
         const recipe = newRecipe(cookbookId, person.id);

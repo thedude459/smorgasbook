@@ -31,7 +31,7 @@ export async function runForm(
   } catch (error) {
     if (isAppError(error)) {
       console.info(`${name}: ${error.kind}`);
-      return { error: error.message };
+      return { error: error.message, fields: error.fields };
     }
     if (error instanceof SettingsError) return { error: error.message };
     const code = randomBytes(4).toString("hex");

@@ -166,20 +166,21 @@ export async function addRecipe(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  return runForm("add-recipe", form, async () => {
+  const result = await runForm("add-recipe", form, async () => {
     const { cookbooks } = await openSite();
     const person = await getPerson();
     const cookbookId = field(form, "cookbookId");
     const id = await cookbooks.addRecipe(person, cookbookId, recipe(form));
     return { goTo: `/cookbooks/${cookbookId}/recipes/${id}` };
   });
+  return { ...result, typed: typedRecipe(form) };
 }
 
 export async function editRecipe(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  return runForm("edit-recipe", form, async () => {
+  const result = await runForm("edit-recipe", form, async () => {
     const { cookbooks } = await openSite();
     const edited = {
       cookbookId: field(form, "cookbookId"),
@@ -189,6 +190,7 @@ export async function editRecipe(
     await cookbooks.editRecipe(await getPerson(), edited, recipe(form));
     return { goTo: `/cookbooks/${edited.cookbookId}/recipes/${edited.id}` };
   });
+  return { ...result, typed: typedRecipe(form) };
 }
 
 export async function copyRecipe(
@@ -348,6 +350,13 @@ function recipe(form: FormData): RecipeForm {
   return Object.fromEntries(
     names.map((name) => [name, field(form, name)]),
   ) as RecipeForm;
+}
+
+/** For someone whose browser runs no scripts, which would keep it. */
+function typedRecipe(form: FormData): Record<string, string> {
+  // With the version they began with, so that they cannot overwrite an edit
+  // that someone else saves in the meantime.
+  return { ...recipe(form), version: field(form, "version") };
 }
 
 function newAccount(form: FormData) {

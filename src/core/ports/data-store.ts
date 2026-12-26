@@ -203,6 +203,8 @@ export interface DataStore {
   /** Leaves out deleted recipes. */
   listRecipes(cookbookId: string): Promise<Recipe[]>;
   listDeletedRecipes(cookbookId: string): Promise<Recipe[]>;
+  /** Counts deleted recipes too, until they are cleared. */
+  countRecipes(cookbookId: string): Promise<number>;
   /** @returns `changed`, saving nothing, if someone else saved first. */
   updateRecipe(edit: RecipeEdit): Promise<"saved" | "changed" | "missing">;
   /** @returns `false` if there is no such recipe, or it was deleted before. */

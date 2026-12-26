@@ -2,6 +2,13 @@
 export interface FormState {
   /** What went wrong, and what to do next. */
   error?: string;
+  /** What is wrong with each field, by its name. */
+  fields?: Record<string, string>;
+  /**
+   * What someone typed, to put back when no script could keep it. Never holds
+   * a password.
+   */
+  typed?: Record<string, string>;
   /** What was done. */
   done?: string;
   /** A one-time link to pass on. It cannot be shown again. */

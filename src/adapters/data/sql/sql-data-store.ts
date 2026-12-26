@@ -430,6 +430,16 @@ export class SqlDataStore implements DataStore {
     return rows.map(toRecipe);
   }
 
+  async countRecipes(cookbookId: string): Promise<number> {
+    const { count } = await this.db
+      .selectFrom("recipes")
+      .select(({ fn }) => fn.countAll().as("count"))
+      .where("cookbook_id", "=", cookbookId)
+      .executeTakeFirstOrThrow();
+    // Postgres sends it as text.
+    return Number(count);
+  }
+
   async updateRecipe(edit: RecipeEdit) {
     const saved = await this.db
       .updateTable("recipes")

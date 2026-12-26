@@ -263,6 +263,10 @@ export class MemoryDataStore implements DataStore {
     return this.recipesIn(cookbookId).filter((r) => r.deletedAt !== null);
   }
 
+  async countRecipes(cookbookId: string) {
+    return this.recipesIn(cookbookId).length;
+  }
+
   async updateRecipe(edit: RecipeEdit) {
     const recipe = this.recipeIn(edit.cookbookId, edit.id);
     if (recipe?.deletedAt !== null) return "missing";

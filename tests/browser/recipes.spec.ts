@@ -25,6 +25,7 @@ test("someone writes and edits a recipe (BOOK-1 to 3, LANG-1)", async ({
   await page.getByLabel("Title").fill("   ");
   await page.getByRole("button", { name: "Save recipe" }).click();
   await expect(alertOn(page)).toHaveText(/give the recipe a title/);
+  await expectGoodPage(page, "Write a recipe");
   await expect(page.getByLabel("Whose recipe is it?")).toHaveValue(
     "Grandma Test",
   );
@@ -78,6 +79,44 @@ test("someone writes and edits a recipe (BOOK-1 to 3, LANG-1)", async ({
   expect(problems).toEqual([]);
 });
 
+test("someone sees each problem beside its own box (BOOK-14)", async ({
+  browser,
+}) => {
+  const page = await openAsNewPerson(browser, "Test Hurry");
+  await page.getByRole("link", { name: "Write a recipe" }).click();
+  await page.getByLabel("Title").fill(" ");
+  await page.getByLabel("Steps").fill("Stir.\n".repeat(301));
+  await page.getByRole("button", { name: "Save recipe" }).click();
+
+  const title = page.getByLabel("Title");
+  await expect(title).toHaveAccessibleDescription(/give the recipe a title/);
+  await expect(title).toBeFocused();
+  const steps = page.getByLabel("Steps");
+  await expect(steps).toHaveAccessibleDescription(/at most 300 steps/);
+  await expect(alertOn(page)).toHaveText(/title.*300 steps/);
+  await expect(page.getByLabel("Ingredients")).not.toHaveAttribute(
+    "aria-invalid",
+  );
+  await expectGoodPage(page, "Write a recipe");
+
+  await title.fill("Test porridge");
+  await steps.fill("Stir.");
+  await page.getByText("More details").click();
+  await page.getByLabel("Servings").evaluate((box: HTMLInputElement) => {
+    // As a browser that does not know this limit would
+    box.removeAttribute("maxlength");
+    box.value = "8".repeat(201);
+  });
+  await page.getByText("More details").click();
+  await page.getByRole("button", { name: "Save recipe" }).click();
+  await expect(page.getByLabel("Servings")).toBeFocused();
+  await expect(title).toHaveValue("Test porridge");
+  await page.getByLabel("Servings").fill("8");
+  await page.getByRole("button", { name: "Save recipe" }).click();
+  await expect(heading(page)).toHaveText("Test porridge");
+  await page.context().close();
+});
+
 test("someone writes a recipe with only a keyboard (QUA-2)", async ({
   browser,
   browserName,
@@ -127,6 +166,12 @@ test("someone writes a recipe before any script has loaded", async ({
   const page = await context.newPage();
   await page.goto("/");
   await page.getByRole("link", { name: "Write a recipe" }).click();
+  await page.getByLabel("Title").fill("  ");
+  await page.getByLabel("Ingredients").fill("rice\nmilk");
+  await page.getByRole("button", { name: "Save recipe" }).click();
+  // Nothing typed is lost, though no script could keep it (BOOK-14).
+  await expect(alertOn(page)).toHaveText(/give the recipe a title/);
+  await expect(page.getByLabel("Ingredients")).toHaveValue("rice\nmilk");
   await page.getByLabel("Title").fill("Test rice pudding");
   await page.getByText("More details").click();
   await page.getByLabel("Notes").fill("One almond");

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { toRecipeForm } from "../../../../../../core/recipes/recipe-form";
 import { BackLink } from "../../../../../../ui/back-link";
+import { HiddenField } from "../../../../../../ui/field";
 import { Form } from "../../../../../../ui/form";
 import { editRecipe } from "../../../../../actions";
 import { RecipeFields } from "../../../../recipe-fields";
@@ -23,7 +24,7 @@ export default async function EditRecipePage({
       <Form action={editRecipe} submit="Save changes">
         <input type="hidden" name="cookbookId" value={cookbookId} />
         <input type="hidden" name="recipeId" value={recipeId} />
-        <input type="hidden" name="version" value={version} />
+        <HiddenField name="version" value={String(version)} />
         <RecipeFields recipe={toRecipeForm(content)} />
       </Form>
       <p>

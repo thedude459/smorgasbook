@@ -1,7 +1,14 @@
 "use client";
 
-import { startTransition, useActionState, type ReactNode } from "react";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useRef,
+  type ReactNode,
+} from "react";
 import { CopyLink } from "./copy-link";
+import { FormContext } from "./form-context";
 import type { FormState } from "./form-state";
 import { FormTokenField } from "./form-token";
 
@@ -21,8 +28,18 @@ export function Form({
   children?: ReactNode;
 }) {
   const [state, send, isSending] = useActionState(action, {});
+  const form = useRef<HTMLFormElement>(null);
+  // Takes the person to the first problem, also when it is folded away.
+  useEffect(() => {
+    if (!state.fields) return;
+    const wrong = form.current?.querySelector<HTMLElement>("[aria-invalid]");
+    const folded = wrong?.closest("details");
+    if (folded) folded.open = true;
+    wrong?.focus();
+  }, [state]);
   return (
     <form
+      ref={form}
       action={send}
       onSubmit={(event) => {
         // React would empty the form after sending it.
@@ -32,7 +49,7 @@ export function Form({
       }}
     >
       <FormTokenField />
-      {children}
+      <FormContext value={state}>{children}</FormContext>
       {state.error && (
         <p role="alert" className="error">
           {state.error}

@@ -13,7 +13,7 @@ const full: RecipeContent = {
   cookTime: "until brown",
   ingredients: ["butter the size of an egg", "½ onion <!-- small -->"],
   steps: ["Mix.", "Fry at 200° & wait."],
-  notes: "Good with lingonberries\u2028and \u0000 potatoes",
+  notes: "Good with lingonberries\nand potatoes 👩‍🍳",
   tags: ["winter", "Sweden"],
   language: "sv",
 };
@@ -114,12 +114,27 @@ describe("a cookbook file (BOOK-8, BOOK-9)", () => {
     ["broken contents", fileWith("{")],
     ["other contents", fileWith("[1]")],
     ["a wrong kind of value", fileWith('{"@graph":[{"name":5}]}')],
-    [
-      "too many recipes",
-      fileWith(JSON.stringify({ "@graph": Array(5001).fill({ name: "a" }) })),
-    ],
   ])("refuses %s", (_, file) => {
     expect(() => readCookbookFile(file)).toThrow(refusal(/not a cookbook/));
+  });
+
+  it("refuses more recipes than a cookbook can hold (BOOK-16)", () => {
+    const many = { "@graph": Array(5001).fill({ name: "Test tea" }) };
+    expect(() => readCookbookFile(fileWith(JSON.stringify(many)))).toThrow(
+      refusal(/more than 5,000 recipes/),
+    );
+  });
+
+  it("removes invisible characters that someone put in a file (BOOK-15)", () => {
+    const entry = {
+      name: "Test\u202e tea",
+      keywords: ["win\u200bter"],
+      recipeIngredient: ["te\u0000a"],
+    };
+    const file = fileWith(JSON.stringify({ "@graph": [entry] }));
+    expect(readCookbookFile(file)).toEqual([
+      { ...bare, title: "Test tea", tags: ["winter"], ingredients: ["tea"] },
+    ]);
   });
 
   it("refuses a file from a newer format", () => {

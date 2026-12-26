@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { cleanText } from "../clean-text";
 import { AppError } from "../errors";
 import type { Recipe, RecipeContent } from "./recipe";
 import { recipeFormSchema, toRecipeForm } from "./recipe-form";
@@ -15,7 +16,8 @@ import { recipeFormSchema, toRecipeForm } from "./recipe-form";
  */
 export const MAX_FILE_BYTES = 4_000_000;
 
-const MAX_RECIPES = 5_000;
+/** The most recipes in one cookbook (BOOK-16), and so in one file. */
+export const MAX_RECIPES = 5_000;
 
 // A file from a newer format than this is refused. New fields that older
 // versions may ignore do not need a new number.
@@ -33,12 +35,15 @@ const recipeInFileSchema = z.object({
   recipeIngredient: z.array(z.string()).default([]),
   recipeInstructions: z.array(z.object({ text: z.string() })).default([]),
   comment: z.object({ text: z.string() }).optional(),
-  keywords: z.array(z.string().max(100)).max(100).default([]),
+  keywords: z
+    .array(z.string().transform(cleanText).pipe(z.string().max(100)))
+    .max(100)
+    .default([]),
   inLanguage: text,
 });
 
 const fileSchema = z.object({
-  "@graph": z.array(recipeInFileSchema).max(MAX_RECIPES),
+  "@graph": z.array(recipeInFileSchema),
 });
 
 /** Writes a cookbook as a file (BOOK-8). */
@@ -101,7 +106,14 @@ export function readCookbookFile(file: string): RecipeContent[] {
   const to = file.indexOf("</script>", from);
   const found = fileSchema.safeParse(parseJson(file.slice(from, to)));
   if (to === -1 || !found.success) throw notACookbook();
-  return found.data["@graph"].map(readRecipe);
+  const recipes = found.data["@graph"];
+  if (recipes.length > MAX_RECIPES) {
+    throw new AppError(
+      "invalid-input",
+      `This file has more than ${MAX_RECIPES.toLocaleString("en")} recipes, the most a cookbook can hold. Nothing was restored.`,
+    );
+  }
+  return recipes.map(readRecipe);
 }
 
 /** Tells whether two recipes say the same. */

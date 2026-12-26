@@ -2,7 +2,7 @@ import {
   recipeLanguages,
   type RecipeForm,
 } from "../../core/recipes/recipe-form";
-import { Field, TextArea } from "../../ui/field";
+import { Field, Select, TextArea } from "../../ui/field";
 
 const languageNames = new Intl.DisplayNames("en", { type: "language" });
 
@@ -62,16 +62,17 @@ export function RecipeFields({ recipe }: { recipe?: RecipeForm }) {
           maxLength={200}
         />
         <TextArea label="Notes" {...text("notes")} maxLength={20_000} />
-        <label className="field">
-          <span>Language it is written in</span>
-          <select name="language" defaultValue={recipe?.language ?? "en"}>
-            {recipeLanguages.map((language) => (
-              <option key={language} value={language}>
-                {language ? languageNames.of(language) : "Another, or not sure"}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Select
+          label="Language it is written in"
+          name="language"
+          defaultValue={recipe?.language ?? "en"}
+        >
+          {recipeLanguages.map((language) => (
+            <option key={language} value={language}>
+              {language ? languageNames.of(language) : "Another, or not sure"}
+            </option>
+          ))}
+        </Select>
       </details>
     </>
   );

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { openSite } from "../../../../../config/site";
 import type { RecipeContent } from "../../../../../core/recipes/recipe";
 import { BackLink } from "../../../../../ui/back-link";
+import { Select } from "../../../../../ui/field";
 import { Form } from "../../../../../ui/form";
 import { copyRecipe, deleteRecipe } from "../../../../actions";
 import { getSignedIn } from "../../../../visitor";
@@ -102,16 +103,13 @@ export default async function RecipePage({ params }: Props) {
           </p>
           <Form action={copyRecipe} submit="Copy recipe">
             {thisRecipe}
-            <label className="field">
-              <span>Copy it to</span>
-              <select name="toCookbookId">
-                {others.map(({ id, name }) => (
-                  <option key={id} value={id}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Select label="Copy it to" name="toCookbookId">
+              {others.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </Select>
           </Form>
         </details>
       )}

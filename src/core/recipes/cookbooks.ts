@@ -8,11 +8,16 @@ import type { Cookbook } from "./cookbook";
 import {
   fingerprint,
   MAX_FILE_BYTES,
+  MAX_RECIPES,
   readCookbookFile,
   writeCookbookFile,
 } from "./cookbook-file";
 import type { Recipe, RecipeContent } from "./recipe";
-import { recipeFormSchema, type RecipeForm } from "./recipe-form";
+import {
+  recipeFormFor,
+  recipeFormSchema,
+  type RecipeForm,
+} from "./recipe-form";
 
 const KEEP_DELETED_MS = 30 * 24 * 60 * 60_000;
 
@@ -137,7 +142,7 @@ export class Cookbooks {
     await requireCookbook(this.store, person, cookbookId);
     const content = { ...parse(recipeFormSchema, form), tags: [] };
     const recipe = this.newRecipe(person, cookbookId, content);
-    await this.store.addRecipes([recipe]);
+    await this.addAll(cookbookId, [recipe]);
     return recipe.id;
   }
 
@@ -157,7 +162,7 @@ export class Cookbooks {
     const { content } = await this.findRecipe(person, from.cookbookId, from.id);
     await requireCookbook(this.store, person, toCookbookId);
     const copy = this.newRecipe(person, toCookbookId, content, from.id);
-    await this.store.addRecipes([copy]);
+    await this.addAll(toCookbookId, [copy]);
     return copy.id;
   }
 
@@ -180,7 +185,7 @@ export class Cookbooks {
       id,
       version,
       // Keeps what the form does not show, such as tags.
-      content: { ...content, ...parse(recipeFormSchema, form) },
+      content: { ...content, ...parse(recipeFormFor(content), form) },
       changedBy: person.id,
       changedAt: this.now(),
     });
@@ -297,8 +302,23 @@ export class Cookbooks {
       known.add(print);
       added.push(this.newRecipe(person, cookbookId, content));
     }
-    if (added.length > 0) await this.store.addRecipes(added);
+    if (added.length > 0) await this.addAll(cookbookId, added);
     return { added: added.length, skipped: contents.length - added.length };
+  }
+
+  /**
+   * Adds recipes if the cookbook has room (BOOK-16). Two requests at the same
+   * moment can end up slightly over the limit, which does no harm.
+   */
+  private async addAll(cookbookId: string, recipes: Recipe[]): Promise<void> {
+    const count = await this.store.countRecipes(cookbookId);
+    if (count + recipes.length > MAX_RECIPES) {
+      throw new AppError(
+        "limit-reached",
+        `Nothing was added, because this cookbook would be too full. It can hold ${MAX_RECIPES.toLocaleString("en")} recipes, counting deleted ones that can still be restored.`,
+      );
+    }
+    await this.store.addRecipes(recipes);
   }
 
   private async listByTitle(cookbookId: string): Promise<Recipe[]> {

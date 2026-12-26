@@ -17,12 +17,16 @@ export type AppErrorKind =
 export class AppError extends Error {
   override readonly name = "AppError";
 
+  /** What is wrong with each field of a form, by the field's name. */
+  readonly fields: Record<string, string> | undefined;
+
   constructor(
     readonly kind: AppErrorKind,
     message: string,
-    options?: ErrorOptions,
+    options?: ErrorOptions & { fields?: Record<string, string> },
   ) {
     super(message, options);
+    this.fields = options?.fields;
   }
 }
 

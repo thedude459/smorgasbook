@@ -221,6 +221,108 @@ describe("writing recipes", () => {
   });
 });
 
+describe("checking what is written", () => {
+  const add = (changes: Partial<RecipeForm>) =>
+    cookbooks.addRecipe(people.ann, "ann-book", { ...form, ...changes });
+  const rows = (count: number) => "salt\n".repeat(count);
+
+  it("explains every problem, by field (BOOK-14)", async () => {
+    await expect(
+      add({ title: " ", servings: "x".repeat(201), language: "xx" }),
+    ).rejects.toMatchObject({
+      kind: "invalid-input",
+      message: expect.stringMatching(/title.*servings.*language/),
+      fields: {
+        title: "Please give the recipe a title.",
+        servings: "The servings can have at most 200 characters.",
+        language: "Please choose a language from the list.",
+      },
+    });
+  });
+
+  it.each(["\u200b\u200d", "\u202e \u0000", "\n"])(
+    "refuses a title nobody can see (BOOK-15)",
+    async (title) => {
+      await expect(add({ title })).rejects.toEqual(
+        failure("invalid-input", /title/),
+      );
+    },
+  );
+
+  it("removes invisible characters (BOOK-15)", async () => {
+    const id = await add({
+      title: "Test\u202e tea\nand cake",
+      steps: "a\u0007",
+    });
+    const { content } = await cookbooks.findRecipe(people.ann, "ann-book", id);
+    expect(content).toMatchObject({ title: "Test tea and cake", steps: ["a"] });
+  });
+
+  it("limits the number of ingredients and steps (BOOK-16)", async () => {
+    await add({ ingredients: rows(300), steps: rows(300) });
+    await expect(add({ ingredients: rows(301) })).rejects.toEqual(
+      failure("invalid-input", /at most 300 ingredients/),
+    );
+    await expect(add({ steps: rows(301) })).rejects.toEqual(
+      failure("invalid-input", /at most 300 steps/),
+    );
+  });
+
+  it("still edits a recipe from before that limit (BOOK-16)", async () => {
+    const id = await add({});
+    const old = (await store.findRecipe("ann-book", id))!;
+    const content = { ...old.content, steps: Array<string>(320).fill("Stir.") };
+    await store.addRecipes([{ ...old, id: "old", content }]);
+    const edit = (version: number, count: number) =>
+      cookbooks.editRecipe(
+        people.ann,
+        { cookbookId: "ann-book", id: "old", version },
+        { ...form, steps: rows(count) },
+      );
+    await expect(edit(1, 321)).rejects.toEqual(
+      failure("invalid-input", /at most 320 steps/),
+    );
+    await edit(1, 320);
+    await edit(2, 10);
+    await expect(edit(3, 301)).rejects.toEqual(failure("invalid-input"));
+  });
+
+  it("limits the number of recipes, however they arrive (BOOK-16)", async () => {
+    const id = await add({ title: "Test other" });
+    const { file } = await cookbooks.download(people.ann, "ann-book");
+    const first = (await store.findRecipe("ann-book", id))!;
+    const fill = (count: number) =>
+      store.addRecipes(
+        Array.from({ length: count }, (_, i) => ({
+          ...first,
+          id: `${count}-${i}`,
+          cookbookId: "family-book",
+          content: { ...first.content, title: `Test ${i}` },
+        })),
+      );
+    await fill(4_998);
+    const from = { cookbookId: "ann-book", id };
+    await cookbooks.copyRecipe(people.ann, from, "family-book");
+    const last = await cookbooks.addRecipe(people.ann, "family-book", form);
+    // Deleting makes no room until the recipe is gone for good.
+    await cookbooks.deleteRecipe(people.ann, "family-book", last);
+
+    const full = failure("limit-reached", /too full.*5,000/);
+    const book = "family-book";
+    const other = file.replaceAll("Test other", "Test new");
+    await expect(cookbooks.addRecipe(people.ann, book, form)).rejects.toEqual(
+      full,
+    );
+    await expect(cookbooks.copyRecipe(people.ann, from, book)).rejects.toEqual(
+      full,
+    );
+    await expect(cookbooks.restore(people.ann, book, other)).rejects.toEqual(
+      full,
+    );
+    expect(await store.countRecipes(book)).toBe(5_000);
+  });
+});
+
 describe("copying recipes (SHR-3, SHR-4)", () => {
   let id: string;
 

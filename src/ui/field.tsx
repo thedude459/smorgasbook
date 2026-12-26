@@ -1,18 +1,29 @@
-import { useId, type ComponentProps } from "react";
+"use client";
+
+import { useId, type ComponentProps, type ReactNode } from "react";
+import { useSent } from "./form-context";
+
+interface Words {
+  label: string;
+  hint?: string;
+}
 
 /** A labelled box to type in. */
 export function Field({
   label,
   hint,
   ...input
-}: ComponentProps<"input"> & { label: string; hint?: string }) {
-  const hintId = useId();
+}: ComponentProps<"input"> & Words) {
+  const { typed, error, describe } = useField(input.name, hint);
   return (
-    <label className="field">
-      <span>{label}</span>
-      <input required aria-describedby={hint && hintId} {...input} />
-      {hint && <small id={hintId}>{hint}</small>}
-    </label>
+    <Labelled {...{ label, hint, error, describe }}>
+      <input
+        required
+        {...input}
+        {...describe.box}
+        defaultValue={typed ?? input.defaultValue}
+      />
+    </Labelled>
   );
 }
 
@@ -21,15 +32,79 @@ export function TextArea({
   label,
   hint,
   ...textarea
-}: ComponentProps<"textarea"> & { label: string; hint?: string }) {
-  const hintId = useId();
+}: ComponentProps<"textarea"> & Words) {
+  const { typed, error, describe } = useField(textarea.name, hint);
   return (
-    <label className="field">
-      <span>{label}</span>
-      <textarea aria-describedby={hint && hintId} {...textarea} />
-      {hint && <small id={hintId}>{hint}</small>}
-    </label>
+    <Labelled {...{ label, hint, error, describe }}>
+      <textarea
+        {...textarea}
+        {...describe.box}
+        defaultValue={typed ?? textarea.defaultValue}
+      />
+    </Labelled>
   );
+}
+
+/** A labelled choice from a list. */
+export function Select({
+  label,
+  hint,
+  ...select
+}: ComponentProps<"select"> & Words) {
+  const { typed, error, describe } = useField(select.name, hint);
+  return (
+    <Labelled {...{ label, hint, error, describe }}>
+      <select
+        {...select}
+        {...describe.box}
+        defaultValue={typed ?? select.defaultValue}
+      />
+    </Labelled>
+  );
+}
+
+/** Something the page knows, that must stay the same until it is saved. */
+export function HiddenField({ name, value }: { name: string; value: string }) {
+  const { typed } = useSent(name);
+  return <input type="hidden" name={name} value={typed ?? value} />;
+}
+
+type Describe = ReturnType<typeof useField>["describe"];
+
+function Labelled({
+  label,
+  hint,
+  error,
+  describe,
+  children,
+}: Words & { error?: string; describe: Describe; children: ReactNode }) {
+  return (
+    <div className="field">
+      <label>
+        <span>{label}</span>
+        {children}
+        {hint && <small id={describe.hint}>{hint}</small>}
+      </label>
+      {error && (
+        <p className="error" id={describe.error}>
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Ties a box to its hint and its problem, for people who cannot see them. */
+function useField(name: string | undefined, hint: string | undefined) {
+  const id = useId();
+  const { typed, error } = useSent(name);
+  const ids = { hint: `${id}-hint`, error: `${id}-error` };
+  const about = [error && ids.error, hint && ids.hint].filter(Boolean);
+  const box = {
+    "aria-invalid": error ? true : undefined,
+    "aria-describedby": about.join(" ") || undefined,
+  };
+  return { typed, error, describe: { ...ids, box } };
 }
 
 export function EmailField() {
