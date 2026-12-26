@@ -1,5 +1,11 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import {
+  alertOn,
+  expectGoodPage,
+  heading,
+  signIn,
+  watchForProblems,
+} from "./helpers";
 
 // One story, because a site can be set up only once.
 test.describe.configure({ mode: "serial" });
@@ -14,13 +20,8 @@ const problems: string[] = [];
 test.beforeAll(async ({ browser }) => {
   page = await (await browser.newContext()).newPage();
   guestPage = await (await browser.newContext()).newPage();
-  for (const each of [page, guestPage]) {
-    // Also catches scripts and styles that the security policy blocks.
-    each.on("pageerror", (error) => problems.push(error.message));
-    each.on("console", (message) => {
-      if (message.type() === "error") problems.push(message.text());
-    });
-  }
+  watchForProblems(page, problems);
+  watchForProblems(guestPage, problems);
 });
 
 test.afterAll(async () => {
@@ -44,7 +45,7 @@ test("the first visit leads to setting up the site (ACC-5)", async () => {
 
   await page.getByLabel("Setup code").fill("only-for-browser-tests");
   await page.getByRole("button", { name: "Create your account" }).click();
-  await expectGoodPage(page, "Welcome, Test Host");
+  await expectGoodPage(page, "My cookbook");
   await page.goto("/setup");
   await expect(page).toHaveURL("/");
 });
@@ -67,7 +68,7 @@ test("an invited person creates an account (ACC-1)", async () => {
   await expectGoodPage(guestPage, "You are invited to Smorgasbook");
   await fillAccount(guestPage, "Test Guest", guest);
   await guestPage.getByRole("button", { name: "Create your account" }).click();
-  await expectGoodPage(guestPage, "Welcome, Test Guest");
+  await expectGoodPage(guestPage, "My cookbook");
 });
 
 test("only the host can open the list of people", async ({ browser }) => {
@@ -90,7 +91,7 @@ test("someone signs out and in again, without scripts too (ACC-2)", async ({
   await signIn(guestPage, { ...guest, password: "wrong" });
   await expect(alertOn(guestPage)).toHaveText(/not right/);
   await signIn(guestPage, guest);
-  await expectGoodPage(guestPage, "Welcome, Test Guest");
+  await expectGoodPage(guestPage, "My cookbook");
 
   const context = await browser.newContext({ javaScriptEnabled: false });
   const plain = await context.newPage();
@@ -98,7 +99,7 @@ test("someone signs out and in again, without scripts too (ACC-2)", async ({
   await signIn(plain, { ...guest, password: "wrong" });
   await expect(alertOn(plain)).toHaveText(/not right/);
   await signIn(plain, guest);
-  await expect(heading(plain)).toHaveText("Welcome, Test Guest");
+  await expect(heading(plain)).toHaveText("My cookbook");
   await context.close();
 });
 
@@ -126,7 +127,7 @@ test("the host helps with a forgotten password (ACC-4)", async () => {
   guest.password = "guest password three";
   await guestPage.getByLabel("New password").fill(guest.password);
   await guestPage.getByRole("button", { name: "Save and sign in" }).click();
-  await expect(heading(guestPage)).toHaveText("Welcome, Test Guest");
+  await expect(heading(guestPage)).toHaveText("My cookbook");
   await guestPage.goto(link);
   await expectGoodPage(guestPage, "This link no longer works");
 });
@@ -150,7 +151,7 @@ test("the host removes an account, which ends access at once (ACC-6)", async () 
   await guestPage.goto(await page.getByLabel("Link to pass on").inputValue());
   await fillAccount(guestPage, "Test Guest", guest);
   await guestPage.getByRole("button", { name: "Create your account" }).click();
-  await expect(heading(guestPage)).toHaveText("Welcome, Test Guest");
+  await expect(heading(guestPage)).toHaveText("My cookbook");
 
   await page.reload();
   await page.getByText("Remove Test Guest").click();
@@ -175,11 +176,11 @@ test("guessing is stopped for a while (ACC-3)", async () => {
 test("a wrong address has a page of its own", async () => {
   const response = await page.goto("/nothing-here");
   expect(response?.status()).toBe(404);
-  // The browser reports the 404 itself as an error.
+  // The browser reports the missing page itself as an error.
   problems.splice(
     0,
     problems.length,
-    ...problems.filter((each) => !each.includes("404")),
+    ...problems.filter((each) => !each.endsWith("/nothing-here")),
   );
   await expectGoodPage(page, "There is nothing here");
 });
@@ -187,31 +188,6 @@ test("a wrong address has a page of its own", async () => {
 test("no page reported an error", () => {
   expect(problems).toEqual([]);
 });
-
-function heading(on: Page) {
-  return on.getByRole("heading", { level: 1 });
-}
-
-/** Next.js has an empty alert of its own, which announces new pages. */
-function alertOn(on: Page) {
-  return on.locator("p[role=alert]");
-}
-
-/** Checks the heading, accessibility in both colour schemes, and width. */
-async function expectGoodPage(on: Page, title: string): Promise<void> {
-  await expect(heading(on)).toHaveText(title);
-  for (const colorScheme of ["light", "dark"] as const) {
-    await on.emulateMedia({ colorScheme });
-    const { violations } = await new AxeBuilder({ page: on })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"])
-      .analyze();
-    expect(violations).toEqual([]);
-  }
-  const overflow = await on.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
-}
 
 async function fillAccount(
   on: Page,
@@ -221,13 +197,4 @@ async function fillAccount(
   await on.getByLabel("Your name").fill(name);
   await on.getByLabel("Email address").fill(email);
   await on.getByLabel("Choose a password").fill(password);
-}
-
-async function signIn(
-  on: Page,
-  { email, password }: { email: string; password: string },
-): Promise<void> {
-  await on.getByLabel("Email address").fill(email);
-  await on.getByLabel("Password").fill(password);
-  await on.getByRole("button", { name: "Sign in" }).click();
 }

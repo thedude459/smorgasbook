@@ -21,11 +21,20 @@ export default defineConfig({
     // For computers that have a browser but cannot download Playwright's
     launchOptions: { executablePath: process.env.CHROMIUM_PATH },
   },
-  projects: databases.map(({ name, port }) => ({
-    name,
-    testMatch: name === "no-database" ? /no-database/ : /accounts/,
-    use: { baseURL: `http://localhost:${port}` },
-  })),
+  projects: databases.flatMap(({ name, port }) => {
+    const use = { baseURL: `http://localhost:${port}` };
+    if (name === "no-database") return { name, use, testMatch: /no-database/ };
+    return [
+      { name, use, testMatch: /accounts/ },
+      // Uses the host's account, which the story above creates.
+      {
+        name: `${name}-recipes`,
+        use,
+        testMatch: /recipes/,
+        dependencies: [name],
+      },
+    ];
+  }),
   webServer: databases.map(({ name, port }) => ({
     command: `node tests/browser/serve.ts ${name} ${port}`,
     url: `http://localhost:${port}/sign-in`,

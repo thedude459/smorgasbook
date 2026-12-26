@@ -16,6 +16,22 @@ export function Field({
   );
 }
 
+/** A labelled box for several lines. */
+export function TextArea({
+  label,
+  hint,
+  ...textarea
+}: ComponentProps<"textarea"> & { label: string; hint?: string }) {
+  const hintId = useId();
+  return (
+    <label className="field">
+      <span>{label}</span>
+      <textarea aria-describedby={hint && hintId} {...textarea} />
+      {hint && <small id={hintId}>{hint}</small>}
+    </label>
+  );
+}
+
 export function EmailField() {
   return (
     <Field

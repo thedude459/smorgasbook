@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
-import { requireSignedIn } from "../../core/access";
 import { NewPasswordField, PasswordField } from "../../ui/field";
 import { Form } from "../../ui/form";
 import { changePassword, deleteOwnAccount } from "../actions";
-import { forPage, getPerson } from "../visitor";
+import { getSignedIn } from "../visitor";
 
 export const metadata: Metadata = { title: "Your account" };
 
 export default async function AccountPage() {
-  const person = await forPage(async () => requireSignedIn(await getPerson()));
+  const person = await getSignedIn();
   return (
     <>
       <h1>Your account</h1>

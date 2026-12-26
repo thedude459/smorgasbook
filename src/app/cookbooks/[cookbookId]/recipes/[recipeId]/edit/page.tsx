@@ -1,0 +1,34 @@
+import type { Metadata } from "next";
+import { toRecipeForm } from "../../../../../../core/recipes/recipe-form";
+import { Form } from "../../../../../../ui/form";
+import { editRecipe } from "../../../../../actions";
+import { RecipeFields } from "../../../../recipe-fields";
+import { findRecipe } from "../find-recipe";
+
+export const metadata: Metadata = { title: "Edit recipe" };
+
+export default async function EditRecipePage({
+  params,
+}: PageProps<"/cookbooks/[cookbookId]/recipes/[recipeId]/edit">) {
+  const { cookbookId, recipeId } = await params;
+  const { content, version } = await findRecipe(cookbookId, recipeId);
+  return (
+    <>
+      <h1>Edit recipe</h1>
+      <Form action={editRecipe} submit="Save changes">
+        <input type="hidden" name="cookbookId" value={cookbookId} />
+        <input type="hidden" name="recipeId" value={recipeId} />
+        <input type="hidden" name="version" value={version} />
+        <RecipeFields recipe={toRecipeForm(content)} />
+      </Form>
+      <p>
+        <a
+          href={`/cookbooks/${cookbookId}/recipes/${recipeId}`}
+          target="_blank"
+        >
+          Open the saved recipe in a new tab
+        </a>
+      </p>
+    </>
+  );
+}

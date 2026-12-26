@@ -1,5 +1,7 @@
 import type { Person } from "./accounts/person";
 import { AppError } from "./errors";
+import type { DataStore } from "./ports/data-store";
+import type { Cookbook } from "./recipes/cookbook";
 
 /**
  * Who may do what. Every page, action and route asks here, on the server.
@@ -30,4 +32,28 @@ export function requireHost(person: Person | null): Person {
     throw new AppError("not-found", "This page does not exist.");
   }
   return person!;
+}
+
+/**
+ * Requires someone who may read and change the recipes in a cookbook: its
+ * person, or any member of its family (SHR-1, SHR-2).
+ *
+ * @throws AppError of the kind `not-signed-in` or `not-found`
+ */
+export async function requireCookbook(
+  store: DataStore,
+  actor: Person | null,
+  cookbookId: string,
+): Promise<Cookbook> {
+  const { id: personId } = requireSignedIn(actor);
+  const cookbook = await store.findCookbook(cookbookId);
+  if (cookbook) {
+    const { owner } = cookbook;
+    const isAllowed =
+      owner.kind === "person"
+        ? owner.personId === personId
+        : (await store.findFamilyRole(owner.familyId, personId)) !== null;
+    if (isAllowed) return cookbook;
+  }
+  throw new AppError("not-found", "This cookbook is not here.");
 }

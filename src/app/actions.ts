@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { openSite } from "../config/site";
 import { requireSignedIn } from "../core/access";
+import { recipeFormSchema, type RecipeForm } from "../core/recipes/recipe-form";
 import type { FormState } from "../ui/form-state";
 import { field, runForm } from "./run-form";
 import {
@@ -138,6 +139,42 @@ export async function removeAccount(
     revalidatePath("/people");
     return { done: "The account is removed." };
   });
+}
+
+export async function addRecipe(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return runForm("add-recipe", async () => {
+    const { cookbooks } = await openSite();
+    const person = await getPerson();
+    const cookbookId = field(form, "cookbookId");
+    const id = await cookbooks.addRecipe(person, cookbookId, recipe(form));
+    return { goTo: `/cookbooks/${cookbookId}/recipes/${id}` };
+  });
+}
+
+export async function editRecipe(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return runForm("edit-recipe", async () => {
+    const { cookbooks } = await openSite();
+    const edited = {
+      cookbookId: field(form, "cookbookId"),
+      id: field(form, "recipeId"),
+      version: Number(field(form, "version")),
+    };
+    await cookbooks.editRecipe(await getPerson(), edited, recipe(form));
+    return { goTo: `/cookbooks/${edited.cookbookId}/recipes/${edited.id}` };
+  });
+}
+
+function recipe(form: FormData): RecipeForm {
+  const names = Object.keys(recipeFormSchema.shape);
+  return Object.fromEntries(
+    names.map((name) => [name, field(form, name)]),
+  ) as RecipeForm;
 }
 
 function newAccount(form: FormData) {

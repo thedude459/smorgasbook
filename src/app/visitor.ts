@@ -21,6 +21,11 @@ export const getPerson = cache(async (): Promise<Person | null> => {
   return accounts.findPerson(secret);
 });
 
+/** For pages that need someone signed in. Sends others to sign in. */
+export async function getSignedIn(): Promise<Person> {
+  return (await getPerson()) ?? redirect("/sign-in");
+}
+
 /** Runs a rule for a page, and sends people elsewhere if it refuses. */
 export async function forPage<T>(rule: () => T | Promise<T>): Promise<T> {
   try {

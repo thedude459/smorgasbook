@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { requireHost, requireSignedIn } from "../access";
 import { AppError } from "../errors";
+import { parse } from "../parse";
 import type { DataStore, NewAccount } from "../ports/data-store";
 import { countAttempt, forgetAttempts } from "./attempts";
 import {
@@ -347,16 +348,6 @@ export class Accounts {
   private inDays(days: number): Date {
     return new Date(this.now().getTime() + days * DAY_MS);
   }
-}
-
-/** Checks what someone filled in, and explains the first problem. */
-function parse<T>(schema: z.ZodType<T, unknown>, value: unknown): T {
-  const result = schema.safeParse(value);
-  if (result.success) return result.data;
-  throw new AppError(
-    "invalid-input",
-    result.error.issues[0]?.message ?? "Please check what you filled in.",
-  );
 }
 
 function invalidInvitation(): AppError {

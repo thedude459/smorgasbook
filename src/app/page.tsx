@@ -1,15 +1,14 @@
-import { redirect } from "next/navigation";
-import { getPerson } from "./visitor";
+import { openSite } from "../config/site";
+import { RecipeList } from "./cookbooks/recipe-list";
+import { getSignedIn } from "./visitor";
 
 export default async function HomePage() {
-  const person = await getPerson();
-  if (!person) redirect("/sign-in");
+  const person = await getSignedIn();
+  const { cookbooks } = await openSite();
+  const own = await cookbooks.openOwn(person);
   return (
     <>
-      <h1>Welcome, {person.name}</h1>
-      <p>
-        Your cookbook is ready, but you cannot add recipes yet. That comes next.
-      </p>
+      <RecipeList {...own} />
       {person.isHost && (
         <p className="build">
           Beta{" "}
