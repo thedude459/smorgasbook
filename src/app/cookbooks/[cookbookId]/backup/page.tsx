@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { openSite } from "../../../../config/site";
 import { MAX_FILE_BYTES } from "../../../../core/recipes/cookbook-file";
+import { BackLink } from "../../../../ui/back-link";
 import { FileField } from "../../../../ui/file-field";
 import { Form } from "../../../../ui/form";
 import { restoreCookbook } from "../../../actions";
@@ -20,6 +20,9 @@ export default async function BackupPage({
   );
   return (
     <>
+      <BackLink href={`/cookbooks/${cookbookId}`}>
+        Back to the cookbook
+      </BackLink>
       <h1>Download or restore</h1>
       <h2>Download {name}</h2>
       <p>
@@ -47,9 +50,6 @@ export default async function BackupPage({
           maxBytes={MAX_FILE_BYTES}
         />
       </Form>
-      <p>
-        <Link href={`/cookbooks/${cookbookId}`}>Back to the cookbook</Link>
-      </p>
     </>
   );
 }

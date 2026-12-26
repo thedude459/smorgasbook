@@ -11,6 +11,9 @@ export default async function CookbookPage({
   const person = await getSignedIn();
   const { cookbookId } = await params;
   const { cookbooks } = await openSite();
-  const open = await forPage(() => cookbooks.open(person, cookbookId));
-  return <RecipeList {...open} />;
+  const [open, all] = await Promise.all([
+    forPage(() => cookbooks.open(person, cookbookId)),
+    cookbooks.list(person),
+  ]);
+  return <RecipeList {...open} all={all} />;
 }

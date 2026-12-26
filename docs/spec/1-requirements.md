@@ -124,6 +124,7 @@ Families cook in more than one language, so recipes do too.
 | BOOK-8 | Take a cookbook out | One download holds its recipes (schema.org Recipe format) and scans, readable without this app |
 | BOOK-9 | Put it back | That download restores into a cookbook on any supported database and storage |
 | BOOK-10 | Undo a delete | A deleted recipe can be restored for 30 days |
+| BOOK-11 | Add a photo of the dish | It shows on the recipe and in the cookbook. A recipe without one looks just as finished |
 
 ### Hosting
 
@@ -170,7 +171,7 @@ The app is in **beta** until 1.0.0, which is a long way off. The first release i
 |---|---|
 | **0.1.0** | Accounts, personal and family cookbooks, handwritten recipes, download and restore |
 | **0.2.0** | Share links, the guest page and printing |
-| **0.3.0** | Original scans attached to recipes |
+| **0.3.0** | Original scans and photos of the dish, attached to recipes |
 | **0.4.0** | Import from photos and PDFs |
 | **0.5.0** | Search and tags, ignoring accents |
 | **0.6.0** | Estimates for old measures, and US, metric and other countries' measures |
@@ -207,6 +208,7 @@ Settled:
 | Start at 0.1.0 and stay in beta until 1.0.0 | Real use will teach us things, and we want room to change |
 | Meal planning joins this app after the cookbook releases | It needs the same families and recipes; two apps would mean two sign-ins and constant syncing |
 | Every family member can edit every family recipe | It is the family's cookbook |
+| The look is Swedish enamelware in lingonberry, with a plate for each person | It fits the name, and a cookbook looks lively without photos. See [Design](4-design.md) |
 | The project is called Smorgasbook | A *smörgåsbord* has a little of everything, from everyone at the table |
 | Old wording is kept, with estimates beside it | The family wants its own recipe, but new cooks need help reading it |
 | Copies, not links, between cookbooks | A personal recipe can never be changed by someone else, and a family keeps its recipes when a person leaves. The cost is making a correction twice |

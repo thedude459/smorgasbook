@@ -8,11 +8,12 @@ It is designed to run on Vercel or in Docker, with your choice of database, scan
 
 **Status: before the first release (0.1.0).** So far people can be invited, sign in, and write recipes in their own and their families’ cookbooks, undo a delete, and download and restore a cookbook. Running it in Docker comes next. The app will be in beta until 1.0.0, so 0.x releases may bring breaking changes, but never lost recipes.
 
-The spec has three parts, and each depends on the one before:
+The spec has four parts:
 
 1. [Requirements](docs/spec/1-requirements.md): what it does, and how we know it works
 2. [Architecture](docs/spec/2-architecture.md): how it is put together
 3. [Development practices](docs/spec/3-development.md): how it is built, tested and released
+4. [Design](docs/spec/4-design.md): how it looks, and why
 
 ## The name
 

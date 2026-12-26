@@ -23,11 +23,6 @@ export function RecipeFields({ recipe }: { recipe?: RecipeForm }) {
         hint="For example, Grandma Rose"
       />
       <TextArea
-        label="The story behind it"
-        {...text("description")}
-        maxLength={20_000}
-      />
-      <TextArea
         label="Ingredients"
         {...text("ingredients")}
         maxLength={20_000}
@@ -39,35 +34,55 @@ export function RecipeFields({ recipe }: { recipe?: RecipeForm }) {
         maxLength={20_000}
         hint="One on each line"
       />
-      <Field
-        label="Servings"
-        {...text("servings")}
-        required={false}
-        maxLength={200}
-      />
-      <Field
-        label="Preparation time"
-        {...text("prepTime")}
-        required={false}
-        maxLength={200}
-      />
-      <Field
-        label="Cooking time"
-        {...text("cookTime")}
-        required={false}
-        maxLength={200}
-      />
-      <TextArea label="Notes" {...text("notes")} maxLength={20_000} />
-      <label className="field">
-        <span>Language it is written in</span>
-        <select name="language" defaultValue={recipe?.language ?? "en"}>
-          {recipeLanguages.map((language) => (
-            <option key={language} value={language}>
-              {language ? languageNames.of(language) : "Another, or not sure"}
-            </option>
-          ))}
-        </select>
-      </label>
+      <details open={hasMore(recipe)}>
+        <summary>
+          More details: story, servings, times, notes and language
+        </summary>
+        <TextArea
+          label="The story behind it"
+          {...text("description")}
+          maxLength={20_000}
+        />
+        <Field
+          label="Servings"
+          {...text("servings")}
+          required={false}
+          maxLength={200}
+        />
+        <Field
+          label="Preparation time"
+          {...text("prepTime")}
+          required={false}
+          maxLength={200}
+        />
+        <Field
+          label="Cooking time"
+          {...text("cookTime")}
+          required={false}
+          maxLength={200}
+        />
+        <TextArea label="Notes" {...text("notes")} maxLength={20_000} />
+        <label className="field">
+          <span>Language it is written in</span>
+          <select name="language" defaultValue={recipe?.language ?? "en"}>
+            {recipeLanguages.map((language) => (
+              <option key={language} value={language}>
+                {language ? languageNames.of(language) : "Another, or not sure"}
+              </option>
+            ))}
+          </select>
+        </label>
+      </details>
     </>
+  );
+}
+
+/** Tells whether anything is filled in that the short form leaves out. */
+function hasMore(recipe: RecipeForm | undefined): boolean {
+  if (!recipe) return false;
+  const { description, servings, prepTime, cookTime, notes, language } = recipe;
+  return (
+    language !== "en" ||
+    [description, servings, prepTime, cookTime, notes].some(Boolean)
   );
 }

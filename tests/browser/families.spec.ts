@@ -50,6 +50,10 @@ test("everyone in it writes and edits its recipes (SHR-2)", async () => {
   await page.getByRole("link", { name: "Open the cookbook" }).click();
   await expectGoodPage(page, "The Test Family");
   cookbookPath = new URL(page.url()).pathname;
+  await page.getByRole("link", { name: "My cookbook" }).click();
+  await expectGoodPage(page, "My cookbook");
+  await page.getByRole("link", { name: "The Test Family" }).click();
+  await expect(heading(page)).toHaveText("The Test Family");
   await page.getByRole("link", { name: "Write a recipe" }).click();
   await expect(page.getByText("Everyone in the family can read")).toBeVisible();
   await page.getByLabel("Title").fill("Test soda bread");
@@ -60,6 +64,7 @@ test("everyone in it writes and edits its recipes (SHR-2)", async () => {
   await cousinPage.getByRole("link", { name: "The Test Family" }).click();
   await cousinPage.getByRole("link", { name: /soda bread/ }).click();
   await cousinPage.getByRole("link", { name: "Edit recipe" }).click();
+  await cousinPage.getByText("More details").click();
   await cousinPage.getByLabel("Notes").fill("Best on the same day");
   await cousinPage.getByRole("button", { name: "Save changes" }).click();
   await expect(
@@ -94,6 +99,7 @@ test("an owner removes someone, which ends access at once (FAM-4)", async () => 
 });
 
 test("someone with an account joins, signing in on the way (FAM-2)", async () => {
+  await cousinPage.getByRole("link", { name: "Account" }).click();
   await cousinPage.getByRole("button", { name: "Sign out" }).click();
   await expect(cousinPage).toHaveURL("/sign-in");
   await cousinPage.goto(await inviteLink());

@@ -1,13 +1,16 @@
+/* The look is explained in docs/spec/4-design.md. */
 :root {
   color-scheme: light dark;
-  --paper: light-dark(#fbf7ee, #211d1a);
-  --card: light-dark(#fffdf8, #2c2723);
-  --ink: light-dark(#2b2622, #f1e9dc);
-  --quiet: light-dark(#6a5f55, #bcb0a2);
-  --line: light-dark(#8c8073, #8f8376);
-  --accent: light-dark(#8a2f1d, #f0a58f);
-  --on-accent: light-dark(#ffffff, #2b1711);
-  --focus: light-dark(#1d5c8a, #8fc7f0);
+  --page: light-dark(#ffffff, #221318);
+  --card: light-dark(#ffffff, #301b22);
+  --tint: light-dark(#fbeef0, #3a2028);
+  --ink: light-dark(#35141c, #f8ecee);
+  --quiet: light-dark(#71515a, #c9aab1);
+  --line: light-dark(#e0cbd0, #573841);
+  --berry: light-dark(#a3192f, #ffa3b0);
+  --on-berry: light-dark(#ffffff, #221318);
+  --logo: #a3192f;
+  --font: "Familjen Grotesk Variable", system-ui, sans-serif;
 }
 
 * {
@@ -16,63 +19,162 @@
 
 body {
   margin: 0;
-  background: var(--paper);
+  background: var(--page);
   color: var(--ink);
-  font:
-    1.125rem/1.6 Georgia,
-    "Times New Roman",
-    serif;
+  font: 1.125rem/1.5 var(--font);
   overflow-wrap: anywhere;
 }
 
 main {
-  max-width: 34rem;
+  max-width: 67.5rem;
   margin: 0 auto;
-  padding: 2rem 1.25rem 4rem;
+  padding: 1.25rem 1.25rem 4rem;
+}
+
+/* Text and forms stay narrow enough to read, also on a wide screen. */
+main > * {
+  max-width: 35rem;
+}
+
+main > .wide {
+  max-width: none;
+}
+
+/* Without a menu, such as when signing in, the page is one column. */
+body:not(:has(> header)) main {
+  max-width: 37.5rem;
 }
 
 h1 {
-  margin: 0 0 1rem;
-  font-size: clamp(1.75rem, 8vw, 2.5rem);
-  line-height: 1.2;
+  margin: 0 0 0.75rem;
+  font-size: clamp(2rem, 6vw, 2.875rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 
 h2 {
-  margin: 2.5rem 0 0.5rem;
+  margin: 2.25rem 0 0.5rem;
   font-size: 1.375rem;
+  line-height: 1.25;
+}
+
+p {
+  margin: 0.75rem 0;
 }
 
 a {
-  color: var(--accent);
+  color: var(--berry);
 }
 
 :focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
+  outline: 3px solid var(--berry);
+  outline-offset: 3px;
 }
 
+/* Menu */
+
 header {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0 1rem;
-  max-width: 34rem;
-  margin: 0 auto;
-  padding: 0.5rem 1.25rem;
+  border-bottom: 3px solid var(--berry);
 }
 
 nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 1.25rem;
+  align-items: center;
+  gap: 0.25rem 1.125rem;
+}
+
+header nav {
+  max-width: 67.5rem;
+  margin: 0 auto;
+  padding: 0.5rem 1.25rem;
 }
 
 nav a {
   display: inline-flex;
   align-items: center;
+  gap: 0.625rem;
   min-height: 2.75rem;
+  font-weight: 600;
+  text-decoration: none;
 }
+
+header a:first-child {
+  margin-right: auto;
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.logo {
+  flex: none;
+  width: 2.125rem;
+  height: 2.125rem;
+}
+
+.logo .rim {
+  fill: var(--logo);
+}
+
+.logo .page {
+  fill: #ffffff;
+}
+
+main > .logo {
+  display: block;
+  width: 5.5rem;
+  height: 5.5rem;
+  margin: 1rem 0;
+}
+
+.tabs {
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.tabs a {
+  padding: 0 0.875rem;
+  border: 2px solid transparent;
+  border-radius: 0.625rem;
+}
+
+.tabs a[aria-current] {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.back {
+  margin: 0;
+}
+
+.back a,
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back span {
+  white-space: pre;
+}
+
+.links {
+  margin: 1.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.links li {
+  border-bottom: 1px solid var(--line);
+}
+
+.links a {
+  display: flex;
+}
+
+/* Forms */
 
 .field {
   display: block;
@@ -81,12 +183,12 @@ nav a {
 
 .field span {
   display: block;
-  font-weight: bold;
+  margin-bottom: 0.25rem;
+  font-weight: 600;
 }
 
 .field small,
-.note,
-.build {
+.note {
   color: var(--quiet);
   font-size: 1rem;
 }
@@ -95,55 +197,13 @@ input,
 textarea,
 select {
   width: 100%;
-  min-height: 2.75rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  min-height: 3.125rem;
+  padding: 0.625rem 0.875rem;
+  border: 1.5px solid var(--quiet);
+  border-radius: 0.625rem;
   background: var(--card);
   color: inherit;
   font: inherit;
-}
-
-button {
-  min-height: 2.75rem;
-  padding: 0.5rem 1.25rem;
-  border: 2px solid var(--accent);
-  border-radius: 0.375rem;
-  background: var(--accent);
-  color: var(--on-accent);
-  font: inherit;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-button.quiet,
-button.danger {
-  background: transparent;
-  color: var(--accent);
-}
-
-header button.quiet {
-  padding-inline: 0;
-  border-color: transparent;
-  font-weight: normal;
-  text-decoration: underline;
-}
-
-button[aria-disabled="true"] {
-  cursor: progress;
-}
-
-.error {
-  padding: 0.75rem 1rem;
-  border-left: 4px solid var(--accent);
-  background: var(--card);
-}
-
-summary {
-  min-height: 2.75rem;
-  padding: 0.5rem 0;
-  color: var(--accent);
-  cursor: pointer;
 }
 
 textarea {
@@ -153,28 +213,152 @@ textarea {
   max-height: 40rem;
 }
 
+input[type="checkbox"] {
+  flex: none;
+  width: 1.625rem;
+  height: 1.625rem;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--berry);
+}
+
+button,
+.button,
+::file-selector-button {
+  min-height: 3.125rem;
+  padding: 0.5rem 1.375rem;
+  border: 2px solid var(--berry);
+  border-radius: 0.625rem;
+  background: var(--berry);
+  color: var(--on-berry);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .button {
-  display: inline-block;
-  min-height: 2.75rem;
-  padding: 0.5rem 1.25rem;
-  border-radius: 0.375rem;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: bold;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   text-decoration: none;
 }
 
+.quiet,
+button.danger,
+::file-selector-button {
+  background: transparent;
+  color: var(--berry);
+}
+
+::file-selector-button {
+  min-height: 2.75rem;
+  margin-right: 0.875rem;
+}
+
+button[aria-disabled="true"] {
+  cursor: progress;
+}
+
+.error {
+  padding: 0.75rem 1rem;
+  border-radius: 0.625rem;
+  background: var(--tint);
+}
+
+summary {
+  min-height: 2.75rem;
+  padding: 0.5rem 0;
+  color: var(--berry);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1.25rem 0;
+}
+
+/* Plates: white letters read well on each of these colours. */
+
+.plate {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.875rem;
+  height: 2.875rem;
+  border: 3px solid var(--plate, var(--line));
+  border-radius: 50%;
+  background: var(--plate, transparent);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 70%);
+  color: #ffffff;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.plate-1 {
+  --plate: #a3192f;
+}
+
+.plate-2 {
+  --plate: #1c4c9c;
+}
+
+.plate-3 {
+  --plate: #3f6f3a;
+}
+
+.plate-4 {
+  --plate: #8a5a00;
+}
+
+.plate-5 {
+  --plate: #74305c;
+}
+
+.plate-6 {
+  --plate: #0f6470;
+}
+
+.plate-7 {
+  --plate: #9a4a1c;
+}
+
+.plate-8 {
+  --plate: #4a4a8c;
+}
+
+/* Cookbooks and recipes */
+
 .recipes {
-  margin: 1.5rem 0;
+  margin: 1rem 0 1.5rem;
   padding: 0;
-  border-top: 1px solid var(--line);
   list-style: none;
 }
 
 .recipes a {
-  display: block;
-  padding: 0.625rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  height: 100%;
+  min-height: 2.75rem;
+  padding: 0.6875rem 0;
   border-bottom: 1px solid var(--line);
+  color: inherit;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.recipes strong {
+  display: block;
+  font-size: 1.1875rem;
+  font-weight: 600;
+}
+
+.recipes a:hover strong {
+  color: var(--berry);
+  text-decoration: underline;
 }
 
 .recipes small {
@@ -183,7 +367,14 @@ textarea {
   font-size: 1rem;
 }
 
+.from {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
 .recipe .written {
+  max-width: 40rem;
   white-space: pre-line;
 }
 
@@ -191,6 +382,9 @@ textarea {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 2rem;
+  margin: 1.125rem 0 0;
+  padding: 0.75rem 0;
+  border-block: 1px solid var(--line);
 }
 
 .recipe dt {
@@ -202,12 +396,46 @@ textarea {
   margin: 0;
 }
 
-.recipe li {
-  margin: 0.5rem 0;
+.recipe ul,
+.recipe ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recipe label {
+  display: flex;
+  gap: 0.8125rem;
+  padding: 0.5625rem 0;
+  cursor: pointer;
+}
+
+.recipe label:has(:checked) {
+  color: var(--quiet);
+  text-decoration: line-through;
+}
+
+.recipe ol {
+  counter-reset: step;
+}
+
+.recipe ol li {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  padding: 0.5625rem 0;
+  counter-increment: step;
+}
+
+.recipe ol li::before {
+  content: counter(step);
+  color: var(--berry);
+  font-size: 1.6875rem;
+  font-weight: 700;
+  line-height: 1.05;
 }
 
 .people {
-  margin: 2rem 0 0;
+  margin: 1.5rem 0 0;
   padding: 0;
   list-style: none;
 }
@@ -218,6 +446,38 @@ textarea {
 }
 
 .people h2,
+.people h3,
 .people li > p {
   margin: 0;
+}
+
+@media (min-width: 50rem) {
+  .recipes.many {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 3rem;
+  }
+
+  /* Ingredients stay in sight while the steps scroll by. */
+  .cooking:has(> :nth-child(2)) {
+    display: grid;
+    grid-template-columns: 20rem minmax(0, 1fr);
+    align-items: start;
+    gap: 4rem;
+  }
+
+  .cooking > :first-child:not(:only-child) {
+    position: sticky;
+    top: 0;
+    max-height: 100vh;
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 30rem) {
+  .actions > *,
+  main form > button {
+    flex: 1 1 100%;
+    width: 100%;
+  }
 }

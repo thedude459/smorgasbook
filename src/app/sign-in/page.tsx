@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { EmailField, PasswordField } from "../../ui/field";
 import { Form } from "../../ui/form";
+import { Logo } from "../../ui/logo";
 import { signIn } from "../actions";
 import { isNewSite } from "../is-new-site";
 import { getPerson } from "../visitor";
@@ -17,6 +18,7 @@ export default async function SignInPage({
   const { invitation } = await searchParams;
   return (
     <>
+      <Logo />
       <h1>Smorgasbook</h1>
       <p>A little of everything, from everyone at the table.</p>
       <Form action={signIn} submit="Sign in">

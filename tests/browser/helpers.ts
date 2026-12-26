@@ -16,7 +16,10 @@ export function alertOn(on: Page) {
   return on.locator("p[role=alert]");
 }
 
-/** Checks the heading, accessibility in both colour schemes, and width. */
+/**
+ * Checks the heading, accessibility in both colour schemes, and that nothing
+ * sticks out on a phone or a computer (QUA-1, QUA-2).
+ */
 export async function expectGoodPage(on: Page, title: string): Promise<void> {
   await expect(heading(on)).toHaveText(title);
   // Next.js may send the title just after the page itself.
@@ -28,10 +31,14 @@ export async function expectGoodPage(on: Page, title: string): Promise<void> {
       .analyze();
     expect(violations).toEqual([]);
   }
-  const overflow = await on.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
+  const phone = on.viewportSize()!;
+  for (const size of [{ width: 1280, height: 800 }, phone]) {
+    await on.setViewportSize(size);
+    const overflow = await on.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  }
 }
 
 export async function signIn(

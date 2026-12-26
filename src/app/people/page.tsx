@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { openSite } from "../../config/site";
 import { requireHost } from "../../core/access";
+import { BackLink } from "../../ui/back-link";
 import { Form } from "../../ui/form";
 import { createResetLink, invite, removeAccount } from "../actions";
 import { forPage, getPerson } from "../visitor";
@@ -14,6 +15,7 @@ export default async function PeoplePage() {
   const people = await accounts.listPeople(host);
   return (
     <>
+      <BackLink href="/account">Back to your account</BackLink>
       <h1>People</h1>
       <p>
         Everyone with an account on this site. You cannot see their recipes.

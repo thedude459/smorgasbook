@@ -64,7 +64,8 @@ test("an invited person creates an account (ACC-1)", async () => {
   await guestPage.goto("/join/made-up");
   await expectGoodPage(guestPage, "This invitation no longer works");
 
-  await page.getByRole("link", { name: "People" }).click();
+  await page.getByRole("link", { name: "Account" }).click();
+  await page.getByRole("link", { name: "People on this site" }).click();
   await page.getByRole("button", { name: "Invite someone" }).click();
   const link = await page.getByLabel("Link to pass on").inputValue();
   await expectGoodPage(page, "People");
@@ -77,6 +78,8 @@ test("an invited person creates an account (ACC-1)", async () => {
 });
 
 test("only the host can open the list of people", async ({ browser }) => {
+  await guestPage.getByRole("link", { name: "Account" }).click();
+  await expectGoodPage(guestPage, "Your account");
   await expect(guestPage.getByRole("link", { name: "People" })).toHaveCount(0);
   expect((await guestPage.request.get("/people")).status()).toBe(404);
 
@@ -109,7 +112,7 @@ test("someone signs out and in again, without scripts too (ACC-2)", async ({
 });
 
 test("someone changes their password (ACC-7)", async () => {
-  await guestPage.getByRole("link", { name: "Your account" }).click();
+  await guestPage.getByRole("link", { name: "Account" }).click();
   await expectGoodPage(guestPage, "Your account");
   await guestPage.getByLabel("Current password").fill(guest.password);
   guest.password = "guest password two";

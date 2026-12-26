@@ -20,6 +20,7 @@ test.beforeAll(async ({ browser }) => {
   watchForProblems(page, problems);
   await page.getByRole("link", { name: "Write a recipe" }).click();
   await page.getByLabel("Title").fill("Test pea soup");
+  await page.getByText("More details").click();
   await page.getByLabel("The story").fill("</script><b>Thursdays</b>");
   await page.getByLabel("Ingredients").fill("yellow peas\nsalt pork");
   await page.getByRole("button", { name: "Save recipe" }).click();
@@ -39,12 +40,14 @@ test("someone undoes a delete (BOOK-10)", async () => {
   await expect(heading(page)).toHaveText("Test pea soup");
   await page.getByRole("link", { name: "Back to the cookbook" }).click();
   await expect(page.getByRole("link", { name: "Test pea soup" })).toBeVisible();
+  await page.getByText("More…").click();
   await page.getByRole("link", { name: "Deleted recipes" }).click();
   await expect(page.getByText("There are none.")).toBeVisible();
 });
 
 test("someone downloads their cookbook (BOOK-8)", async ({ browser }) => {
   await page.getByRole("link", { name: "Back to the cookbook" }).click();
+  await page.getByText("More…").click();
   await page.getByRole("link", { name: "Download or restore" }).click();
   await expectGoodPage(page, "Download or restore");
   const download = page.waitForEvent("download");
@@ -69,6 +72,7 @@ test("someone restores it into another cookbook (BOOK-9)", async () => {
   await page.getByRole("button", { name: "Start a family" }).click();
   await page.getByRole("link", { name: "Open the cookbook" }).click();
   await expect(page.getByText("no recipes here yet")).toBeVisible();
+  await page.getByText("More…").click();
   await page.getByRole("link", { name: "Download or restore" }).click();
 
   const file = page.getByLabel("The downloaded file");
@@ -99,6 +103,7 @@ test("someone restores it into another cookbook (BOOK-9)", async () => {
 
 test("the largest file allowed gets through", async () => {
   await page.goto("/");
+  await page.getByText("More…").click();
   await page.getByRole("link", { name: "Download or restore" }).click();
   await page.getByLabel("The downloaded file").setInputFiles({
     name: "cookbook.html",

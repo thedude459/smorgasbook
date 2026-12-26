@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { openSite } from "../../../../../config/site";
+import type { RecipeContent } from "../../../../../core/recipes/recipe";
+import { BackLink } from "../../../../../ui/back-link";
 import { Form } from "../../../../../ui/form";
 import { copyRecipe, deleteRecipe } from "../../../../actions";
 import { getSignedIn } from "../../../../visitor";
+import { Plate } from "../../../../../ui/plate";
 import { findRecipe } from "./find-recipe";
 
 const day = new Intl.DateTimeFormat("en", { dateStyle: "long" });
@@ -38,9 +41,17 @@ export default async function RecipePage({ params }: Props) {
   const written = { lang: content.language || undefined };
   return (
     <>
-      <article className="recipe">
+      <BackLink href={`/cookbooks/${cookbookId}`}>
+        Back to the cookbook
+      </BackLink>
+      <article className="recipe wide">
         <h1 {...written}>{content.title}</h1>
-        {content.fromPerson && <p>From {content.fromPerson}</p>}
+        {content.fromPerson && (
+          <p className="from">
+            <Plate name={content.fromPerson} />
+            <span>From {content.fromPerson}</span>
+          </p>
+        )}
         {content.description && (
           <p className="written" {...written}>
             {content.description}
@@ -56,26 +67,7 @@ export default async function RecipePage({ params }: Props) {
             ))}
           </dl>
         )}
-        {content.ingredients.length > 0 && (
-          <>
-            <h2>Ingredients</h2>
-            <ul {...written}>
-              {content.ingredients.map((line, index) => (
-                <li key={index}>{line}</li>
-              ))}
-            </ul>
-          </>
-        )}
-        {content.steps.length > 0 && (
-          <>
-            <h2>Steps</h2>
-            <ol {...written}>
-              {content.steps.map((line, index) => (
-                <li key={index}>{line}</li>
-              ))}
-            </ol>
-          </>
-        )}
+        <Cooking content={content} />
         {content.notes && (
           <>
             <h2>Notes</h2>
@@ -93,7 +85,7 @@ export default async function RecipePage({ params }: Props) {
           </p>
         )}
       </article>
-      <p>
+      <p className="actions">
         <Link
           href={`/cookbooks/${cookbookId}/recipes/${recipeId}/edit`}
           className="button"
@@ -133,9 +125,45 @@ export default async function RecipePage({ params }: Props) {
           {thisRecipe}
         </Form>
       </details>
-      <p>
-        <Link href={`/cookbooks/${cookbookId}`}>Back to the cookbook</Link>
-      </p>
     </>
+  );
+}
+
+/** What someone follows while cooking. Ticks are not kept. */
+function Cooking({
+  content: { ingredients, steps, language },
+}: {
+  content: RecipeContent;
+}) {
+  const written = { lang: language || undefined };
+  return (
+    <div className="cooking">
+      {ingredients.length > 0 && (
+        <section>
+          <h2>Ingredients</h2>
+          {/* Safari does not read out a list without dots, unless told to. */}
+          <ul role="list" {...written}>
+            {ingredients.map((line, index) => (
+              <li key={index}>
+                <label>
+                  <input type="checkbox" />
+                  <span>{line}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {steps.length > 0 && (
+        <section>
+          <h2>Steps</h2>
+          <ol role="list" {...written}>
+            {steps.map((line, index) => (
+              <li key={index}>{line}</li>
+            ))}
+          </ol>
+        </section>
+      )}
+    </div>
   );
 }

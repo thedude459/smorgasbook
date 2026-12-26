@@ -1,9 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import {
   alertOn,
   expectGoodPage,
   heading,
   host,
+  openAsNewPerson,
   signIn,
   watchForProblems,
 } from "./helpers";
@@ -29,6 +30,7 @@ test("someone writes and edits a recipe (BOOK-1 to 3, LANG-1)", async ({
   );
 
   await page.getByLabel("Title").fill("Test köttbullar");
+  await page.getByText("More details").click();
   await page.getByLabel("The story").fill("Every winter.\n<b>Always</b>.");
   await page
     .getByLabel("Ingredients")
@@ -42,6 +44,10 @@ test("someone writes and edits a recipe (BOOK-1 to 3, LANG-1)", async ({
   await expect(heading(page)).toHaveAttribute("lang", "sv");
   await expect(page.getByText("butter the size of an egg")).toBeVisible();
   await expect(page.getByText("<b>Always</b>.")).toBeVisible();
+  const onion = page.getByRole("checkbox", { name: "1/2 onion" });
+  await onion.check();
+  await expectGoodPage(page, "Test köttbullar");
+  await expect(onion).toBeChecked();
 
   await page.getByRole("link", { name: "Edit recipe" }).click();
   await expectGoodPage(page, "Edit recipe");
@@ -70,4 +76,62 @@ test("someone writes and edits a recipe (BOOK-1 to 3, LANG-1)", async ({
   await expectGoodPage(page, "My cookbook");
   await expect(page.getByRole("link", { name: /köttbullar/ })).toBeVisible();
   expect(problems).toEqual([]);
+});
+
+test("someone writes a recipe with only a keyboard (QUA-2)", async ({
+  browser,
+  browserName,
+}) => {
+  const page = await openAsNewPerson(browser, "Test Typist");
+  // Safari on a computer reaches links with this key, unless set otherwise.
+  const next = browserName === "webkit" ? "Alt+Tab" : "Tab";
+  const moveTo = async (target: Locator) => {
+    await expect(target).toBeVisible();
+    for (let i = 0; i < 25; i++) {
+      await page.keyboard.press(next);
+      const isThere = (element: Element) => element === document.activeElement;
+      if (await target.evaluate(isThere)) return;
+    }
+    throw new Error("The keyboard does not reach this.");
+  };
+
+  await moveTo(page.getByRole("link", { name: "Write a recipe" }));
+  await page.keyboard.press("Enter");
+  await moveTo(page.getByLabel("Title"));
+  await page.keyboard.type("Test waffles");
+  await moveTo(page.getByLabel("Ingredients"));
+  await page.keyboard.type("butter");
+  await moveTo(page.locator("summary"));
+  await page.keyboard.press("Enter");
+  await moveTo(page.getByLabel("Servings"));
+  await page.keyboard.type("8");
+  await moveTo(page.getByRole("button", { name: "Save recipe" }));
+  await page.keyboard.press("Enter");
+  await expect(heading(page)).toHaveText("Test waffles");
+  await moveTo(page.getByRole("checkbox", { name: "butter" }));
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("checkbox", { name: "butter" })).toBeChecked();
+  await page.context().close();
+});
+
+test("someone writes a recipe before any script has loaded", async ({
+  browser,
+}) => {
+  const signedIn = await openAsNewPerson(browser, "Test Patience");
+  const storageState = await signedIn.context().storageState();
+  await signedIn.context().close();
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    storageState,
+  });
+  const page = await context.newPage();
+  await page.goto("/");
+  await page.getByRole("link", { name: "Write a recipe" }).click();
+  await page.getByLabel("Title").fill("Test rice pudding");
+  await page.getByText("More details").click();
+  await page.getByLabel("Notes").fill("One almond");
+  await page.getByRole("button", { name: "Save recipe" }).click();
+  await expect(heading(page)).toHaveText("Test rice pudding");
+  await expect(page.getByText("One almond")).toBeVisible();
+  await context.close();
 });

@@ -8,6 +8,7 @@ Rules for AI coding tools. People follow the same ones. This page points to the 
    - [Requirements](docs/spec/1-requirements.md): what the app does
    - [Architecture](docs/spec/2-architecture.md): how it fits together, and who can see what
    - [Development practices](docs/spec/3-development.md): how we write, test and release it
+   - [Design](docs/spec/4-design.md): colours, layout and words. Read it before changing a page
 2. Check [past decisions](docs/decisions/) before proposing a different approach.
 3. Find the requirement IDs for the change. If there are none, or the behaviour would differ from the spec, change the spec first and ask the owner to agree.
 

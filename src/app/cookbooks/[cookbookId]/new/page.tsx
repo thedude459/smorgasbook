@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { openSite } from "../../../../config/site";
+import { BackLink } from "../../../../ui/back-link";
 import { Form } from "../../../../ui/form";
 import { addRecipe } from "../../../actions";
 import { forPage, getSignedIn } from "../../../visitor";
@@ -16,6 +17,9 @@ export default async function NewRecipePage({
   const { cookbook } = await forPage(() => cookbooks.open(person, cookbookId));
   return (
     <>
+      <BackLink href={`/cookbooks/${cookbookId}`}>
+        Back to the cookbook
+      </BackLink>
       <h1>Write a recipe</h1>
       <p>
         It goes in “{cookbook.name}”. Only the title is needed. You can add the

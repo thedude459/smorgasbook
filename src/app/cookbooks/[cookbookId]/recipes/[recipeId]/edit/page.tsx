@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { toRecipeForm } from "../../../../../../core/recipes/recipe-form";
+import { BackLink } from "../../../../../../ui/back-link";
 import { Form } from "../../../../../../ui/form";
 import { editRecipe } from "../../../../../actions";
 import { RecipeFields } from "../../../../recipe-fields";
@@ -15,6 +16,9 @@ export default async function EditRecipePage({
   const { content, version } = recipe;
   return (
     <>
+      <BackLink href={`/cookbooks/${cookbookId}/recipes/${recipeId}`}>
+        Back to the recipe
+      </BackLink>
       <h1>Edit recipe</h1>
       <Form action={editRecipe} submit="Save changes">
         <input type="hidden" name="cookbookId" value={cookbookId} />

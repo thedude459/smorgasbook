@@ -27,7 +27,7 @@ export default async function FamiliesPage() {
           {families.map(({ id, name }) => (
             <li key={id}>
               <Link href={`/cookbooks/${id}`} prefetch={false}>
-                {name}
+                <strong>{name}</strong>
               </Link>
             </li>
           ))}

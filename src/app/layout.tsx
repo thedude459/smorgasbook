@@ -3,9 +3,10 @@ import Link from "next/link";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import type { Person } from "../core/accounts/person";
-import { signOut } from "./actions";
+import "@fontsource-variable/familjen-grotesk";
 import "./globals.css";
-import { FormTokenField, FormTokenProvider } from "../ui/form-token";
+import { FormTokenProvider } from "../ui/form-token";
+import { Logo } from "../ui/logo";
 import { getFormToken, getPerson } from "./visitor";
 import { explainProblem, Unavailable } from "./with-site";
 
@@ -33,7 +34,7 @@ export default async function RootLayout({
           </main>
         ) : (
           <FormTokenProvider token={await getFormToken()}>
-            {visitor && <Menu person={visitor} />}
+            {visitor && <Menu />}
             <main>{children}</main>
           </FormTokenProvider>
         )}
@@ -51,24 +52,17 @@ async function findVisitor(): Promise<Person | null | string> {
   }
 }
 
-function Menu({ person }: { person: Person }) {
+function Menu() {
   return (
     <header>
       <nav aria-label="Main">
-        <Link href="/">Smorgasbook</Link>
+        <Link href="/">
+          <Logo />
+          Smorgasbook
+        </Link>
         <Link href="/families">Families</Link>
-        {person.isHost && <Link href="/people">People</Link>}
-        <Link href="/account">Your account</Link>
+        <Link href="/account">Account</Link>
       </nav>
-      <form
-        action={async (form) => {
-          "use server";
-          await signOut(form);
-        }}
-      >
-        <FormTokenField />
-        <button className="quiet">Sign out</button>
-      </form>
     </header>
   );
 }

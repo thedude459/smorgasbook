@@ -244,12 +244,12 @@ A release is a Git tag, a GitHub release with notes from `CHANGELOG.md`, marked 
 |---|---|---|
 | 0.1.0 | Accounts, personal and family cookbooks, copying, handwritten recipes, download and restore, on Postgres and SQLite, running on Vercel and Docker | ACC-1 to 7, FAM-1 to 6, SHR-1 to 4, BOOK-1 to 3, 8 to 10, LANG-1, HOST-1, 2, 5, 6, QUA-1, 2 |
 | 0.2.0 | Share links, the guest page and printing | SHR-5 to 7, 9, BOOK-7 |
-| 0.3.0 | Attaching scans, on all three storage choices | SHR-8, BOOK-6, HOST-3, IMP-9 |
+| 0.3.0 | Attaching scans and photos, on all three storage choices | SHR-8, BOOK-6, 11, HOST-3, IMP-9 |
 | 0.4.0 | Import and checking, with Anthropic and OpenAI-compatible models, tested with real cards | IMP-1 to 8, 10, HOST-4, 7, 8, QUA-3 to 5 |
 | 0.5.0 | Search and tags | BOOK-4, 5, LANG-4 |
 | 0.6.0 | Estimates and conversions | EST-1 to 3, 5, 6, 9 to 11 |
 | 0.7.0 | Package sizes, suggestions and translations | EST-4, 7, 8, LANG-2, 3 |
 
-Phone layout, accessibility and access tests are part of every release, not only the one that lists them. The download gains scans in 0.3.0.
+Phone layout, accessibility and access tests are part of every release, not only the one that lists them. The download gains scans and photos in 0.3.0.
 
 A release is ready when its requirements have passing tests and it works on a real phone.

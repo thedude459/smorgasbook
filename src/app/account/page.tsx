@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { openSite } from "../../config/site";
 import { NewPasswordField, PasswordField } from "../../ui/field";
 import { Form } from "../../ui/form";
-import { changePassword, deleteOwnAccount } from "../actions";
+import { FormTokenField } from "../../ui/form-token";
+import { changePassword, deleteOwnAccount, signOut } from "../actions";
 import { getSignedIn } from "../visitor";
 
 export const metadata: Metadata = { title: "Your account" };
@@ -17,6 +19,24 @@ export default async function AccountPage() {
       <p>
         {person.name}, {person.email}
       </p>
+      {person.isHost && (
+        <ul className="links">
+          <li>
+            <Link href="/people" prefetch={false}>
+              People on this site
+            </Link>
+          </li>
+        </ul>
+      )}
+      <form
+        action={async (form) => {
+          "use server";
+          await signOut(form);
+        }}
+      >
+        <FormTokenField />
+        <button className="quiet">Sign out</button>
+      </form>
       <h2>Change your password</h2>
       <Form action={changePassword} submit="Change password">
         <PasswordField label="Current password" />
@@ -46,6 +66,13 @@ export default async function AccountPage() {
           </Form>
         </details>
       )}
+      {person.isHost && <Version />}
     </>
   );
+}
+
+/** Tells the host which version runs, for when they report a problem. */
+function Version() {
+  const commit = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12);
+  return <p className="note">Smorgasbook beta{commit && `, ${commit}`}</p>;
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { openSite } from "../../../../config/site";
+import { BackLink } from "../../../../ui/back-link";
 import { Form } from "../../../../ui/form";
 import { restoreRecipe } from "../../../actions";
 import { forPage, getSignedIn } from "../../../visitor";
@@ -20,6 +20,9 @@ export default async function DeletedPage({
   );
   return (
     <>
+      <BackLink href={`/cookbooks/${cookbookId}`}>
+        Back to the cookbook
+      </BackLink>
       <h1>Deleted recipes</h1>
       <p>
         A recipe deleted from {cookbook.name} can be restored for 30 days. After
@@ -44,9 +47,6 @@ export default async function DeletedPage({
           ))}
         </ul>
       )}
-      <p>
-        <Link href={`/cookbooks/${cookbookId}`}>Back to the cookbook</Link>
-      </p>
     </>
   );
 }
