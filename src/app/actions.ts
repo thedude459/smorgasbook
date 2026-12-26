@@ -17,7 +17,7 @@ import {
 // `core/` decide whether the person may.
 
 export async function setUp(_: FormState, form: FormData): Promise<FormState> {
-  return runForm("set-up", async () => {
+  return runForm("set-up", form, async () => {
     const { accounts } = await openSite();
     const code = field(form, "code");
     await keepSession(await accounts.setUp(code, newAccount(form)));
@@ -26,7 +26,7 @@ export async function setUp(_: FormState, form: FormData): Promise<FormState> {
 }
 
 export async function join(_: FormState, form: FormData): Promise<FormState> {
-  return runForm("join", async () => {
+  return runForm("join", form, async () => {
     const { accounts } = await openSite();
     const secret = field(form, "secret");
     await keepSession(await accounts.join(secret, newAccount(form)));
@@ -35,7 +35,7 @@ export async function join(_: FormState, form: FormData): Promise<FormState> {
 }
 
 export async function signIn(_: FormState, form: FormData): Promise<FormState> {
-  return runForm("sign-in", async () => {
+  return runForm("sign-in", form, async () => {
     const { accounts } = await openSite();
     const session = await accounts.signIn(
       field(form, "email"),
@@ -47,8 +47,8 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   });
 }
 
-export async function signOut(): Promise<FormState> {
-  return runForm("sign-out", async () => {
+export async function signOut(form: FormData): Promise<FormState> {
+  return runForm("sign-out", form, async () => {
     const { accounts } = await openSite();
     const secret = await getSessionSecret();
     if (secret) await accounts.signOut(secret);
@@ -61,7 +61,7 @@ export async function resetPassword(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  return runForm("reset-password", async () => {
+  return runForm("reset-password", form, async () => {
     const { accounts } = await openSite();
     const secret = field(form, "secret");
     const password = field(form, "newPassword");
@@ -75,7 +75,7 @@ export async function changePassword(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  return runForm("change-password", async () => {
+  return runForm("change-password", form, async () => {
     const { accounts } = await openSite();
     const person = requireSignedIn(await getPerson());
     const password = field(form, "newPassword");
@@ -91,7 +91,7 @@ export async function deleteOwnAccount(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  return runForm("delete-own-account", async () => {
+  return runForm("delete-own-account", form, async () => {
     const { accounts } = await openSite();
     await accounts.deleteOwnAccount(await getPerson(), field(form, "password"));
     await forgetSession();
@@ -99,8 +99,8 @@ export async function deleteOwnAccount(
   });
 }
 
-export async function invite(): Promise<FormState> {
-  return runForm("invite", async () => {
+export async function invite(_: FormState, form: FormData): Promise<FormState> {
+  return runForm("invite", form, async () => {
     const { accounts, settings } = await openSite();
     const { secret } = await accounts.inviteToSite(await getPerson());
     return {
@@ -114,7 +114,7 @@ export async function createResetLink(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  return runForm("create-reset-link", async () => {
+  return runForm("create-reset-link", form, async () => {
     const { accounts, settings } = await openSite();
     const personId = field(form, "personId");
     const { secret } = await accounts.createResetLink(
@@ -132,7 +132,7 @@ export async function removeAccount(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  return runForm("remove-account", async () => {
+  return runForm("remove-account", form, async () => {
     const { accounts } = await openSite();
     await accounts.removeAccount(await getPerson(), field(form, "personId"));
     revalidatePath("/people");

@@ -5,7 +5,8 @@ import type { ReactNode } from "react";
 import type { Person } from "../core/accounts/person";
 import { signOut } from "./actions";
 import "./globals.css";
-import { getPerson } from "./visitor";
+import { FormTokenField, FormTokenProvider } from "../ui/form-token";
+import { getFormToken, getPerson } from "./visitor";
 import { explainProblem, Unavailable } from "./with-site";
 
 export const metadata: Metadata = {
@@ -31,10 +32,10 @@ export default async function RootLayout({
             <Unavailable reason={visitor} />
           </main>
         ) : (
-          <>
+          <FormTokenProvider token={await getFormToken()}>
             {visitor && <Menu person={visitor} />}
             <main>{children}</main>
-          </>
+          </FormTokenProvider>
         )}
       </body>
     </html>
@@ -59,11 +60,12 @@ function Menu({ person }: { person: Person }) {
         <Link href="/account">Your account</Link>
       </nav>
       <form
-        action={async () => {
+        action={async (form) => {
           "use server";
-          await signOut();
+          await signOut(form);
         }}
       >
+        <FormTokenField />
         <button className="quiet">Sign out</button>
       </form>
     </header>

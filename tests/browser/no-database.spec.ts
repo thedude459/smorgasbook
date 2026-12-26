@@ -42,6 +42,9 @@ test("bots are asked to stay away, and wrong addresses cost nothing", async ({
 }) => {
   await page.goto("/nothing-here");
   await expect(page.getByRole("heading")).toHaveText("There is nothing here");
+  const front = await page.request.get("/", { maxRedirects: 0 });
+  expect(front.headers()["location"]).toBe("/sign-in");
+  expect((await front.text()).length).toBeLessThan(50);
   const robots = await page.request.get("/robots.txt");
   expect(await robots.text()).toContain("Disallow: /");
 });
@@ -54,7 +57,6 @@ test("signing in says when the database is unreachable", async ({ page }) => {
   await expect(page.locator("p[role=alert]")).toHaveText(unreachable);
 });
 
-// `.github/zap-rules.tsv` relies on this.
 test("a form sent from another site is refused", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
@@ -67,13 +69,19 @@ test("a form sent from another site is refused", async ({ browser }) => {
         (input as HTMLInputElement).value || "someone@example.com",
       ]),
     );
-  const send = (origin: string) =>
+  const send = (origin: string, changes = {}) =>
     page.request.post("/sign-in", {
       headers: { origin },
-      multipart: Object.fromEntries(fields) as Record<string, string>,
+      multipart: { ...Object.fromEntries(fields), ...changes },
     });
-  const own = await send(new URL(page.url()).origin);
-  expect(await own.text()).toMatch(unreachable);
+  const { origin: ownOrigin } = new URL(page.url());
+  expect(await (await send(ownOrigin)).text()).toMatch(unreachable);
+
+  // The token is a lock of its own, even if the origin looks right.
+  for (const token of ["", "made.up"]) {
+    const forged = await send(ownOrigin, { csrf_token: token });
+    expect(await forged.text()).toMatch(/open for too long/);
+  }
   for (const origin of ["https://other.example", "null"]) {
     const forged = await send(origin);
     expect(forged.status()).toBe(500);
