@@ -31,14 +31,10 @@ export default async function EditRecipePage({
         <input type="hidden" name="cookbookId" value={cookbookId} />
         <input type="hidden" name="recipeId" value={recipeId} />
         <HiddenField name="version" value={String(version)} />
-<<<<<<< HEAD
         <RecipeFields
           recipe={toRecipeForm(content)}
           suggestions={suggestions}
         />
-=======
-        <RecipeFields recipe={toRecipeForm(content)} />
->>>>>>> origin/main
       </Form>
       <p>
         <a
