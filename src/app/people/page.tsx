@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { openSite } from "../../config/site";
+import { requireHost } from "../../core/access";
 import { Form } from "../../ui/form";
 import { createResetLink, invite, removeAccount } from "../actions";
 import { forPage, getPerson } from "../visitor";
@@ -7,10 +8,10 @@ import { forPage, getPerson } from "../visitor";
 export const metadata: Metadata = { title: "People" };
 
 export default async function PeoplePage() {
+  // Before opening the site, so that strangers do not wake the database.
+  const host = await forPage(async () => requireHost(await getPerson()));
   const { accounts } = await openSite();
-  const people = await forPage(async () =>
-    accounts.listPeople(await getPerson()),
-  );
+  const people = await accounts.listPeople(host);
   return (
     <>
       <h1>People</h1>

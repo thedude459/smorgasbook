@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import { readSettings } from "../../config/settings";
 import { EmailField, PasswordField } from "../../ui/field";
 import { Form } from "../../ui/form";
 import { signIn } from "../actions";
@@ -9,6 +11,7 @@ export const metadata: Metadata = { title: "Sign in" };
 
 export default async function SignInPage() {
   if (await getPerson()) redirect("/");
+  const { setupCode } = readSettings(process.env);
   return (
     <>
       <h1>Smorgasbook</h1>
@@ -21,6 +24,13 @@ export default async function SignInPage() {
         Forgot your password, or want to join? Ask the person who runs this site
         for a link.
       </p>
+      {setupCode !== null && (
+        // Shown by the setting alone, because asking the database whether the
+        // site is new would wake it for every visitor.
+        <p className="note">
+          Is this site new? <Link href="/setup">Set it up</Link>
+        </p>
+      )}
     </>
   );
 }

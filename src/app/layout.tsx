@@ -2,12 +2,11 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
-import { SettingsError } from "../config/settings";
 import type { Person } from "../core/accounts/person";
-import { AppError } from "../core/errors";
 import { signOut } from "./actions";
 import "./globals.css";
 import { getPerson } from "./visitor";
+import { explainProblem, Unavailable } from "./with-site";
 
 export const metadata: Metadata = {
   title: { default: "Smorgasbook", template: "%s · Smorgasbook" },
@@ -29,8 +28,7 @@ export default async function RootLayout({
       <body>
         {typeof visitor === "string" ? (
           <main>
-            <h1>Smorgasbook is not available</h1>
-            <p role="alert">{visitor}</p>
+            <Unavailable reason={visitor} />
           </main>
         ) : (
           <>
@@ -48,13 +46,7 @@ async function findVisitor(): Promise<Person | null | string> {
   try {
     return await getPerson();
   } catch (error) {
-    if (error instanceof SettingsError) {
-      return `The host has to fix a setting. ${error.message}`;
-    }
-    if (error instanceof AppError && error.kind === "service-unavailable") {
-      return error.message;
-    }
-    throw error;
+    return explainProblem(error);
   }
 }
 

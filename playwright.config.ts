@@ -6,6 +6,8 @@ const databases = [
   ...(process.env.TEST_POSTGRES_URL || process.env.CI
     ? [{ name: "postgres", port: 3102 }]
     : []),
+  // To see what still works without one
+  { name: "no-database", port: 3103 },
 ];
 
 export default defineConfig({
@@ -21,6 +23,7 @@ export default defineConfig({
   },
   projects: databases.map(({ name, port }) => ({
     name,
+    testMatch: name === "no-database" ? /no-database/ : /accounts/,
     use: { baseURL: `http://localhost:${port}` },
   })),
   webServer: databases.map(({ name, port }) => ({

@@ -1,17 +1,24 @@
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
+import { readSettings } from "../config/settings";
 import { openSite } from "../config/site";
 import { visitorAddress } from "../config/visitor-address";
 import type { Session } from "../core/accounts/accounts";
 import type { Person } from "../core/accounts/person";
 import { AppError } from "../core/errors";
 
-/** Finds out who is signed in, once for each request. */
+/**
+ * Finds out who is signed in, once for each request.
+ *
+ * Leaves the database alone when nobody is. Small databases sleep when unused
+ * and have a monthly limit, which passing bots could otherwise use up.
+ */
 export const getPerson = cache(async (): Promise<Person | null> => {
-  const { accounts } = await openSite();
   const secret = await getSessionSecret();
-  return secret ? accounts.findPerson(secret) : null;
+  if (!secret) return null;
+  const { accounts } = await openSite();
+  return accounts.findPerson(secret);
 });
 
 /** Runs a rule for a page, and sends people elsewhere if it refuses. */
@@ -28,18 +35,18 @@ export async function forPage<T>(rule: () => T | Promise<T>): Promise<T> {
 }
 
 export async function getAddress(): Promise<string | null> {
-  const { settings } = await openSite();
+  const settings = readSettings(process.env);
   const forwardedFor = (await headers()).get("x-forwarded-for");
   return visitorAddress(forwardedFor, settings.behindProxy);
 }
 
 export async function getSessionSecret(): Promise<string | null> {
-  const { name } = await sessionCookie();
+  const { name } = sessionCookie();
   return (await cookies()).get(name)?.value ?? null;
 }
 
 export async function keepSession(session: Session): Promise<void> {
-  const { name, secure } = await sessionCookie();
+  const { name, secure } = sessionCookie();
   (await cookies()).set(name, session.secret, {
     expires: session.expiresAt,
     httpOnly: true,
@@ -50,14 +57,14 @@ export async function keepSession(session: Session): Promise<void> {
 }
 
 export async function forgetSession(): Promise<void> {
-  const { name, secure } = await sessionCookie();
+  const { name, secure } = sessionCookie();
   (await cookies()).set(name, "", { maxAge: 0, path: "/", secure });
 }
 
 /** Settings allow a site without HTTPS only on the host's own computer. */
-async function sessionCookie(): Promise<{ name: string; secure: boolean }> {
-  const { settings } = await openSite();
-  const secure = settings.siteUrl.startsWith("https:");
+function sessionCookie(): { name: string; secure: boolean } {
+  const { siteUrl } = readSettings(process.env);
+  const secure = siteUrl.startsWith("https:");
   // Browsers accept this prefix only from this exact site, over HTTPS.
   return { name: secure ? "__Host-session" : "session", secure };
 }

@@ -8,10 +8,13 @@ import { createTestDatabase } from "../contract/test-postgres.ts";
 
 const [kind, port] = process.argv.slice(2);
 const folder = mkdtempSync(join(tmpdir(), "smorgasbook-"));
+const drop = async () => {};
 const database =
   kind === "postgres"
     ? await createTestDatabase()
-    : { url: `file:${folder}/cookbook.db`, drop: async () => {} };
+    : kind === "sqlite"
+      ? { url: `file:${folder}/cookbook.db`, drop }
+      : { url: "postgres://nobody@127.0.0.1:1/unreachable", drop };
 
 const app = spawn(
   process.execPath,

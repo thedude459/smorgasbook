@@ -1,13 +1,9 @@
 import { redirect } from "next/navigation";
-import { openSite } from "../config/site";
 import { getPerson } from "./visitor";
 
 export default async function HomePage() {
   const person = await getPerson();
-  if (!person) {
-    const { accounts } = await openSite();
-    redirect((await accounts.needsSetUp()) ? "/setup" : "/sign-in");
-  }
+  if (!person) redirect("/sign-in");
   return (
     <>
       <h1>Welcome, {person.name}</h1>

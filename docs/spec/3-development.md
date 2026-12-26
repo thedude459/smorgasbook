@@ -154,6 +154,8 @@ The expected kinds are: *invalid input*, *not signed in*, *not found*, *changed 
 
 ### Security
 
+Security comes before features and speed. Every pull request says who can reach what it changes, what that costs, and what limits it.
+
 We follow the [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/) level 1 checklist, and record how each release meets it. The design is in [Architecture](2-architecture.md#security); these are the everyday rules.
 
 | Risk | Rule |
@@ -167,6 +169,7 @@ We follow the [OWASP ASVS](https://owasp.org/www-project-application-security-ve
 | Harmful restore files | Limit unpacked size and file count, and refuse paths that point outside the archive |
 | Tricks inside a scan | The AI model has no tools and no access to data. Its answer is checked like any other input |
 | Guessing | Limits on sign-in, invitations, resets, share links and imports |
+| Bots and floods | Visitors who are not signed in do not reach the database, storage or an AI model just by opening a page. A test checks every page. Exceptions are listed there with a reason |
 | Leaked secrets | Only in settings, never in code, logs, error messages or pages. The app refuses weak ones at start |
 | Risky dependencies | Lock file, Dependabot, and GitHub Actions pinned to exact versions |
 | The container | Runs without administrator rights and holds only what the app needs |

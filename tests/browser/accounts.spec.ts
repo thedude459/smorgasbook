@@ -28,8 +28,10 @@ test.afterAll(async () => {
   await guestPage.context().close();
 });
 
-test("the first visit asks to set up the site (ACC-5)", async () => {
+test("the first visit leads to setting up the site (ACC-5)", async () => {
   await page.goto("/");
+  await expectGoodPage(page, "Smorgasbook");
+  await page.getByRole("link", { name: "Set it up" }).click();
   await expect(page).toHaveURL("/setup");
   await expectGoodPage(page, "Set up Smorgasbook");
 

@@ -13,6 +13,20 @@ Rules for AI coding tools. People follow the same ones. This page points to the 
 
 Build only what the current release needs. The [build order](docs/spec/3-development.md#build-order) says what that is.
 
+## Security comes first
+
+This app holds families' private recipes. When security and convenience or speed pull apart, choose security, or ask the owner.
+
+Before you open a pull request, ask of every page, action and route you touched:
+
+1. **Who can reach it?** Assume a stranger or a bot calls it directly, thousands of times, with any input.
+2. **What does it cost?** Visitors who are not signed in must not reach the database, storage or an AI model just by opening a page. If one must, as with an invitation link, add it to the list in `tests/browser/no-database.spec.ts` with the reason.
+3. **What limits it?** Anything a stranger can repeat that is slow, costs money or allows guessing needs a limit.
+4. **What does it give away?** Check messages, logs, addresses and "not found" pages.
+5. **What if it fails?** It must refuse access, not allow it.
+
+Write the answers under **Security** in the pull request. Fix a security problem you find before adding features, and report one in released code as [SECURITY.md](SECURITY.md) explains.
+
 ## Where code goes
 
 | Folder | Holds | May use |
@@ -36,6 +50,7 @@ Build only what the current release needs. The [build order](docs/spec/3-develop
 
 ## Never
 
+- Dismiss, silence or work around a security alert. Fix the cause, or ask the owner.
 - Commit real family recipes, scans, names, passwords or keys. Make up test data.
 - Log recipes, scans, email addresses, passwords or link secrets.
 - Skip, weaken or delete a test or check to make it pass.

@@ -48,7 +48,7 @@ Rules that keep them open to new services:
 | `SCAN_STORE` | `vercel-blob`, `s3` or `folder`, plus that store's own settings |
 | `READER` | `anthropic`, `openai-compatible` or `none` |
 | `READER_MODEL`, `READER_API_KEY`, `READER_BASE_URL` | Which model, and where it is. A local model may need no key |
-| `SETUP_CODE` | Creates the host's account, once. At least 16 random characters |
+| `SETUP_CODE` | Creates the host's account, once, at `/setup`. At least 16 random characters. Remove it afterwards |
 | `IMPORTS_PER_DAY` | Imports allowed per person |
 | `SITE_URL` | Used in invitation and share links. Must be `https://`, except on the host's own computer. Worked out on Vercel |
 | `BEHIND_PROXY` | `yes` if a proxy you trust sits in front and reports visitors' addresses. Always so on Vercel |
@@ -145,6 +145,8 @@ The kept "original" photo is the JPEG from step 1. PDFs are kept unchanged.
 - The access rule above is checked on the server for every request. Hiding a button is never the protection.
 - Scans are served through the app after that check. Their storage is never public.
 - Text inside a scan is material to transcribe, never instructions.
+- Visitors who are not signed in do not reach the database until they open a link or send a form. Small databases sleep when unused and have a monthly limit, which passing bots could otherwise use up.
+- Search engines and other bots are asked to stay away.
 - Keys and passwords live in the host's settings, never in the repository.
 - Each email address gets 10 tries to sign in per 15 minutes. So does the setup code. Someone could use this to keep a person from signing in for a while, but devices already signed in keep working.
 - Each network address gets 50 tries, so a Docker host must say whether a trusted proxy is in front (`BEHIND_PROXY`). Otherwise a visitor could fake the address, so only the first limit applies.
