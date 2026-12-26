@@ -327,10 +327,10 @@ export class MemoryDataStore implements DataStore {
   }
 
   async removeShareLink(cookbookId: string, recipeId: string | null) {
-    const opensId = recipeId ?? cookbookId;
-    if (this.links.get(opensId)?.cookbookId === cookbookId) {
-      this.links.delete(opensId);
-    }
+    removeWhere(
+      this.links,
+      (l) => l.cookbookId === cookbookId && l.recipeId === recipeId,
+    );
   }
 
   async countUp(key: string, now: Date, expiresAt: Date) {

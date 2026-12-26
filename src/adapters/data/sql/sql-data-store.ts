@@ -542,7 +542,8 @@ export class SqlDataStore implements DataStore {
     await this.db
       .deleteFrom("share_links")
       .where("cookbook_id", "=", cookbookId)
-      .where("opens_id", "=", recipeId ?? cookbookId)
+      // Not by "opens_id", where the id of the cookbook would do for a recipe's.
+      .where("recipe_id", recipeId === null ? "is" : "=", recipeId)
       .execute();
   }
 
@@ -620,16 +621,6 @@ export class SqlDataStore implements DataStore {
 }
 
 /** @returns `false` if the email address is taken. */
-function toShareLink(row: Selectable<Database["share_links"]>): ShareLink {
-  return {
-    secret: row.secret,
-    cookbookId: row.cookbook_id,
-    recipeId: row.recipe_id,
-    createdBy: row.created_by,
-    createdAt: new Date(row.created_at),
-  };
-}
-
 async function insertAccount(
   tx: Transaction<Database>,
   { person, passwordHash, cookbookId, cookbookName }: NewAccount,
@@ -778,6 +769,16 @@ function toCookbook(row: Selectable<Database["cookbooks"]>): Cookbook {
   if (familyId !== null)
     return { id, name, owner: { kind: "family", familyId } };
   throw new Error(`Cookbook ${id} has no owner.`);
+}
+
+function toShareLink(row: Selectable<Database["share_links"]>): ShareLink {
+  return {
+    secret: row.secret,
+    cookbookId: row.cookbook_id,
+    recipeId: row.recipe_id,
+    createdBy: row.created_by,
+    createdAt: new Date(row.created_at),
+  };
 }
 
 function toRecipe(row: Selectable<Database["recipes"]>): Recipe {

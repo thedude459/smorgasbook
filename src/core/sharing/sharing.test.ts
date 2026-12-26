@@ -103,6 +103,12 @@ describe("who may share, and turn it off (SHR-5, SHR-6)", () => {
     expect(titles(await sharing.open(secret))).toEqual(["soup"]);
   });
 
+  it("does not let a member stop the whole cookbook as if it were a recipe", async () => {
+    const whole = await sharing.share(people.ann, "family-book", null);
+    await sharing.stop(people.ben, "family-book", "family-book");
+    expect((await sharing.open(whole)).kind).toBe("cookbook");
+  });
+
   it("does not share a recipe that is not there, or all by mistake", async () => {
     for (const missing of ["", "missing"]) {
       await expect(

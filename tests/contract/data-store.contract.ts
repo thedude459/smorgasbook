@@ -712,6 +712,7 @@ export function describeDataStore(
         await store.addShareLink(whole);
         await store.removeShareLink("another", recipe.id);
         await store.removeShareLink(cookbookId, "another");
+        await store.removeShareLink(cookbookId, cookbookId);
         expect(await store.listShareLinks(cookbookId)).toHaveLength(2);
         await store.removeShareLink(cookbookId, recipe.id);
         expect(await store.listShareLinks(cookbookId)).toEqual([whole]);
