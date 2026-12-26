@@ -80,6 +80,9 @@ test("an invited person creates an account (ACC-1)", async () => {
 test("only the host can open the list of people", async ({ browser }) => {
   await guestPage.getByRole("link", { name: "Account" }).click();
   await expectGoodPage(guestPage, "Your account");
+  await expect(
+    guestPage.getByText(/^Smorgasbook \d+\.\d+\.\d+ beta/),
+  ).toBeVisible();
   await expect(guestPage.getByRole("link", { name: "People" })).toHaveCount(0);
   expect((await guestPage.request.get("/people")).status()).toBe(404);
 

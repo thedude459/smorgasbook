@@ -88,6 +88,8 @@ updates:
     cooldown:
       default-days: 7
     ignore:
+      # Release Please sets this one, to the release it belongs to.
+      - dependency-name: ghcr.io/thedude459/smorgasbook
       # A host has to move the data to a new major version by hand.
       - dependency-name: postgres
         update-types: ["version-update:semver-major"]

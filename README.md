@@ -39,7 +39,7 @@ npm run dev
 
 Open <http://localhost:3000/setup> and create the first account with the setup code. The database is created and upgraded by itself.
 
-To host it for real, see the [Docker guide](docs/hosting/docker.md). A guide for Vercel is on its way.
+To host it for real, see the guides for [Docker](docs/hosting/docker.md) and [Vercel](docs/hosting/vercel.md).
 
 ## Settings
 

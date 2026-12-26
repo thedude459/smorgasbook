@@ -155,7 +155,7 @@ The kept "original" photo is the JPEG from step 1. PDFs are kept unchanged.
 
 ## Hosting on Vercel Hobby
 
-Hobby is enough for a family. Functions stop after 300 seconds, so large PDFs are split into several imports, and use must be personal and non-commercial.
+[The guide](../hosting/vercel.md) has the steps. Hobby is enough for a family. Functions stop after 300 seconds, so large PDFs are split into several imports, and use must be personal and non-commercial.
 
 ## Risks
 

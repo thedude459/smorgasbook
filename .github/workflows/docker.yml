@@ -61,8 +61,8 @@ jobs:
       # As a host would, with HTTPS, on a name that needs no real certificate
       - name: Start it with Compose
         run: |
-          docker tag smorgasbook smorgasbook-app
-          docker compose --file docker/compose.yaml up --detach --no-build --wait
+          docker tag smorgasbook "$(docker compose --file docker/compose.yaml config --images app)"
+          docker compose --file docker/compose.yaml up --detach --wait
           curl --insecure --fail --silent --show-error --retry 10 \
             --retry-all-errors --output /dev/null https://localhost/sign-in
         env:

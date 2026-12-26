@@ -1,0 +1,56 @@
+# Run Smorgasbook on Vercel
+
+This runs Smorgasbook on Vercel, with the recipes in a Postgres database at [Neon](https://neon.com). Both have a free plan that is enough for a family. Vercel's free plan, Hobby, is for personal, non-commercial use.
+
+## What you need
+
+Free accounts at GitHub, Vercel and Neon. Turn on two-factor sign-in for all three: whoever gets into them gets into the cookbooks.
+
+## Start it
+
+1. **Fork** [the repository](https://github.com/thedude459/smorgasbook/fork), and clear "Copy the `main` branch only". You need the `release` branch.
+2. **Make the database** at Neon: a new project with the newest version of Postgres. Choose a region, and note it. Under "Connect", copy the connection string. It starts with `postgresql://` and holds the password, so treat it as one.
+3. **Import your fork** at [vercel.com/new](https://vercel.com/new). Before you press Deploy, add two environment variables, for **Production** only and marked as sensitive:
+
+   | Name | Value |
+   |---|---|
+   | `DATABASE_URL` | The connection string from Neon |
+   | `SETUP_CODE` | At least 16 random characters. Make them with `openssl rand -hex 16` |
+
+4. **Follow releases, not daily work.** In the project's settings, under Environments → Production, change the branch from `main` to `release`. Under Functions, choose the region nearest the database.
+5. **Deploy the `release` branch:** Deployments → Create Deployment → `release`.
+6. **Create your account:** go to `/setup` on the site's address and enter the setup code. Then delete `SETUP_CODE` in Vercel. It works only once.
+
+If a setting is wrong, the page and the log name the one to fix.
+
+### Your own domain
+
+Add it in the project's settings, under Domains. Then set `SITE_URL` to it, such as `https://recipes.example.com`, for Production, and deploy again. Invitation links use that address.
+
+## Previews
+
+Vercel also builds a preview of other branches. Leave `DATABASE_URL` out of the Preview environment, so that unfinished work can never touch your family's recipes. Previews then show that the setting is missing, as they should.
+
+## Back up
+
+Regularly, and **before every update**. On a computer with the Postgres tools, version 17 or whichever Neon runs:
+
+```bash
+pg_dump "postgresql://…" > smorgasbook.sql
+```
+
+The file holds everyone's recipes and accounts, so keep it somewhere safe. Anyone can also download their own cookbook in the app, under "More…".
+
+## Update
+
+Back up first. Then open the `release` branch of your fork on GitHub and press **Sync fork**. Vercel deploys it by itself, and the database is brought up to date by the first visit.
+
+Read the notes of the [release](https://github.com/thedude459/smorgasbook/releases) first: during beta, a minor release may need something from you. To go back to an older version, restore the backup too, because an older version cannot always read a newer database.
+
+## How it is protected
+
+- Vercel provides HTTPS and stops large attacks. In the project's firewall settings you can also turn on Bot Protection.
+- The connection to the database is always encrypted, and the server's identity is checked.
+- Visitors who are not signed in do not reach the database by opening a page, so passing bots do not use up the free plan.
+
+All settings are in [Architecture](../spec/2-architecture.md#settings).

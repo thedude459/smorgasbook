@@ -6,6 +6,9 @@
   "bump-minor-pre-major": true,
   "prerelease": true,
   "packages": {
-    ".": { "include-component-in-tag": false }
+    ".": {
+      "include-component-in-tag": false,
+      "extra-files": ["docker/compose.yaml"]
+    }
   }
 }

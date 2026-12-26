@@ -1,0 +1,61 @@
+name: Trial
+
+# Runs when a release is made: builds the Docker image for both kinds of
+# computer, publishes it, and moves the "release" branch, which updates the
+# live site and is what Docker hosts pull. See docs/releasing.md.
+
+on:
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  # Can only read, because it runs the most code from others.
+  build:
+    name: build (${{ matrix.arch }})
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      BUILT: smorgasbook:${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --file docker/Dockerfile --tag "$BUILT" .
+      # See docker.yml.
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.BUILT }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: 1
+      - name: Check that it starts
+        run: |
+          docker run --detach --publish 3000:3000 \
+            --env SITE_URL=http://localhost:3000 \
+            --env SETUP_CODE=only-for-this-check "$BUILT"
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 \
+            --retry-all-errors --output /dev/null http://localhost:3000/setup
+      - run: docker save --output image.tar "$BUILT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-${{ matrix.arch }}
+          path: image.tar
+          retention-days: 1
+

@@ -2,18 +2,18 @@
 
 This runs Smorgasbook on your own server, with the recipes in one file on its disk. It needs no paid service.
 
-Until the first release, you build it yourself from the source.
+It works on ordinary computers (amd64) and on ARM ones, such as a Raspberry Pi with a 64-bit system.
 
 ## What you need
 
-- A computer that is always on, with [Docker](https://docs.docker.com/engine/install/) and at least 2 GB of memory
+- A computer that is always on, with [Docker](https://docs.docker.com/engine/install/)
 - A domain name, such as `recipes.example.com`, that points to it
 - Ports 80 and 443 open to the internet, for people to reach it and to get the certificate for HTTPS
 
 ## Start it
 
 ```bash
-git clone https://github.com/thedude459/smorgasbook.git
+git clone --branch release https://github.com/thedude459/smorgasbook.git
 cd smorgasbook/docker
 cp .env.example .env
 ```
@@ -24,7 +24,7 @@ Open `.env` and fill in `DOMAIN` and `SETUP_CODE`. Make the setup code with `ope
 docker compose up -d
 ```
 
-The first start takes a few minutes. Go to `https://` your domain `/setup`, and create your account with the setup code. Then empty `SETUP_CODE` in `.env` and run `docker compose up -d` again.
+Go to `https://` your domain `/setup`, and create your account with the setup code. Then empty `SETUP_CODE` in `.env` and run `docker compose up -d` again.
 
 If something is wrong, `docker compose logs app` names the setting to fix.
 
@@ -33,9 +33,8 @@ If something is wrong, `docker compose logs app` names the setting to fix.
 On your own computer, without a domain:
 
 ```bash
-docker build -f docker/Dockerfile -t smorgasbook .
 docker run --rm -p 127.0.0.1:3000:3000 -e SITE_URL=http://localhost:3000 \
-  -e SETUP_CODE=$(openssl rand -hex 16 | tee /dev/stderr) smorgasbook
+  -e SETUP_CODE=$(openssl rand -hex 16 | tee /dev/stderr) ghcr.io/thedude459/smorgasbook
 ```
 
 It shows the setup code. Open <http://localhost:3000/setup>. Everything is deleted when you stop it.
@@ -74,8 +73,10 @@ Back up first. Then, in the `docker` folder:
 
 ```bash
 git pull
-docker compose up -d --build
+docker compose up -d
 ```
+
+This follows releases only. Read the [notes](https://github.com/thedude459/smorgasbook/releases) first: during beta, a minor release may need something from you.
 
 The database is brought up to date when the app starts. An older version cannot always read it afterwards, so to go back, restore the backup too.
 
@@ -97,6 +98,20 @@ docker compose -f compose.yaml -f compose.postgres.yaml exec -T postgres \
 Changing from one to the other does not move accounts. Download the cookbooks first, and restore them after.
 
 For a Postgres server elsewhere, set `DATABASE_URL` for the app in `compose.yaml`. The connection must be encrypted.
+
+## Check or build the image yourself
+
+Every image is built and signed by [a public workflow](../../.github/workflows/publish.yml). To check that yours is, with [GitHub's command line tool](https://cli.github.com):
+
+```bash
+gh attestation verify oci://ghcr.io/thedude459/smorgasbook:latest --repo thedude459/smorgasbook
+```
+
+To build it from the source instead, in the main folder, which needs about 2 GB of memory:
+
+```bash
+docker build -f docker/Dockerfile -t smorgasbook .
+```
 
 ## How it is protected
 

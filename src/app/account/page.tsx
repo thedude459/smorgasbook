@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { version } from "../../../package.json";
 import { openSite } from "../../config/site";
 import { NewPasswordField, PasswordField } from "../../ui/field";
 import { Form } from "../../ui/form";
@@ -85,5 +86,9 @@ export default async function AccountPage() {
 /** Tells the host which version runs, for when they report a problem. */
 function Version() {
   const commit = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12);
-  return <p className="note">Smorgasbook beta{commit && `, ${commit}`}</p>;
+  return (
+    <p className="note">
+      Smorgasbook {version} beta{commit && `, ${commit}`}
+    </p>
+  );
 }
