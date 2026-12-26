@@ -8,4 +8,6 @@ Please say what someone could do with the problem, how to repeat it, and which v
 
 This is a volunteer project. We read every report, but cannot promise a reply within a set time. We fix the problem before publishing the details, and credit you unless you would rather not be named.
 
+The same form takes [code of conduct](CODE_OF_CONDUCT.md) reports. Start the title of those with "Code of conduct:".
+
 During the beta, only the latest release gets fixes.

@@ -192,7 +192,7 @@ Also:
 | **TSDoc comments** | On every port, and everything `core/` exports | Contributors |
 | **Decision records** | `docs/decisions/`, one short page each: the situation, the choice, the consequences | Anyone asking "why?" |
 | **Host guide** | `docs/hosting/`: Vercel, Docker, settings, backup, upgrades | Hosts |
-| **`CONTRIBUTING.md`, `SECURITY.md`, code of conduct** | Top of the repository | Contributors, and people reporting a security problem privately |
+| **`CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`** | Top of the repository | Contributors, and people reporting a security problem privately |
 | **`AGENTS.md`** | Top of the repository | AI coding tools, which follow the same rules and reviews as people |
 
 TSDoc is the TypeScript form of JSDoc. TypeScript already states the types, so a comment says what the types cannot: what the thing is for, units, what an empty result means, and which errors to expect. A comment that only repeats the name is left out. ESLint checks that they are present and well formed.
