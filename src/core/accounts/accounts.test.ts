@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryDataStore } from "../../adapters/data/memory/memory-data-store";
 import type { AppErrorKind } from "../errors";
 import { Accounts, type NewAccountForm } from "./accounts";
@@ -131,12 +131,54 @@ describe("joining (ACC-1)", () => {
 });
 
 describe("signing in (ACC-2, ACC-3)", () => {
-  it("accepts the email address in any case, until 90 days have passed", async () => {
+  it("accepts the email address in any case", async () => {
     const host = await addHost();
     const session = await accounts.signIn(" Host@Example.com", password, null);
     expect(await accounts.findPerson(session.secret)).toEqual(host);
-    pass(90 * day);
-    expect(await accounts.findPerson(session.secret)).toBeNull();
+  });
+
+  it("ends a session that nobody uses for 30 days", async () => {
+    await addHost();
+    const { secret } = await accounts.signIn(hostForm.email, password, null);
+    pass(29 * day);
+    expect(await accounts.findPerson(secret)).not.toBeNull();
+    pass(29 * day);
+    expect(await accounts.findPerson(secret)).not.toBeNull();
+    pass(30 * day);
+    expect(await accounts.findPerson(secret)).toBeNull();
+  });
+
+  it("ends a session after 90 days, even if used every day", async () => {
+    await addHost();
+    const { secret } = await accounts.signIn(hostForm.email, password, null);
+    for (let i = 1; i < 90; i++) {
+      pass(day);
+      expect(await accounts.findPerson(secret)).not.toBeNull();
+    }
+    pass(day);
+    expect(await accounts.findPerson(secret)).toBeNull();
+  });
+
+  it("notes that a session is used at most once a day", async () => {
+    await addHost();
+    const { secret } = await accounts.signIn(hostForm.email, password, null);
+    const extend = vi.spyOn(store, "extendSession");
+    pass(day - minute);
+    await accounts.findPerson(secret);
+    expect(extend).not.toHaveBeenCalled();
+    pass(minute);
+    await accounts.findPerson(secret);
+    await accounts.findPerson(secret);
+    expect(extend).toHaveBeenCalledOnce();
+  });
+
+  it("signs out the person's other devices (ACC-8)", async () => {
+    const host = await addHost();
+    const phone = await accounts.signIn(host.email, password, null);
+    const laptop = await accounts.signIn(host.email, password, null);
+    await accounts.signOutOthers(host, laptop.secret);
+    expect(await accounts.findPerson(phone.secret)).toBeNull();
+    expect(await accounts.findPerson(laptop.secret)).toEqual(host);
   });
 
   it("ends only the session that signs out", async () => {
@@ -204,7 +246,7 @@ describe("passwords (ACC-4, ACC-7)", () => {
     const host = await addHost();
     const guest = await addGuest(host);
     const old = await accounts.signIn(guest.email, guestForm.password, null);
-    const { secret } = await accounts.createResetLink(host, guest.id);
+    const { secret } = await accounts.createResetLink(host, guest.id, password);
     expect(await accounts.isResetOpen(secret)).toBe(true);
 
     expect(await accounts.resetPassword(secret, "a brand new one")).toEqual(
@@ -221,7 +263,7 @@ describe("passwords (ACC-4, ACC-7)", () => {
 
   it("lets a reset link expire after a day", async () => {
     const host = await addHost();
-    const { secret } = await accounts.createResetLink(host, host.id);
+    const { secret } = await accounts.createResetLink(host, host.id, password);
     pass(day);
     await expect(
       accounts.resetPassword(secret, "a brand new one"),
@@ -230,7 +272,7 @@ describe("passwords (ACC-4, ACC-7)", () => {
 
   it("keeps the reset link when the new password is too short", async () => {
     const host = await addHost();
-    const { secret } = await accounts.createResetLink(host, host.id);
+    const { secret } = await accounts.createResetLink(host, host.id, password);
     await expect(accounts.resetPassword(secret, "short")).rejects.toEqual(
       failure("invalid-input"),
     );
@@ -262,14 +304,14 @@ describe("deleting accounts (ACC-6)", () => {
   it("lets the host remove someone else, but never the host", async () => {
     const host = await addHost();
     const guest = await addGuest(host);
-    await accounts.removeAccount(host, guest.id);
+    await accounts.removeAccount(host, guest.id, password);
     expect(await accounts.listPeople(host)).toEqual([host]);
-    await expect(accounts.removeAccount(host, guest.id)).rejects.toEqual(
-      failure("not-found"),
-    );
-    await expect(accounts.removeAccount(host, host.id)).rejects.toEqual(
-      failure("invalid-input", /host/),
-    );
+    await expect(
+      accounts.removeAccount(host, guest.id, password),
+    ).rejects.toEqual(failure("not-found"));
+    await expect(
+      accounts.removeAccount(host, host.id, password),
+    ).rejects.toEqual(failure("invalid-input", /host/));
     await expect(accounts.deleteOwnAccount(host, password)).rejects.toEqual(
       failure("invalid-input", /host/),
     );
@@ -283,21 +325,40 @@ describe("deleting accounts (ACC-6)", () => {
       { id: "cookbook", name: "Test cookbook" },
       guest.id,
     );
-    await expect(accounts.removeAccount(host, guest.id)).rejects.toEqual(
-      failure("invalid-input", /only owner/),
-    );
+    await expect(
+      accounts.removeAccount(host, guest.id, password),
+    ).rejects.toEqual(failure("invalid-input", /only owner/));
   });
 });
 
 describe("who may manage accounts", () => {
+  it("asks the host for their password again (ACC-9)", async () => {
+    const host = await addHost();
+    const guest = await addGuest(host);
+    const refused = failure("invalid-input", /password is not right/);
+    // The guest's own password does not count either.
+    for (const wrong of ["", guestForm.password]) {
+      await expect(
+        accounts.createResetLink(host, guest.id, wrong),
+      ).rejects.toEqual(refused);
+      await expect(
+        accounts.removeAccount(host, guest.id, wrong),
+      ).rejects.toEqual(refused);
+    }
+    expect(await accounts.listPeople(host)).toHaveLength(2);
+  });
+
   const actions: [
     string,
     (a: Accounts, p: Person | null) => Promise<unknown>,
   ][] = [
     ["list people", (a, p) => a.listPeople(p)],
     ["invite", (a, p) => a.inviteToSite(p)],
-    ["create a reset link", (a, p) => a.createResetLink(p, "someone")],
-    ["remove an account", (a, p) => a.removeAccount(p, "someone")],
+    [
+      "create a reset link",
+      (a, p) => a.createResetLink(p, "someone", password),
+    ],
+    ["remove an account", (a, p) => a.removeAccount(p, "someone", password)],
   ];
 
   it.each(actions)("lets only the host %s", async (_, act) => {
@@ -308,6 +369,9 @@ describe("who may manage accounts", () => {
 
   it("needs someone to be signed in to change their own account", async () => {
     await expect(accounts.changePassword(null, "", password)).rejects.toEqual(
+      failure("not-signed-in"),
+    );
+    await expect(accounts.signOutOthers(null, "")).rejects.toEqual(
       failure("not-signed-in"),
     );
     await expect(accounts.deleteOwnAccount(null, "")).rejects.toEqual(

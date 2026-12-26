@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { openSite } from "../../config/site";
 import { requireHost } from "../../core/access";
 import { BackLink } from "../../ui/back-link";
+import { PasswordField } from "../../ui/field";
 import { Form } from "../../ui/form";
 import { createResetLink, invite, removeAccount } from "../actions";
 import { forPage, getPerson } from "../visitor";
@@ -41,6 +42,7 @@ export default async function PeoplePage() {
                   </p>
                   <Form action={createResetLink} submit="Make a link">
                     <input type="hidden" name="personId" value={person.id} />
+                    <PasswordField label="Your own password" />
                   </Form>
                 </details>
                 <details>
@@ -52,6 +54,7 @@ export default async function PeoplePage() {
                   </p>
                   <Form action={removeAccount} submit="Remove for good" danger>
                     <input type="hidden" name="personId" value={person.id} />
+                    <PasswordField label="Your own password" />
                   </Form>
                 </details>
               </>

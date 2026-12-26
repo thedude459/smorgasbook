@@ -100,7 +100,9 @@ test("an owner removes someone, which ends access at once (FAM-4)", async () => 
 
 test("someone with an account joins, signing in on the way (FAM-2)", async () => {
   await cousinPage.getByRole("link", { name: "Account" }).click();
-  await cousinPage.getByRole("button", { name: "Sign out" }).click();
+  await cousinPage
+    .getByRole("button", { name: "Sign out", exact: true })
+    .click();
   await expect(cousinPage).toHaveURL("/sign-in");
   await cousinPage.goto(await inviteLink());
   await cousinPage.getByRole("link", { name: "I have an account" }).click();

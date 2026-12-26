@@ -86,7 +86,7 @@ The host sees accounts, not other people's cookbooks. But whoever runs the datab
 ## Accounts and links
 
 - **Passwords** are hashed with scrypt, which is built into Node.js. We keep sign-in this small on purpose: no email or social sign-in means little to gain from a library with its own database needs.
-- **Sessions** are stored records, so removing someone or resetting a password ends their access at once.
+- **Sessions** are stored records, so removing someone or resetting a password ends their access at once. A session ends after 30 days without use, and after 90 days in any case. Signing in again ends the one the browser had.
 - **Invitation and reset links** hold a random secret, are stored only as a hash, work once and expire. Opening one does nothing until the form is sent, because messaging apps open links to preview them.
 - **Share links** also hold a long random secret, but can be shown again so people can re-send them. They are hidden from search engines, and the secret is not passed on to other sites.
 

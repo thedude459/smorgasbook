@@ -35,6 +35,14 @@ export interface PersonToken {
   expiresAt: Date;
 }
 
+/** A device that is signed in. */
+export interface StoredSession extends PersonToken {
+  /** Moves forward while the session is used, but never past `endsAt`. */
+  expiresAt: Date;
+  /** When it ends even if it is used every day. */
+  endsAt: Date;
+}
+
 /** Someone in a family, and what they may do there. */
 export interface FamilyMember {
   person: Person;
@@ -104,10 +112,17 @@ export interface DataStore {
    */
   removePerson(personId: string): Promise<"removed" | "missing" | "last-owner">;
 
-  addSession(session: PersonToken): Promise<void>;
+  addSession(session: StoredSession): Promise<void>;
   /** @returns `null` if the session is unknown or has expired. */
-  findSessionPerson(tokenHash: string, now: Date): Promise<Person | null>;
+  findSession(
+    tokenHash: string,
+    now: Date,
+  ): Promise<{ person: Person; session: StoredSession } | null>;
+  /** Changes when a session expires. Does nothing if it was removed. */
+  extendSession(tokenHash: string, expiresAt: Date): Promise<void>;
   removeSession(tokenHash: string): Promise<void>;
+  /** Ends all of a person's sessions but one. */
+  removeOtherSessions(personId: string, keepTokenHash: string): Promise<void>;
 
   /** Replaces any earlier reset for the same person. */
   addPasswordReset(reset: PersonToken): Promise<void>;

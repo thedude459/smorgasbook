@@ -164,7 +164,7 @@ We follow the [OWASP ASVS](https://owasp.org/www-project-application-security-ve
 | Risk | Rule |
 |---|---|
 | Seeing someone else's recipes | Every request goes through `core/access.ts`. A new page or route needs an access test |
-| Stolen sign-ins | Cookies are unreadable by scripts and sent only over HTTPS. Signing in creates a new session |
+| Stolen sign-ins | Cookies are unreadable by scripts and sent only over HTTPS. Signing in creates a new session and ends the old one. Unused sessions end after 30 days. What could take over an account takes a password again |
 | Forged requests | Any change checks that it came from our own site |
 | Injected scripts | No raw HTML from recipes. A content security policy limits what a page can run |
 | Injected SQL | Values are always passed as parameters, never joined into a query |
@@ -242,7 +242,7 @@ A release is a Git tag, a GitHub release with notes from `CHANGELOG.md`, marked 
 
 | Release | Delivers | Requirements |
 |---|---|---|
-| 0.1.0 | Accounts, personal and family cookbooks, copying, handwritten recipes, download and restore, on Postgres and SQLite, running on Vercel and Docker | ACC-1 to 7, FAM-1 to 6, SHR-1 to 4, BOOK-1 to 3, 8 to 10, LANG-1, HOST-1, 2, 5, 6, QUA-1, 2 |
+| 0.1.0 | Accounts, personal and family cookbooks, copying, handwritten recipes, download and restore, on Postgres and SQLite, running on Vercel and Docker | ACC-1 to 9, FAM-1 to 6, SHR-1 to 4, BOOK-1 to 3, 8 to 10, LANG-1, HOST-1, 2, 5, 6, QUA-1, 2 |
 | 0.2.0 | Share links, the guest page and printing | SHR-5 to 7, 9, BOOK-7 |
 | 0.3.0 | Attaching scans and photos, on all three storage choices | SHR-8, BOOK-6, 11, HOST-3, IMP-9 |
 | 0.4.0 | Import and checking, with Anthropic and OpenAI-compatible models, tested with real cards | IMP-1 to 8, 10, HOST-4, 7, 8, QUA-3 to 5 |

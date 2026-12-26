@@ -15,7 +15,9 @@ import type { Person } from "./person";
 import { hashSecret, isSameSecret, newSecret } from "./secrets";
 
 const DAY_MS = 24 * 60 * 60_000;
+/** A session ends after this long, or sooner if nobody uses it. */
 const SESSION_DAYS = 90;
+const UNUSED_SESSION_DAYS = 30;
 const INVITATION_DAYS = 7;
 const RESET_DAYS = 1;
 
@@ -48,6 +50,7 @@ export type VisitorAddress = string | null;
 /** Proof of being signed in, to be kept by the person's browser. */
 export interface Session {
   secret: string;
+  /** The latest it can end. It ends sooner if it is not used. */
   expiresAt: Date;
 }
 
@@ -158,14 +161,37 @@ export class Accounts {
     return this.startSession(found.personId);
   }
 
-  /** @returns who is signed in, or `null` if the session is not valid */
-  findPerson(sessionSecret: string): Promise<Person | null> {
-    return this.store.findSessionPerson(hashSecret(sessionSecret), this.now());
+  /**
+   * Finds out who is signed in, and notes that the session is still used.
+   *
+   * @returns `null` if the session is not valid
+   */
+  async findPerson(sessionSecret: string): Promise<Person | null> {
+    const hash = hashSecret(sessionSecret);
+    const found = await this.store.findSession(hash, this.now());
+    if (!found) return null;
+    const { expiresAt, endsAt } = found.session;
+    const extended = this.unusedUntil(endsAt);
+    // At most once a day, so that a visit rarely has to write anything.
+    if (Math.abs(+extended - +expiresAt) >= DAY_MS) {
+      await this.store.extendSession(hash, extended);
+    }
+    return found.person;
   }
 
   /** Ends one session. The person's other devices stay signed in. */
   async signOut(sessionSecret: string): Promise<void> {
     await this.store.removeSession(hashSecret(sessionSecret));
+  }
+
+  /** Signs out all the person's devices but this one, such as a lost phone. */
+  async signOutOthers(
+    actor: Person | null,
+    sessionSecret: string,
+  ): Promise<void> {
+    const person = requireSignedIn(actor);
+    const hash = hashSecret(sessionSecret);
+    await this.store.removeOtherSessions(person.id, hash);
   }
 
   /**
@@ -207,13 +233,15 @@ export class Accounts {
 
   /**
    * Makes a link that lets someone choose a new password (ACC-4). Host only,
-   * because whoever holds the link can open that person's cookbook.
+   * because whoever holds the link can open that person's cookbook. For the
+   * same reason it takes the host's password, not only their unlocked phone.
    */
   async createResetLink(
     actor: Person | null,
     personId: string,
+    hostPassword: string,
   ): Promise<OneTimeLink> {
-    requireHost(actor);
+    await this.checkPassword(requireHost(actor), hostPassword);
     if (!(await this.store.findPerson(personId))) throw noSuchPerson();
     return this.addReset(personId);
   }
@@ -264,9 +292,16 @@ export class Accounts {
     await this.remove(person);
   }
 
-  /** Removes someone's account and personal cookbook (ACC-6). Host only. */
-  async removeAccount(actor: Person | null, personId: string): Promise<void> {
-    requireHost(actor);
+  /**
+   * Removes someone's account and personal cookbook (ACC-6). Host only, with
+   * their password.
+   */
+  async removeAccount(
+    actor: Person | null,
+    personId: string,
+    hostPassword: string,
+  ): Promise<void> {
+    await this.checkPassword(requireHost(actor), hostPassword);
     const person = await this.store.findPerson(personId);
     if (!person) throw noSuchPerson();
     await this.remove(person);
@@ -289,7 +324,7 @@ export class Accounts {
     await forgetAttempts(this.store, "email", person.email);
   }
 
-  /** Asks again for the password before something that cannot be undone. */
+  /** Asks again for the password before something a thief must not do. */
   private async checkPassword(person: Person, password: string) {
     await countAttempt(this.store, "email", person.email, this.now());
     const found = await this.store.findCredentials(person.email);
@@ -326,13 +361,19 @@ export class Accounts {
 
   private async startSession(personId: string): Promise<Session> {
     const secret = newSecret();
-    const expiresAt = this.inDays(SESSION_DAYS);
+    const endsAt = this.inDays(SESSION_DAYS);
     await this.store.addSession({
       tokenHash: hashSecret(secret),
       personId,
-      expiresAt,
+      expiresAt: this.unusedUntil(endsAt),
+      endsAt,
     });
-    return { secret, expiresAt };
+    return { secret, expiresAt: endsAt };
+  }
+
+  /** When a session used now would expire if it is never used again. */
+  private unusedUntil(endsAt: Date): Date {
+    return new Date(Math.min(+this.inDays(UNUSED_SESSION_DAYS), +endsAt));
   }
 
   private isRight(password: string, stored: string | null): Promise<boolean> {

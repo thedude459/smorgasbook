@@ -35,7 +35,12 @@ export interface Database {
     deleted_at: string | null;
     copied_from: string | null;
   };
-  sessions: { token_hash: string; person_id: string; expires_at: string };
+  sessions: {
+    token_hash: string;
+    person_id: string;
+    expires_at: string;
+    ends_at: string;
+  };
   password_resets: {
     token_hash: string;
     person_id: string;

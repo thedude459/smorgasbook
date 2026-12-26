@@ -4,7 +4,12 @@ import { openSite } from "../../config/site";
 import { NewPasswordField, PasswordField } from "../../ui/field";
 import { Form } from "../../ui/form";
 import { FormTokenField } from "../../ui/form-token";
-import { changePassword, deleteOwnAccount, signOut } from "../actions";
+import {
+  changePassword,
+  deleteOwnAccount,
+  signOut,
+  signOutOthers,
+} from "../actions";
 import { getSignedIn } from "../visitor";
 
 export const metadata: Metadata = { title: "Your account" };
@@ -37,6 +42,12 @@ export default async function AccountPage() {
         <FormTokenField />
         <button className="quiet">Sign out</button>
       </form>
+      <h2>Other devices</h2>
+      <p>
+        Lost a phone, or signed in on someone else’s? This device stays signed
+        in.
+      </p>
+      <Form action={signOutOthers} submit="Sign out my other devices" />
       <h2>Change your password</h2>
       <Form action={changePassword} submit="Change password">
         <PasswordField label="Current password" />

@@ -5,6 +5,7 @@ import type {
   Invitation,
   NewAccount,
   RecipeEdit,
+  StoredSession,
 } from "../../src/core/ports/data-store";
 import {
   recipeContentSchema,
@@ -39,6 +40,11 @@ export function describeDataStore(
       const host = newAccount({ isHost: true });
       expect(await store.createHost(host)).toBe(true);
       return host;
+    }
+
+    async function findPersonBySession(tokenHash: string, when: Date) {
+      const found = await store.findSession(tokenHash, when);
+      return found?.person ?? null;
     }
 
     async function invite(
@@ -175,7 +181,7 @@ export function describeDataStore(
           person: { id },
           cookbookId,
         } = person;
-        const session = token(id);
+        const session = sessionOf(id);
         const reset = token(id);
         await store.addSession(session);
         await store.addPasswordReset(reset);
@@ -185,9 +191,7 @@ export function describeDataStore(
 
         expect(await store.findPerson(id)).toBeNull();
         expect(await store.findCredentials(person.person.email)).toBeNull();
-        expect(
-          await store.findSessionPerson(session.tokenHash, now),
-        ).toBeNull();
+        expect(await findPersonBySession(session.tokenHash, now)).toBeNull();
         expect(await store.findPasswordReset(reset.tokenHash, now)).toBeNull();
         expect(await store.findCookbook(cookbookId)).toBeNull();
         expect(await store.listRecipes(cookbookId)).toEqual([]);
@@ -206,31 +210,63 @@ export function describeDataStore(
     describe("sessions and password resets", () => {
       it("finds who a session belongs to until it expires", async () => {
         const host = await addHost();
-        const session = token(host.person.id);
+        const session = sessionOf(host.person.id);
         await store.addSession(session);
-        expect(await store.findSessionPerson(session.tokenHash, now)).toEqual(
+        expect(await findPersonBySession(session.tokenHash, now)).toEqual(
           host.person,
         );
-        expect(
-          await store.findSessionPerson(session.tokenHash, later),
-        ).toBeNull();
+        expect(await findPersonBySession(session.tokenHash, later)).toBeNull();
       });
 
       it("ends one session without ending the others", async () => {
         const host = await addHost();
-        const [phone, laptop] = [token(host.person.id), token(host.person.id)];
+        const [phone, laptop] = [
+          sessionOf(host.person.id),
+          sessionOf(host.person.id),
+        ];
         await store.addSession(phone);
         await store.addSession(laptop);
         await store.removeSession(phone.tokenHash);
-        expect(await store.findSessionPerson(phone.tokenHash, now)).toBeNull();
-        expect(
-          await store.findSessionPerson(laptop.tokenHash, now),
-        ).not.toBeNull();
+        expect(await findPersonBySession(phone.tokenHash, now)).toBeNull();
+        expect(await findPersonBySession(laptop.tokenHash, now)).not.toBeNull();
+      });
+
+      it("extends a session, unless it was ended meanwhile", async () => {
+        const host = await addHost();
+        const [used, ended] = [
+          sessionOf(host.person.id),
+          sessionOf(host.person.id),
+        ];
+        await store.addSession(used);
+        await store.addSession(ended);
+        await store.removeSession(ended.tokenHash);
+        await store.extendSession(used.tokenHash, muchLater);
+        await store.extendSession(ended.tokenHash, muchLater);
+        expect(await store.findSession(used.tokenHash, later)).toEqual({
+          person: host.person,
+          session: { ...used, expiresAt: muchLater },
+        });
+        expect(await store.findSession(ended.tokenHash, now)).toBeNull();
+      });
+
+      it("ends a person's other sessions, and nobody else's", async () => {
+        const host = await addHost();
+        const guest = await addPerson(host);
+        const [kept, lost, guests] = [
+          sessionOf(host.person.id),
+          sessionOf(host.person.id),
+          sessionOf(guest.person.id),
+        ];
+        for (const each of [kept, lost, guests]) await store.addSession(each);
+        await store.removeOtherSessions(host.person.id, kept.tokenHash);
+        expect(await store.findSession(lost.tokenHash, now)).toBeNull();
+        expect(await store.findSession(kept.tokenHash, now)).not.toBeNull();
+        expect(await store.findSession(guests.tokenHash, now)).not.toBeNull();
       });
 
       it("resets a password once, and ends every session (ACC-4)", async () => {
         const host = await addHost();
-        const session = token(host.person.id);
+        const session = sessionOf(host.person.id);
         const reset = token(host.person.id);
         await store.addSession(session);
         await store.addPasswordReset(reset);
@@ -248,9 +284,7 @@ export function describeDataStore(
           personId: host.person.id,
           passwordHash: "new hash",
         });
-        expect(
-          await store.findSessionPerson(session.tokenHash, now),
-        ).toBeNull();
+        expect(await findPersonBySession(session.tokenHash, now)).toBeNull();
       });
 
       it("refuses an expired or replaced reset (ACC-4)", async () => {
@@ -647,8 +681,8 @@ export function describeDataStore(
 
       it("clears what has expired and nothing else", async () => {
         const host = await addHost();
-        const session = token(host.person.id);
-        const lasting = { ...token(host.person.id), expiresAt: muchLater };
+        const session = sessionOf(host.person.id);
+        const lasting = { ...sessionOf(host.person.id), expiresAt: muchLater };
         const reset = token(host.person.id);
         const invitation = await invite(host.person.id);
         await store.addSession(session);
@@ -659,15 +693,13 @@ export function describeDataStore(
         await store.clearExpired(later);
 
         // Asking as of an earlier time shows whether they are really gone.
-        expect(
-          await store.findSessionPerson(session.tokenHash, now),
-        ).toBeNull();
+        expect(await findPersonBySession(session.tokenHash, now)).toBeNull();
         expect(await store.findPasswordReset(reset.tokenHash, now)).toBeNull();
         expect(
           await store.findInvitation(invitation.tokenHash, now),
         ).toBeNull();
         expect(await store.readCount("a", now)).toBe(0);
-        expect(await store.findSessionPerson(lasting.tokenHash, now)).toEqual(
+        expect(await findPersonBySession(lasting.tokenHash, now)).toEqual(
           host.person,
         );
       });
@@ -712,6 +744,10 @@ function newRecipe(cookbookId: string, addedBy: string): Recipe {
 function edit(recipe: Recipe): RecipeEdit {
   const { cookbookId, id, content, changedBy, changedAt, version } = recipe;
   return { cookbookId, id, content, changedBy, changedAt, version };
+}
+
+function sessionOf(personId: string): StoredSession {
+  return { ...token(personId), endsAt: muchLater };
 }
 
 function token(personId: string) {

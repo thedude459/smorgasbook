@@ -137,6 +137,17 @@ const migrations: Record<string, Migration> = {
         .execute();
     },
   },
+
+  "0002_sessions_end_when_unused": {
+    async up(db: Kysely<unknown>) {
+      await db.schema
+        .alterTable("sessions")
+        .addColumn("ends_at", "text", (c) => c.notNull().defaultTo(""))
+        .execute();
+      // Until now a session had only one end, which use did not move.
+      await sql`update sessions set ends_at = expires_at`.execute(db);
+    },
+  },
 };
 
 /**

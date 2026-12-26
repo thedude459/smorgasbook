@@ -54,7 +54,13 @@ export async function getSessionSecret(): Promise<string | null> {
   return (await cookies()).get(name)?.value ?? null;
 }
 
+/** Signs this browser in. Ends the session it had, which nobody needs now. */
 export async function keepSession(session: Session): Promise<void> {
+  const previous = await getSessionSecret();
+  if (previous) {
+    const { accounts } = await openSite();
+    await accounts.signOut(previous);
+  }
   const { name, secure } = describeCookie("session");
   (await cookies()).set(name, session.secret, {
     expires: session.expiresAt,

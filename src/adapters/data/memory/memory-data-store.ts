@@ -6,6 +6,7 @@ import type {
   NewAccount,
   PersonToken,
   RecipeEdit,
+  StoredSession,
 } from "../../../core/ports/data-store";
 import type { Cookbook, CookbookOwner } from "../../../core/recipes/cookbook";
 import type { Recipe } from "../../../core/recipes/recipe";
@@ -35,7 +36,7 @@ export class MemoryDataStore implements DataStore {
   private readonly members = new Map<string, Map<string, FamilyRole>>();
   private readonly cookbooks = new Map<string, Cookbook>();
   private readonly recipes = new Map<string, Recipe>();
-  private readonly sessions = new Map<string, PersonToken>();
+  private readonly sessions = new Map<string, StoredSession>();
   private readonly resets = new Map<string, PersonToken>();
   private readonly invitations = new Map<string, Invitation>();
   private readonly counters = new Map<string, Counter>();
@@ -90,18 +91,33 @@ export class MemoryDataStore implements DataStore {
     return "removed";
   }
 
-  async addSession(session: PersonToken) {
+  async addSession(session: StoredSession) {
     this.requirePerson(session.personId);
     this.sessions.set(session.tokenHash, structuredClone(session));
   }
 
-  async findSessionPerson(tokenHash: string, now: Date) {
+  async findSession(tokenHash: string, now: Date) {
     const session = unexpired(this.sessions.get(tokenHash), now);
-    return session ? this.findPerson(session.personId) : null;
+    const account = session && this.accounts.get(session.personId);
+    return account
+      ? structuredClone({ person: account.person, session })
+      : null;
+  }
+
+  async extendSession(tokenHash: string, expiresAt: Date) {
+    const session = this.sessions.get(tokenHash);
+    if (session) session.expiresAt = new Date(expiresAt);
   }
 
   async removeSession(tokenHash: string) {
     this.sessions.delete(tokenHash);
+  }
+
+  async removeOtherSessions(personId: string, keepTokenHash: string) {
+    removeWhere(
+      this.sessions,
+      (s) => s.personId === personId && s.tokenHash !== keepTokenHash,
+    );
   }
 
   async addPasswordReset(reset: PersonToken) {

@@ -9,6 +9,7 @@ import type {
   NewAccount,
   PersonToken,
   RecipeEdit,
+  StoredSession,
 } from "../../../core/ports/data-store";
 import type { Cookbook, CookbookOwner } from "../../../core/recipes/cookbook";
 import { recipeContentSchema, type Recipe } from "../../../core/recipes/recipe";
@@ -111,25 +112,56 @@ export class SqlDataStore implements DataStore {
     });
   }
 
-  async addSession(session: PersonToken): Promise<void> {
-    await this.db.insertInto("sessions").values(fromToken(session)).execute();
+  async addSession(session: StoredSession): Promise<void> {
+    await this.db
+      .insertInto("sessions")
+      .values({ ...fromToken(session), ends_at: toText(session.endsAt) })
+      .execute();
   }
 
-  async findSessionPerson(tokenHash: string, now: Date) {
+  async findSession(tokenHash: string, now: Date) {
     const row = await this.db
       .selectFrom("sessions")
       .innerJoin("people", "people.id", "sessions.person_id")
       .selectAll("people")
+      .select(["sessions.expires_at", "sessions.ends_at"])
       .where("sessions.token_hash", "=", tokenHash)
       .where("sessions.expires_at", ">", toText(now))
       .executeTakeFirst();
-    return row ? toPerson(row) : null;
+    if (!row) return null;
+    const person = toPerson(row);
+    const session = {
+      tokenHash,
+      personId: person.id,
+      expiresAt: new Date(row.expires_at),
+      endsAt: new Date(row.ends_at),
+    };
+    return { person, session };
+  }
+
+  async extendSession(tokenHash: string, expiresAt: Date): Promise<void> {
+    await this.db
+      .updateTable("sessions")
+      .set({ expires_at: toText(expiresAt) })
+      .where("token_hash", "=", tokenHash)
+      .execute();
   }
 
   async removeSession(tokenHash: string): Promise<void> {
     await this.db
       .deleteFrom("sessions")
       .where("token_hash", "=", tokenHash)
+      .execute();
+  }
+
+  async removeOtherSessions(
+    personId: string,
+    keepTokenHash: string,
+  ): Promise<void> {
+    await this.db
+      .deleteFrom("sessions")
+      .where("person_id", "=", personId)
+      .where("token_hash", "!=", keepTokenHash)
       .execute();
   }
 
@@ -641,7 +673,7 @@ function toPerson(row: Selectable<Database["people"]>): Person {
   };
 }
 
-function fromToken(token: PersonToken): Database["sessions"] {
+function fromToken(token: PersonToken): Database["password_resets"] {
   return {
     token_hash: token.tokenHash,
     person_id: token.personId,

@@ -37,6 +37,8 @@ Each requirement has an ID that tests and pull requests refer to.
 | ACC-5 | The first account is the host's | It can be created only with a setup code from the site's settings |
 | ACC-6 | Leave the site | A person can delete their account and personal cookbook; the host can remove an account. The host's own account stays, because nobody else could manage the site |
 | ACC-7 | Change your password | It needs the current one, and signs out every other device |
+| ACC-8 | Sign out other devices | One button ends every sign-in but this one, for a lost phone. A device also has to sign in again after 30 days without use, and always after 90 |
+| ACC-9 | An unlocked phone is not enough to take over accounts | The host types their password again to make a reset link or remove someone |
 | FAM-1 | Start a family | Any person can, and becomes its owner |
 | FAM-2 | Invite to a family | An owner's link lets a new or existing person join; it works once and expires after 7 days |
 | FAM-3 | Belong to several families | Each family's cookbook is separate |

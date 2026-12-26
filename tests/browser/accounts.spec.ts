@@ -94,7 +94,9 @@ test("only the host can open the list of people", async ({ browser }) => {
 test("someone signs out and in again, without scripts too (ACC-2)", async ({
   browser,
 }) => {
-  await guestPage.getByRole("button", { name: "Sign out" }).click();
+  await guestPage
+    .getByRole("button", { name: "Sign out", exact: true })
+    .click();
   await expectGoodPage(guestPage, "Smorgasbook");
   await signIn(guestPage, { ...guest, password: "wrong" });
   await expect(alertOn(guestPage)).toHaveText(/not right/);
@@ -109,6 +111,48 @@ test("someone signs out and in again, without scripts too (ACC-2)", async ({
   await signIn(plain, guest);
   await expect(heading(plain)).toHaveText("My cookbook");
   await context.close();
+});
+
+test("signing in again ends the session this browser had", async ({
+  browser,
+}) => {
+  const context = await browser.newContext();
+  const [first, second] = [await context.newPage(), await context.newPage()];
+  await first.goto("/sign-in");
+  await second.goto("/sign-in");
+  await signIn(first, guest);
+  await expect(heading(first)).toHaveText("My cookbook");
+  const thief = await browser.newContext({
+    storageState: await context.storageState(),
+  });
+  const thiefPage = await thief.newPage();
+  await thiefPage.goto("/account");
+  await expect(thiefPage).toHaveURL("/account");
+
+  await signIn(second, guest);
+  await expect(heading(second)).toHaveText("My cookbook");
+  await thiefPage.reload();
+  await expect(thiefPage).toHaveURL("/sign-in");
+  await thief.close();
+  await context.close();
+});
+
+test("someone signs out their other devices (ACC-8)", async ({ browser }) => {
+  const lost = await (await browser.newContext()).newPage();
+  await lost.goto("/sign-in");
+  await signIn(lost, guest);
+  await expect(heading(lost)).toHaveText("My cookbook");
+
+  await guestPage.goto("/account");
+  await guestPage
+    .getByRole("button", { name: "Sign out my other devices" })
+    .click();
+  await expect(guestPage.getByText("other devices are signed")).toBeVisible();
+  await guestPage.reload();
+  await expect(heading(guestPage)).toHaveText("Your account");
+  await lost.goto("/account");
+  await expect(lost).toHaveURL("/sign-in");
+  await lost.context().close();
 });
 
 test("someone changes their password (ACC-7)", async () => {
@@ -126,7 +170,12 @@ test("someone changes their password (ACC-7)", async () => {
 test("the host helps with a forgotten password (ACC-4)", async () => {
   await page.reload();
   await page.getByText("Help Test Guest").click();
-  await page.getByRole("button", { name: "Make a link" }).click();
+  const help = page.getByRole("group").filter({ hasText: "Make a link" });
+  await help.getByLabel("Your own password").fill("not the password");
+  await help.getByRole("button", { name: "Make a link" }).click();
+  await expect(alertOn(page)).toHaveText(/password is not right/);
+  await help.getByLabel("Your own password").fill(host.password);
+  await help.getByRole("button", { name: "Make a link" }).click();
   const link = await page.getByLabel("Link to pass on").inputValue();
   await expectGoodPage(page, "People");
 
@@ -163,7 +212,9 @@ test("the host removes an account, which ends access at once (ACC-6)", async () 
 
   await page.reload();
   await page.getByText("Remove Test Guest").click();
-  await page.getByRole("button", { name: "Remove for good" }).click();
+  const removal = page.getByRole("group").filter({ hasText: "for good" });
+  await removal.getByLabel("Your own password").fill(host.password);
+  await removal.getByRole("button", { name: "Remove for good" }).click();
   await expect(page.getByText("Test Guest")).toHaveCount(0);
   await guestPage.goto("/account");
   await expect(guestPage).toHaveURL("/sign-in");

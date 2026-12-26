@@ -62,6 +62,18 @@ export async function signOut(form: FormData): Promise<FormState> {
   });
 }
 
+export async function signOutOthers(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return runForm("sign-out-others", form, async () => {
+    const { accounts } = await openSite();
+    const secret = (await getSessionSecret()) ?? "";
+    await accounts.signOutOthers(await getPerson(), secret);
+    return { done: "Your other devices are signed out." };
+  });
+}
+
 export async function resetPassword(
   _: FormState,
   form: FormData,
@@ -125,6 +137,7 @@ export async function createResetLink(
     const { secret } = await accounts.createResetLink(
       await getPerson(),
       personId,
+      field(form, "password"),
     );
     return {
       done: "Send this link to them privately. It works once, for 1 day, and is not shown again.",
@@ -139,7 +152,11 @@ export async function removeAccount(
 ): Promise<FormState> {
   return runForm("remove-account", form, async () => {
     const { accounts } = await openSite();
-    await accounts.removeAccount(await getPerson(), field(form, "personId"));
+    await accounts.removeAccount(
+      await getPerson(),
+      field(form, "personId"),
+      field(form, "password"),
+    );
     revalidatePath("/people");
     return { done: "The account is removed." };
   });
