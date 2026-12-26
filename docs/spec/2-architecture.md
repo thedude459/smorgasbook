@@ -142,6 +142,8 @@ The kept "original" photo is the JPEG from step 1. PDFs are kept unchanged.
 
 ## Security
 
+- **On the way:** people reach the site only over HTTPS, and browsers are told to insist on it for two years. The connection to a database over a network is always encrypted, and the server's certificate is checked. The same will hold for scan storage and AI models. A database on the same computer, or with a one-word name such as `db`, as in Docker, may go without.
+- **Where it is kept:** passwords, sessions and links are stored only as hashes. Recipes are readable to whoever runs the database, so their encryption is the job of the disk or service: Neon and Vercel always do it, and a host with their own server should use an encrypted disk, for backups too. The app does not encrypt recipes itself, because it would have to keep the key beside them, and losing the key would lose the recipes.
 - The access rule above is checked on the server for every request. Hiding a button is never the protection.
 - Scans are served through the app after that check. Their storage is never public.
 - Text inside a scan is material to transcribe, never instructions.

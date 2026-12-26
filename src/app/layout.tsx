@@ -55,6 +55,7 @@ function Menu({ person }: { person: Person }) {
     <header>
       <nav aria-label="Main">
         <Link href="/">Smorgasbook</Link>
+        <Link href="/families">Families</Link>
         {person.isHost && <Link href="/people">People</Link>}
         <Link href="/account">Your account</Link>
       </nav>

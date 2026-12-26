@@ -9,14 +9,21 @@ import { getPerson } from "../visitor";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-export default async function SignInPage() {
+export default async function SignInPage({
+  searchParams,
+}: PageProps<"/sign-in">) {
   if (await getPerson()) redirect("/");
   const { setupCode } = readSettings(process.env);
+  // Someone with an account who opened an invitation goes back to it.
+  const { invitation } = await searchParams;
   return (
     <>
       <h1>Smorgasbook</h1>
       <p>A little of everything, from everyone at the table.</p>
       <Form action={signIn} submit="Sign in">
+        {typeof invitation === "string" && (
+          <input type="hidden" name="invitation" value={invitation} />
+        )}
         <EmailField />
         <PasswordField />
       </Form>

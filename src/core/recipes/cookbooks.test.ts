@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { MemoryDataStore } from "../../adapters/data/memory/memory-data-store";
+import { addFamily, addPerson } from "../../../tests/people";
 import type { Person } from "../accounts/person";
 import type { AppErrorKind } from "../errors";
 import { Cookbooks } from "./cookbooks";
@@ -31,52 +32,14 @@ beforeEach(async () => {
   store = new MemoryDataStore();
   cookbooks = new Cookbooks(store, () => clock);
   people = {
-    ann: await addPerson("ann", true),
-    ben: await addPerson("ben"),
-    eve: await addPerson("eve"),
+    ann: await addPerson(store, "ann"),
+    ben: await addPerson(store, "ben"),
+    eve: await addPerson(store, "eve"),
   };
   // Ann owns a family with Ben. Eve is in another one.
-  await addFamily("family", people.ann, people.ben);
-  await addFamily("others", people.eve);
+  await addFamily(store, "family", people.ann, people.ben);
+  await addFamily(store, "others", people.eve);
 });
-
-async function addPerson(id: string, isHost = false): Promise<Person> {
-  const email = `${id}@example.com`;
-  const person = { id, name: `Test ${id}`, email, isHost, createdAt: now };
-  const account = {
-    person,
-    passwordHash: "hash",
-    cookbookId: `${id}-book`,
-    cookbookName: "My cookbook",
-  };
-  if (isHost) await store.createHost(account);
-  else {
-    const tokenHash = `invite-${id}`;
-    await store.addInvitation({
-      tokenHash,
-      familyId: null,
-      createdBy: "ann",
-      expiresAt: later,
-    });
-    await store.createAccount(account, tokenHash, now);
-  }
-  return person;
-}
-
-async function addFamily(id: string, owner: Person, member?: Person) {
-  const family = { id, name: `Test ${id}`, createdAt: now };
-  const cookbook = { id: `${id}-book`, name: "Family cookbook" };
-  await store.createFamily(family, cookbook, owner.id);
-  if (!member) return;
-  const tokenHash = `invite-to-${id}`;
-  await store.addInvitation({
-    tokenHash,
-    familyId: id,
-    createdBy: owner.id,
-    expiresAt: later,
-  });
-  await store.joinFamily(member.id, tokenHash, now);
-}
 
 function failure(kind: AppErrorKind, message = /./) {
   return expect.objectContaining({
@@ -246,5 +209,83 @@ describe("writing recipes", () => {
     ).rejects.toEqual(failure("changed-by-someone-else", /nothing was saved/));
     const recipe = await cookbooks.findRecipe(people.ann, "family-book", id);
     expect(recipe.content.title).toBe("Ben's");
+  });
+});
+
+describe("copying recipes (SHR-3, SHR-4)", () => {
+  let id: string;
+
+  beforeEach(async () => {
+    id = await cookbooks.addRecipe(people.ann, "ann-book", form);
+  });
+
+  it("copies with the credit, and keeps the two apart", async () => {
+    const from = { cookbookId: "ann-book", id };
+    const copyId = await cookbooks.copyRecipe(people.ann, from, "family-book");
+    const copy = await cookbooks.findRecipe(people.ben, "family-book", copyId);
+    const original = await cookbooks.findRecipe(people.ann, "ann-book", id);
+    expect(copy.content).toEqual(original.content);
+    expect(copy).toMatchObject({ copiedFrom: id, addedBy: "ann", version: 1 });
+
+    const edited = { cookbookId: "family-book", id: copyId, version: 1 };
+    await cookbooks.editRecipe(people.ben, edited, { ...form, title: "New" });
+    expect(await cookbooks.findRecipe(people.ann, "ann-book", id)).toEqual(
+      original,
+    );
+
+    const back = { cookbookId: "family-book", id: copyId };
+    await cookbooks.copyRecipe(people.ben, back, "ben-book");
+    const { recipes } = await cookbooks.openOwn(people.ben);
+    expect(recipes.map((recipe) => recipe.content.title)).toEqual(["New"]);
+  });
+
+  it.each([
+    ["out of a cookbook they may not open", "ben", "ann-book", "ben-book"],
+    ["into a cookbook they may not open", "ann", "ann-book", "ben-book"],
+    ["through the wrong cookbook", "ann", "family-book", "ann-book"],
+  ] as const)("nobody copies %s", async (_, who, cookbookId, to) => {
+    await expect(
+      cookbooks.copyRecipe(people[who], { cookbookId, id }, to),
+    ).rejects.toEqual(failure("not-found"));
+    for (const book of ["ann-book", "ben-book", "family-book"]) {
+      const count = book === "ann-book" ? 1 : 0;
+      expect(await store.listRecipes(book)).toHaveLength(count);
+    }
+  });
+});
+
+describe("what someone sees", () => {
+  it("lists only their cookbooks, their own first (FAM-3)", async () => {
+    await addFamily(store, "aunts", people.ben);
+    const names = async (who: Person) =>
+      (await cookbooks.list(who)).map((each) => each.name);
+    expect(await names(people.ben)).toEqual([
+      "My cookbook",
+      "Test aunts",
+      "Test family",
+    ]);
+    expect(await names(people.eve)).toEqual(["My cookbook", "Test others"]);
+    await expect(cookbooks.list(null)).rejects.toEqual(
+      failure("not-signed-in"),
+    );
+  });
+
+  it("says who added and changed a family's recipe (SHR-2)", async () => {
+    const id = await cookbooks.addRecipe(people.ben, "family-book", form);
+    const edited = { cookbookId: "family-book", id, version: 1 };
+    await cookbooks.editRecipe(people.ann, edited, form);
+    const open = () => cookbooks.openRecipe(people.ann, "family-book", id);
+    expect((await open()).credits).toEqual({
+      addedBy: "Test ben",
+      changedBy: "Test ann",
+    });
+    await store.removePerson("ben");
+    expect((await open()).credits).toEqual({
+      addedBy: null,
+      changedBy: "Test ann",
+    });
+    const own = await cookbooks.addRecipe(people.ann, "ann-book", form);
+    const { credits } = await cookbooks.openRecipe(people.ann, "ann-book", own);
+    expect(credits).toBeNull();
   });
 });

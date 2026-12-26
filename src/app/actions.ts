@@ -28,10 +28,11 @@ export async function setUp(_: FormState, form: FormData): Promise<FormState> {
 
 export async function join(_: FormState, form: FormData): Promise<FormState> {
   return runForm("join", async () => {
-    const { accounts } = await openSite();
+    const { accounts, families } = await openSite();
     const secret = field(form, "secret");
+    const invitation = await families.findInvitation(secret);
     await keepSession(await accounts.join(secret, newAccount(form)));
-    return { goTo: "/" };
+    return { goTo: invitation?.family ? "/families" : "/" };
   });
 }
 
@@ -44,7 +45,10 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
       await getAddress(),
     );
     await keepSession(session);
-    return { goTo: "/" };
+    const invitation = field(form, "invitation");
+    return {
+      goTo: invitation ? `/join/${encodeURIComponent(invitation)}` : "/",
+    };
   });
 }
 
@@ -167,6 +171,111 @@ export async function editRecipe(
     };
     await cookbooks.editRecipe(await getPerson(), edited, recipe(form));
     return { goTo: `/cookbooks/${edited.cookbookId}/recipes/${edited.id}` };
+  });
+}
+
+export async function copyRecipe(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return runForm("copy-recipe", async () => {
+    const { cookbooks } = await openSite();
+    const from = {
+      cookbookId: field(form, "cookbookId"),
+      id: field(form, "recipeId"),
+    };
+    const to = field(form, "toCookbookId");
+    const id = await cookbooks.copyRecipe(await getPerson(), from, to);
+    return { goTo: `/cookbooks/${to}/recipes/${id}` };
+  });
+}
+
+export async function startFamily(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return runForm("start-family", async () => {
+    const { families } = await openSite();
+    const id = await families.start(await getPerson(), field(form, "name"));
+    return { goTo: `/families/${id}` };
+  });
+}
+
+export async function joinFamily(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return runForm("join-family", async () => {
+    const { families } = await openSite();
+    await families.join(await getPerson(), field(form, "secret"));
+    return { goTo: "/families" };
+  });
+}
+
+export async function inviteToFamily(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return runForm("invite-to-family", async () => {
+    const { families, settings } = await openSite();
+    const familyId = field(form, "familyId");
+    const { secret } = await families.invite(await getPerson(), familyId);
+    return {
+      done: "Send this link to one person. It works once, for 7 days, and is not shown again.",
+      link: `${settings.siteUrl}/join/${secret}`,
+    };
+  });
+}
+
+export async function setFamilyRole(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return runForm("set-family-role", async () => {
+    const { families } = await openSite();
+    const familyId = field(form, "familyId");
+    const personId = field(form, "personId");
+    const role = field(form, "role") === "owner" ? "owner" : "member";
+    await families.setRole(await getPerson(), familyId, { personId, role });
+    revalidatePath(`/families/${familyId}`);
+    return {};
+  });
+}
+
+export async function removeFamilyMember(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return runForm("remove-family-member", async () => {
+    const { families } = await openSite();
+    const familyId = field(form, "familyId");
+    const personId = field(form, "personId");
+    await families.removeMember(await getPerson(), familyId, personId);
+    revalidatePath(`/families/${familyId}`);
+    return {};
+  });
+}
+
+export async function leaveFamily(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return runForm("leave-family", async () => {
+    const { families } = await openSite();
+    await families.leave(await getPerson(), field(form, "familyId"));
+    return { goTo: "/families" };
+  });
+}
+
+export async function deleteFamily(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return runForm("delete-family", async () => {
+    const { families } = await openSite();
+    const familyId = field(form, "familyId");
+    await families.delete(await getPerson(), familyId, field(form, "name"));
+    return { goTo: "/families" };
   });
 }
 

@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   alertOn,
   expectGoodPage,
+  fillAccount,
   heading,
   signIn,
   watchForProblems,
@@ -188,13 +189,3 @@ test("a wrong address has a page of its own", async () => {
 test("no page reported an error", () => {
   expect(problems).toEqual([]);
 });
-
-async function fillAccount(
-  on: Page,
-  name: string,
-  { email, password }: { email: string; password: string },
-): Promise<void> {
-  await on.getByLabel("Your name").fill(name);
-  await on.getByLabel("Email address").fill(email);
-  await on.getByLabel("Choose a password").fill(password);
-}

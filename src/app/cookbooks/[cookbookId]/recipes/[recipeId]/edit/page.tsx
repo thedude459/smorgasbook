@@ -11,7 +11,8 @@ export default async function EditRecipePage({
   params,
 }: PageProps<"/cookbooks/[cookbookId]/recipes/[recipeId]/edit">) {
   const { cookbookId, recipeId } = await params;
-  const { content, version } = await findRecipe(cookbookId, recipeId);
+  const { recipe } = await findRecipe(cookbookId, recipeId);
+  const { content, version } = recipe;
   return (
     <>
       <h1>Edit recipe</h1>

@@ -20,6 +20,8 @@ export default async function NewRecipePage({
       <p>
         It goes in “{cookbook.name}”. Only the title is needed. You can add the
         rest later.
+        {cookbook.owner.kind === "family" &&
+          " Everyone in the family can read and edit it."}
       </p>
       <Form action={addRecipe} submit="Save recipe">
         <input type="hidden" name="cookbookId" value={cookbook.id} />

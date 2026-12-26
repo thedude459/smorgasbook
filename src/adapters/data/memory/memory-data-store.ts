@@ -83,11 +83,7 @@ export class MemoryDataStore implements DataStore {
     }
     this.accounts.delete(personId);
     for (const members of this.members.values()) members.delete(personId);
-    const cookbook = this.cookbookOf({ kind: "person", personId });
-    if (cookbook) {
-      this.cookbooks.delete(cookbook.id);
-      removeWhere(this.recipes, (r) => r.cookbookId === cookbook.id);
-    }
+    this.removeCookbookOf({ kind: "person", personId });
     removeWhere(this.sessions, (s) => s.personId === personId);
     removeWhere(this.resets, (r) => r.personId === personId);
     removeWhere(this.invitations, (i) => i.createdBy === personId);
@@ -206,6 +202,14 @@ export class MemoryDataStore implements DataStore {
     this.removeInvitations(familyId, personId);
     members.delete(personId);
     return "removed";
+  }
+
+  async removeFamily(familyId: string) {
+    if (!this.families.delete(familyId)) return false;
+    this.members.delete(familyId);
+    this.removeCookbookOf({ kind: "family", familyId });
+    removeWhere(this.invitations, (i) => i.familyId === familyId);
+    return true;
   }
 
   async findCookbook(cookbookId: string) {
@@ -341,6 +345,13 @@ export class MemoryDataStore implements DataStore {
     const members = this.members.get(familyId);
     if (!members) throw new Error(`There is no family ${familyId}.`);
     return members;
+  }
+
+  private removeCookbookOf(owner: CookbookOwner): void {
+    const cookbook = this.cookbookOf(owner);
+    if (!cookbook) return;
+    this.cookbooks.delete(cookbook.id);
+    removeWhere(this.recipes, (r) => r.cookbookId === cookbook.id);
   }
 
   private isLastOwner(familyId: string, personId: string): boolean {

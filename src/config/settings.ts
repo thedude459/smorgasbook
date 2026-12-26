@@ -113,7 +113,7 @@ function readDatabase(env: Env): DatabaseSettings {
         "is not a valid address. Special characters in the password, such as @ or /, must be written as %40 or %2F.",
       );
     }
-    return { kind: "postgres", url: value };
+    return { kind: "postgres", url: requireEncryption(new URL(value)) };
   }
   if (value.startsWith("file:")) {
     if (env.VERCEL) {
@@ -128,6 +128,33 @@ function readDatabase(env: Env): DatabaseSettings {
     "DATABASE_URL",
     "must start with postgres:// or file:",
   );
+}
+
+/**
+ * Makes the connection to a database encrypted, and checks that it is the right
+ * server. A database on the same computer, or beside the app in Docker, needs
+ * neither, because nothing travels over a network others share.
+ *
+ * Set here, not left to the database library, because "require" means different
+ * things in different versions of it.
+ */
+function requireEncryption(url: URL): string {
+  const mode = url.searchParams.get("sslmode");
+  const isNearby =
+    /^(127\.\d+\.\d+\.\d+|\[::1\]|[^.:]*)$/.test(url.hostname) &&
+    !url.searchParams.has("host");
+  if (isNearby && (mode === null || mode === "disable")) return url.href;
+  if (mode === "disable" || mode === "no-verify") {
+    throw new SettingsError(
+      "DATABASE_URL",
+      `must not have sslmode=${mode}. Recipes and passwords would cross the network unprotected. Use sslmode=verify-full.`,
+    );
+  }
+  for (const weaker of ["ssl", "uselibpqcompat"]) {
+    url.searchParams.delete(weaker);
+  }
+  url.searchParams.set("sslmode", "verify-full");
+  return url.href;
 }
 
 /** Accepts `file:/data/x.db`, `file:///data/x.db` and `file:./x.db`. */

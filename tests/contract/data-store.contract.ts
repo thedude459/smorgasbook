@@ -449,6 +449,32 @@ export function describeDataStore(
       );
     });
 
+    describe("deleting a family (FAM-6)", () => {
+      it("removes everything in it, and nothing else", async () => {
+        const host = await addHost();
+        const { family, cookbook } = await addFamily(host);
+        const kept = await addFamily(host);
+        const recipe = newRecipe(cookbook.id, host.person.id);
+        const keptRecipe = newRecipe(kept.cookbook.id, host.person.id);
+        const own = newRecipe(host.cookbookId, host.person.id);
+        await store.addRecipes([recipe, keptRecipe, own]);
+        const { tokenHash } = await invite(host.person.id, family.id);
+
+        expect(await store.removeFamily(family.id)).toBe(true);
+        expect(await store.removeFamily(family.id)).toBe(false);
+
+        expect(await store.findFamily(family.id)).toBeNull();
+        expect(await store.findCookbook(cookbook.id)).toBeNull();
+        expect(await store.listRecipes(cookbook.id)).toEqual([]);
+        expect(await store.findInvitation(tokenHash, now)).toBeNull();
+        expect(await store.listFamiliesOf(host.person.id)).toEqual([
+          { family: kept.family, role: "owner" },
+        ]);
+        expect(await store.listRecipes(kept.cookbook.id)).toHaveLength(1);
+        expect(await store.listRecipes(host.cookbookId)).toHaveLength(1);
+      });
+    });
+
     describe("recipes", () => {
       it("keeps every word as written (BOOK-1, BOOK-3, LANG-1)", async () => {
         const { cookbookId, person } = await addHost();

@@ -1,4 +1,5 @@
 import { Accounts } from "../core/accounts/accounts";
+import { Families } from "../core/families/families";
 import { Cookbooks } from "../core/recipes/cookbooks";
 import { openDataStore } from "./open-data-store";
 import { readSettings, type Settings } from "./settings";
@@ -7,6 +8,7 @@ import { readSettings, type Settings } from "./settings";
 export interface Site {
   settings: Settings;
   accounts: Accounts;
+  families: Families;
   cookbooks: Cookbooks;
 }
 
@@ -35,6 +37,7 @@ async function build(): Promise<Site> {
   return {
     settings,
     accounts: new Accounts(store, { setupCode }),
+    families: new Families(store),
     cookbooks: new Cookbooks(store),
   };
 }

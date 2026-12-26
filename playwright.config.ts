@@ -30,7 +30,7 @@ export default defineConfig({
       {
         name: `${name}-recipes`,
         use,
-        testMatch: /recipes/,
+        testMatch: /recipes|families/,
         dependencies: [name],
       },
     ];

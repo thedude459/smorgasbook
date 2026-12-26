@@ -3,6 +3,7 @@ export type AppErrorKind =
   | "invalid-input"
   | "not-signed-in"
   | "not-found"
+  | "not-allowed"
   | "changed-by-someone-else"
   | "limit-reached"
   | "service-unavailable";

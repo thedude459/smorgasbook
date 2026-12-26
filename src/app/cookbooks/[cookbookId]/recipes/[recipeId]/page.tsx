@@ -1,18 +1,29 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { openSite } from "../../../../../config/site";
+import { Form } from "../../../../../ui/form";
+import { copyRecipe } from "../../../../actions";
+import { getSignedIn } from "../../../../visitor";
 import { findRecipe } from "./find-recipe";
+
+const day = new Intl.DateTimeFormat("en", { dateStyle: "long" });
 
 type Props = PageProps<"/cookbooks/[cookbookId]/recipes/[recipeId]">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { cookbookId, recipeId } = await params;
-  const { content } = await findRecipe(cookbookId, recipeId);
-  return { title: content.title };
+  const { recipe } = await findRecipe(cookbookId, recipeId);
+  return { title: recipe.content.title };
 }
 
 export default async function RecipePage({ params }: Props) {
   const { cookbookId, recipeId } = await params;
-  const { content } = await findRecipe(cookbookId, recipeId);
+  const { recipe, credits } = await findRecipe(cookbookId, recipeId);
+  const { content } = recipe;
+  const { cookbooks } = await openSite();
+  const others = (await cookbooks.list(await getSignedIn())).filter(
+    (each) => each.id !== cookbookId,
+  );
   const facts = [
     ["Servings", content.servings],
     ["Preparation", content.prepTime],
@@ -67,6 +78,14 @@ export default async function RecipePage({ params }: Props) {
             </p>
           </>
         )}
+        {credits && (
+          <p className="note">
+            Added by {credits.addedBy ?? "someone who has left"} on{" "}
+            {day.format(recipe.addedAt)}.
+            {recipe.version > 1 &&
+              ` Last changed by ${credits.changedBy ?? "someone who has left"} on ${day.format(recipe.changedAt)}.`}
+          </p>
+        )}
       </article>
       <p>
         <Link
@@ -76,6 +95,29 @@ export default async function RecipePage({ params }: Props) {
           Edit recipe
         </Link>
       </p>
+      {others.length > 0 && (
+        <details>
+          <summary>Copy to another cookbook…</summary>
+          <p>
+            Later changes to one do not change the other. In a family’s
+            cookbook, everyone in the family can read and edit the copy.
+          </p>
+          <Form action={copyRecipe} submit="Copy recipe">
+            <input type="hidden" name="cookbookId" value={cookbookId} />
+            <input type="hidden" name="recipeId" value={recipeId} />
+            <label className="field">
+              <span>Copy it to</span>
+              <select name="toCookbookId">
+                {others.map(({ id, name }) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </Form>
+        </details>
+      )}
       <p>
         <Link href={`/cookbooks/${cookbookId}`}>Back to the cookbook</Link>
       </p>

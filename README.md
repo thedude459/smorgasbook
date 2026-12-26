@@ -6,7 +6,7 @@ A home for a family's recipes. Everyone has their own private cookbook, families
 
 It is designed to run on Vercel or in Docker, with your choice of database, scan storage and AI model, including free and local ones.
 
-**Status: before the first release (0.1.0).** So far people can be invited, sign in, and write recipes in their own cookbook. Family cookbooks and downloads come next. The app will be in beta until 1.0.0, so 0.x releases may bring breaking changes, but never lost recipes.
+**Status: before the first release (0.1.0).** So far people can be invited, sign in, and write recipes in their own and their families’ cookbooks. Undoing a delete and downloads come next. The app will be in beta until 1.0.0, so 0.x releases may bring breaking changes, but never lost recipes.
 
 The spec has three parts, and each depends on the one before:
 

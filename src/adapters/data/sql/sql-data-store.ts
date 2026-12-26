@@ -329,6 +329,16 @@ export class SqlDataStore implements DataStore {
     });
   }
 
+  async removeFamily(familyId: string): Promise<boolean> {
+    // The tables remove everything that belongs to it.
+    const removed = await this.db
+      .deleteFrom("families")
+      .where("id", "=", familyId)
+      .returning("id")
+      .executeTakeFirst();
+    return removed !== undefined;
+  }
+
   async findCookbook(cookbookId: string): Promise<Cookbook | null> {
     const row = await this.db
       .selectFrom("cookbooks")

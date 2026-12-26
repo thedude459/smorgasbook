@@ -45,3 +45,13 @@ export function watchForProblems(on: Page, problems: string[]): void {
     problems.push(`${message.text()} ${message.location().url}`);
   });
 }
+
+export async function fillAccount(
+  on: Page,
+  name: string,
+  { email, password }: { email: string; password: string },
+): Promise<void> {
+  await on.getByLabel("Your name").fill(name);
+  await on.getByLabel("Email address").fill(email);
+  await on.getByLabel("Choose a password").fill(password);
+}

@@ -30,6 +30,13 @@ export function RecipeList({ cookbook, recipes }: OpenCookbook) {
           Write a recipe
         </Link>
       </p>
+      {cookbook.owner.kind === "family" && (
+        <p>
+          <Link href={`/families/${cookbook.owner.familyId}`}>
+            Who is in this family
+          </Link>
+        </p>
+      )}
     </>
   );
 }

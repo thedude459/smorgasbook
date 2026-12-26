@@ -6,5 +6,5 @@ import { forPage, getSignedIn } from "../../../../visitor";
 export const findRecipe = cache(async (cookbookId: string, id: string) => {
   const person = await getSignedIn();
   const { cookbooks } = await openSite();
-  return forPage(() => cookbooks.findRecipe(person, cookbookId, id));
+  return forPage(() => cookbooks.openRecipe(person, cookbookId, id));
 });

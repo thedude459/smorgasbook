@@ -171,6 +171,13 @@ export interface DataStore {
     personId: string,
   ): Promise<"removed" | "missing" | "last-owner">;
 
+  /**
+   * Deletes a family with its cookbook, recipes, memberships and invitations.
+   *
+   * @returns `false` if there is no such family.
+   */
+  removeFamily(familyId: string): Promise<boolean>;
+
   findCookbook(cookbookId: string): Promise<Cookbook | null>;
   findCookbookOf(owner: CookbookOwner): Promise<Cookbook | null>;
 
