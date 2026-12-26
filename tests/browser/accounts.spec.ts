@@ -77,12 +77,25 @@ test("an invited person creates an account (ACC-1)", async () => {
   await expectGoodPage(guestPage, "My cookbook");
 });
 
+test("only the host sees which version runs", async () => {
+  // Tabs of their own, so that the other tests stay where they were
+  for (const [person, times] of [
+    [page, 1],
+    [guestPage, 0],
+  ] as const) {
+    const tab = await person.context().newPage();
+    await tab.goto("/account");
+    await expect(heading(tab)).toHaveText("Your account");
+    await expect(tab.getByText(/^Smorgasbook \d+\.\d+\.\d+ beta/)).toHaveCount(
+      times,
+    );
+    await tab.close();
+  }
+});
+
 test("only the host can open the list of people", async ({ browser }) => {
   await guestPage.getByRole("link", { name: "Account" }).click();
   await expectGoodPage(guestPage, "Your account");
-  await expect(
-    guestPage.getByText(/^Smorgasbook \d+\.\d+\.\d+ beta/),
-  ).toBeVisible();
   await expect(guestPage.getByRole("link", { name: "People" })).toHaveCount(0);
   expect((await guestPage.request.get("/people")).status()).toBe(404);
 
