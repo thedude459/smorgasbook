@@ -5,6 +5,7 @@
   "initial-version": "0.1.0",
   "bump-minor-pre-major": true,
   "prerelease": true,
+  "always-update": true,
   "packages": {
     ".": {
       "include-component-in-tag": false,
