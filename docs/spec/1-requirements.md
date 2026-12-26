@@ -35,12 +35,14 @@ Each requirement has an ID that tests and pull requests refer to.
 | ACC-3 | Guessing is slowed down | Repeated wrong passwords are blocked for a while |
 | ACC-4 | Recover a forgotten password | The host creates a one-time reset link and passes it on |
 | ACC-5 | The first account is the host's | It can be created only with a setup code from the site's settings |
-| ACC-6 | Leave the site | A person can delete their account and personal cookbook; the host can remove an account |
+| ACC-6 | Leave the site | A person can delete their account and personal cookbook; the host can remove an account. The host's own account stays, because nobody else could manage the site |
+| ACC-7 | Change your password | It needs the current one, and signs out every other device |
 | FAM-1 | Start a family | Any person can, and becomes its owner |
 | FAM-2 | Invite to a family | An owner's link lets a new or existing person join; it works once and expires after 7 days |
 | FAM-3 | Belong to several families | Each family's cookbook is separate |
 | FAM-4 | Remove or leave | Access ends at once; recipes already in the family cookbook stay |
 | FAM-5 | Always have an owner | The last owner must hand over before leaving |
+| FAM-6 | Delete a family | An owner can delete it with its cookbook, after a clear warning and an offer to download the cookbook first |
 
 ### Cookbooks and sharing
 

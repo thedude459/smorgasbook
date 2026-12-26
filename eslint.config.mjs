@@ -37,8 +37,8 @@ const config = [
     ["adapters", "config", "app", "ui"],
     [
       {
-        regex: "^(?!zod$|\\.)",
-        message: "src/core/ may use only itself and Zod.",
+        regex: "^(?!zod$|node:crypto$|\\.)",
+        message: "src/core/ may use only itself, Zod and node:crypto.",
       },
     ],
   ),

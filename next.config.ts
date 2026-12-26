@@ -1,5 +1,19 @@
 import type { NextConfig } from "next";
 
-const config: NextConfig = { poweredByHeader: false };
+const config: NextConfig = {
+  poweredByHeader: false,
+  headers: async () => [
+    {
+      source: "/:path*",
+      headers: [
+        // The secret in an invitation or reset link stays on this site.
+        { key: "Referrer-Policy", value: "same-origin" },
+        { key: "Strict-Transport-Security", value: "max-age=31536000" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "X-Robots-Tag", value: "noindex, nofollow" },
+      ],
+    },
+  ],
+};
 
 export default config;

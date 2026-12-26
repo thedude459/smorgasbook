@@ -1,0 +1,149 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { openSite } from "../config/site";
+import type { FormState } from "../ui/form-state";
+import { field, runForm } from "./run-form";
+import {
+  forgetSession,
+  getAddress,
+  getPerson,
+  getSessionSecret,
+  keepSession,
+} from "./visitor";
+
+// Anyone can call these directly, whatever the pages show. The rules in
+// `core/` decide whether the person may.
+
+export async function setUp(_: FormState, form: FormData): Promise<FormState> {
+  return runForm("set-up", async () => {
+    const { accounts } = await openSite();
+    const code = field(form, "code");
+    await keepSession(await accounts.setUp(code, newAccount(form)));
+    return { goTo: "/" };
+  });
+}
+
+export async function join(_: FormState, form: FormData): Promise<FormState> {
+  return runForm("join", async () => {
+    const { accounts } = await openSite();
+    const secret = field(form, "secret");
+    await keepSession(await accounts.join(secret, newAccount(form)));
+    return { goTo: "/" };
+  });
+}
+
+export async function signIn(_: FormState, form: FormData): Promise<FormState> {
+  return runForm("sign-in", async () => {
+    const { accounts } = await openSite();
+    const session = await accounts.signIn(
+      field(form, "email"),
+      field(form, "password"),
+      await getAddress(),
+    );
+    await keepSession(session);
+    return { goTo: "/" };
+  });
+}
+
+export async function signOut(): Promise<FormState> {
+  return runForm("sign-out", async () => {
+    const { accounts } = await openSite();
+    const secret = await getSessionSecret();
+    if (secret) await accounts.signOut(secret);
+    await forgetSession();
+    return { goTo: "/sign-in" };
+  });
+}
+
+export async function resetPassword(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return runForm("reset-password", async () => {
+    const { accounts } = await openSite();
+    const secret = field(form, "secret");
+    const password = field(form, "newPassword");
+    await keepSession(await accounts.resetPassword(secret, password));
+    return { goTo: "/" };
+  });
+}
+
+export async function changePassword(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return runForm("change-password", async () => {
+    const { accounts } = await openSite();
+    const session = await accounts.changePassword(
+      await getPerson(),
+      field(form, "password"),
+      field(form, "newPassword"),
+    );
+    await keepSession(session);
+    return {
+      done: "Your password is changed. Any other devices are signed out.",
+    };
+  });
+}
+
+export async function deleteOwnAccount(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return runForm("delete-own-account", async () => {
+    const { accounts } = await openSite();
+    await accounts.deleteOwnAccount(await getPerson(), field(form, "password"));
+    await forgetSession();
+    return { goTo: "/sign-in" };
+  });
+}
+
+export async function invite(): Promise<FormState> {
+  return runForm("invite", async () => {
+    const { accounts, settings } = await openSite();
+    const { secret } = await accounts.inviteToSite(await getPerson());
+    return {
+      done: "Send this link to one person. It works once, for 7 days, and is not shown again.",
+      link: `${settings.siteUrl}/join/${secret}`,
+    };
+  });
+}
+
+export async function createResetLink(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return runForm("create-reset-link", async () => {
+    const { accounts, settings } = await openSite();
+    const personId = field(form, "personId");
+    const { secret } = await accounts.createResetLink(
+      await getPerson(),
+      personId,
+    );
+    return {
+      done: "Send this link to them privately. It works once, for 1 day, and is not shown again.",
+      link: `${settings.siteUrl}/reset/${secret}`,
+    };
+  });
+}
+
+export async function removeAccount(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return runForm("remove-account", async () => {
+    const { accounts } = await openSite();
+    await accounts.removeAccount(await getPerson(), field(form, "personId"));
+    revalidatePath("/people");
+    return { done: "The account is removed." };
+  });
+}
+
+function newAccount(form: FormData) {
+  return {
+    name: field(form, "name"),
+    email: field(form, "email"),
+    password: field(form, "newPassword"),
+  };
+}

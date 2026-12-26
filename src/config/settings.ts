@@ -5,7 +5,15 @@ export type DatabaseSettings =
 /** What the host chose, after checking. */
 export interface Settings {
   database: DatabaseSettings;
+  /** Where people reach the site, without a slash at the end. */
+  siteUrl: string;
+  /** Lets the host create the first account, or `null` if not set. */
+  setupCode: string | null;
+  /** Whether a proxy reports visitors' real network addresses. */
+  behindProxy: boolean;
 }
+
+type Env = Readonly<Record<string, string | undefined>>;
 
 /** A setting the host has to fix before the app can run. */
 export class SettingsError extends Error {
@@ -27,15 +35,70 @@ export class SettingsError extends Error {
  * @param env - usually `process.env`
  * @throws SettingsError naming the setting to fix
  */
-export function readSettings(
-  env: Readonly<Record<string, string | undefined>>,
-): Settings {
-  return { database: readDatabase(env) };
+export function readSettings(env: Env): Settings {
+  return {
+    database: readDatabase(env),
+    siteUrl: readSiteUrl(env),
+    setupCode: readSetupCode(env),
+    behindProxy: readBehindProxy(env),
+  };
 }
 
-function readDatabase(
-  env: Readonly<Record<string, string | undefined>>,
-): DatabaseSettings {
+function readSiteUrl(env: Env): string {
+  const onVercel =
+    env.VERCEL_ENV === "production"
+      ? env.VERCEL_PROJECT_PRODUCTION_URL
+      : env.VERCEL_URL;
+  const value = env.SITE_URL?.trim() || (onVercel && `https://${onVercel}`);
+  if (!value) {
+    throw new SettingsError(
+      "SITE_URL",
+      "is missing. Use the address people type to reach the site, such as https://recipes.example.com",
+    );
+  }
+  const url = URL.canParse(value) ? new URL(value) : null;
+  if (
+    !url ||
+    !/^https?:$/.test(url.protocol) ||
+    url.href !== `${url.origin}/`
+  ) {
+    throw new SettingsError(
+      "SITE_URL",
+      "must be only an address, such as https://recipes.example.com",
+    );
+  }
+  const onThisComputer = ["localhost", "127.0.0.1"].includes(url.hostname);
+  if (url.protocol === "http:" && !onThisComputer) {
+    throw new SettingsError(
+      "SITE_URL",
+      "must start with https://, or anyone on the same network could read passwords.",
+    );
+  }
+  return url.origin;
+}
+
+function readSetupCode(env: Env): string | null {
+  const value = env.SETUP_CODE?.trim() ?? "";
+  if (value === "") return null;
+  if (value.length < 16 || new Set(value).size < 8) {
+    throw new SettingsError(
+      "SETUP_CODE",
+      "is too easy to guess. Use at least 16 random characters.",
+    );
+  }
+  return value;
+}
+
+function readBehindProxy(env: Env): boolean {
+  if (env.VERCEL) return true;
+  const value = env.BEHIND_PROXY?.trim() || "no";
+  if (value !== "yes" && value !== "no") {
+    throw new SettingsError("BEHIND_PROXY", "must be yes or no.");
+  }
+  return value === "yes";
+}
+
+function readDatabase(env: Env): DatabaseSettings {
   const value = env.DATABASE_URL?.trim() ?? "";
   if (value === "") {
     throw new SettingsError(

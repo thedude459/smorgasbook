@@ -97,7 +97,7 @@ smorgasbook/
 
 | Folder | May use |
 |---|---|
-| `core/` | Only itself and Zod |
+| `core/` | Only itself, Zod, and encryption from Node.js |
 | `ui/` | Itself, and types from `core/` |
 | `adapters/` | `core/` |
 | `config/` | `core/` and `adapters/` |
@@ -236,7 +236,7 @@ A release is a Git tag, a GitHub release with notes from `CHANGELOG.md`, marked 
 
 | Release | Delivers | Requirements |
 |---|---|---|
-| 0.1.0 | Accounts, personal and family cookbooks, copying, handwritten recipes, download and restore, on Postgres and SQLite, running on Vercel and Docker | ACC-1 to 6, FAM-1 to 5, SHR-1 to 4, BOOK-1 to 3, 8 to 10, LANG-1, HOST-1, 2, 5, 6, QUA-1, 2 |
+| 0.1.0 | Accounts, personal and family cookbooks, copying, handwritten recipes, download and restore, on Postgres and SQLite, running on Vercel and Docker | ACC-1 to 7, FAM-1 to 6, SHR-1 to 4, BOOK-1 to 3, 8 to 10, LANG-1, HOST-1, 2, 5, 6, QUA-1, 2 |
 | 0.2.0 | Share links, the guest page and printing | SHR-5 to 7, 9, BOOK-7 |
 | 0.3.0 | Attaching scans, on all three storage choices | SHR-8, BOOK-6, HOST-3, IMP-9 |
 | 0.4.0 | Import and checking, with Anthropic and OpenAI-compatible models, tested with real cards | IMP-1 to 8, 10, HOST-4, 7, 8, QUA-3 to 5 |

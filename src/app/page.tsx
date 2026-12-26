@@ -1,21 +1,26 @@
-import { connection } from "next/server";
+import { redirect } from "next/navigation";
+import { openSite } from "../config/site";
+import { getPerson } from "./visitor";
 
 export default async function HomePage() {
-  // Wait for a real request, so this page also proves that server code runs.
-  await connection();
-  const commit = process.env.VERCEL_GIT_COMMIT_SHA;
-
+  const person = await getPerson();
+  if (!person) {
+    const { accounts } = await openSite();
+    redirect((await accounts.needsSetUp()) ? "/setup" : "/sign-in");
+  }
   return (
-    <main>
-      <h1>Smorgasbook</h1>
-      <p>A little of everything, from everyone at the table.</p>
+    <>
+      <h1>Welcome, {person.name}</h1>
       <p>
-        The kitchen is still being built. If you can read this, the app is
-        running.
+        Your cookbook is ready, but you cannot add recipes yet. That comes next.
       </p>
-      <p className="build">
-        {commit ? `Commit ${commit.slice(0, 12)}` : "No commit information"}
-      </p>
-    </main>
+      {person.isHost && (
+        <p className="build">
+          Beta{" "}
+          {process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) ??
+            "without a commit"}
+        </p>
+      )}
+    </>
   );
 }

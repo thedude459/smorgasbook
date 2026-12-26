@@ -1,0 +1,43 @@
+import { randomBytes } from "node:crypto";
+import { redirect } from "next/navigation";
+import { SettingsError } from "../config/settings";
+import { AppError } from "../core/errors";
+import type { FormState } from "../ui/form-state";
+
+/**
+ * Runs what a form asks for, and turns problems into something to show.
+ *
+ * @param name - for the log, which never gets anything the person typed
+ * @param work - may return where to go next
+ */
+export async function runForm(
+  name: string,
+  work: () => Promise<FormState & { goTo?: string }>,
+): Promise<FormState> {
+  let result: FormState & { goTo?: string };
+  try {
+    result = await work();
+    console.info(`${name}: done`);
+  } catch (error) {
+    if (error instanceof AppError) {
+      console.info(`${name}: ${error.kind}`);
+      return { error: error.message };
+    }
+    if (error instanceof SettingsError) return { error: error.message };
+    const code = randomBytes(4).toString("hex");
+    // Not the whole error, because databases add the values to it.
+    const details = error instanceof Error ? error.stack : typeof error;
+    console.error(`${name}: failed, code ${code}`, details);
+    return {
+      error: `Something went wrong. If it keeps happening, tell your host this code: ${code}`,
+    };
+  }
+  if (result.goTo) redirect(result.goTo);
+  return result;
+}
+
+/** Reads one field of a form. A missing one is the same as an empty one. */
+export function field(form: FormData, name: string): string {
+  const value = form.get(name);
+  return typeof value === "string" ? value : "";
+}

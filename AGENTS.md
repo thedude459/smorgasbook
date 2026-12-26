@@ -17,7 +17,7 @@ Build only what the current release needs. The [build order](docs/spec/3-develop
 
 | Folder | Holds | May use |
 |---|---|---|
-| `src/core/` | Rules and ports | Only itself and Zod |
+| `src/core/` | Rules and ports | Only itself, Zod and `node:crypto` |
 | `src/ui/` | Shared parts of pages | Itself, and types from `core/` |
 | `src/adapters/` | Databases, scan storage, AI models | `core/` |
 | `src/config/` | Settings, and choosing adapters | `core/` and `adapters/` |
@@ -58,10 +58,19 @@ Use Node.js 24.
 | `npm run format` | Fixes layout |
 | `npm test` | Runs the tests |
 | `npm run check` | Runs every check that exists so far: layout, lint, types, tests with coverage, and build. Run it before each pull request |
+| `npm run test:browser` | Runs the browser and accessibility tests on the last build. Needs `npx playwright install chromium` once |
 
 Tests against Postgres are skipped unless `TEST_POSTGRES_URL` names a server where they may create and drop databases of their own. CI always runs them. Set it when you touch a data store. For example:
 
 ```sh
 docker run -d --name smorgasbook-test -p 5432:5432 -e POSTGRES_PASSWORD=postgres postgres:17
 export TEST_POSTGRES_URL=postgres://postgres:postgres@localhost:5432/postgres
+```
+
+To try the app, make a file named `.env.local`, then run `npm run dev`:
+
+```sh
+DATABASE_URL=file:/tmp/cookbook.db
+SITE_URL=http://localhost:3000
+SETUP_CODE=choose-16-or-more-characters
 ```

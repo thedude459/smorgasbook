@@ -1,0 +1,36 @@
+import { spawn } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createTestDatabase } from "../contract/test-postgres.ts";
+
+/** Runs the built app on an empty database, until Playwright stops it. */
+
+const [kind, port] = process.argv.slice(2);
+const folder = mkdtempSync(join(tmpdir(), "smorgasbook-"));
+const database =
+  kind === "postgres"
+    ? await createTestDatabase()
+    : { url: `file:${folder}/cookbook.db`, drop: async () => {} };
+
+const app = spawn(
+  process.execPath,
+  ["node_modules/next/dist/bin/next", "start", "--port", port!],
+  {
+    stdio: "inherit",
+    env: {
+      ...process.env,
+      DATABASE_URL: database.url,
+      SITE_URL: `http://localhost:${port}`,
+      SETUP_CODE: "only-for-browser-tests",
+    },
+  },
+);
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.on(signal, () => app.kill(signal));
+}
+app.on("exit", async () => {
+  await database.drop();
+  rmSync(folder, { recursive: true });
+  process.exit();
+});

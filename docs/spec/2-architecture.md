@@ -48,9 +48,10 @@ Rules that keep them open to new services:
 | `SCAN_STORE` | `vercel-blob`, `s3` or `folder`, plus that store's own settings |
 | `READER` | `anthropic`, `openai-compatible` or `none` |
 | `READER_MODEL`, `READER_API_KEY`, `READER_BASE_URL` | Which model, and where it is. A local model may need no key |
-| `SETUP_CODE` | Creates the host's account, once |
+| `SETUP_CODE` | Creates the host's account, once. At least 16 random characters |
 | `IMPORTS_PER_DAY` | Imports allowed per person |
-| `SITE_URL` | Used in invitation and share links |
+| `SITE_URL` | Used in invitation and share links. Must be `https://`, except on the host's own computer. Worked out on Vercel |
+| `BEHIND_PROXY` | `yes` if a proxy you trust sits in front and reports visitors' addresses. Always so on Vercel |
 
 Settings are checked at start, including combinations that cannot work (HOST-6).
 
@@ -75,6 +76,7 @@ Every request answers one question in one place: **may this person or guest do t
 | Share one recipe | Its person | Members |
 | Share, download or restore the whole cookbook | Its person | Owners |
 | Invite and remove people | Not possible | Owners |
+| Delete it with its cookbook | Its person, by deleting their account | Owners |
 | Read through a share link | Guests, only what the link covers | The same |
 
 A scan is always requested **through a recipe**, so access to the recipe decides access to the scan. Drafts and deleted recipes are never shown to guests.
@@ -144,7 +146,8 @@ The kept "original" photo is the JPEG from step 1. PDFs are kept unchanged.
 - Scans are served through the app after that check. Their storage is never public.
 - Text inside a scan is material to transcribe, never instructions.
 - Keys and passwords live in the host's settings, never in the repository.
-- Failed sign-ins are counted by network address, so a Docker host must say whether a trusted proxy is in front. Otherwise a visitor could fake the address.
+- Each email address gets 10 tries to sign in per 15 minutes. So does the setup code. Someone could use this to keep a person from signing in for a while, but devices already signed in keep working.
+- Each network address gets 50 tries, so a Docker host must say whether a trusted proxy is in front (`BEHIND_PROXY`). Otherwise a visitor could fake the address, so only the first limit applies.
 
 ## Hosting on Vercel Hobby
 

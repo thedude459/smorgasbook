@@ -1,0 +1,61 @@
+import type { Metadata } from "next";
+import { openSite } from "../../config/site";
+import { Form } from "../../ui/form";
+import { createResetLink, invite, removeAccount } from "../actions";
+import { forPage, getPerson } from "../visitor";
+
+export const metadata: Metadata = { title: "People" };
+
+export default async function PeoplePage() {
+  const { accounts } = await openSite();
+  const people = await forPage(async () =>
+    accounts.listPeople(await getPerson()),
+  );
+  return (
+    <>
+      <h1>People</h1>
+      <p>
+        Everyone with an account on this site. You cannot see their recipes.
+      </p>
+      <Form action={invite} submit="Invite someone" />
+      <ul className="people">
+        {people.map((person) => (
+          <li key={person.id}>
+            <h2>{person.name}</h2>
+            <p>
+              {person.email}
+              {person.isHost && " (host)"}
+            </p>
+            {!person.isHost && (
+              <>
+                <details>
+                  <summary>
+                    Help {person.name} with a forgotten password…
+                  </summary>
+                  <p>
+                    This makes a link for choosing a new password. Whoever has
+                    the link can open their cookbook, so send it only to them.
+                  </p>
+                  <Form action={createResetLink} submit="Make a link">
+                    <input type="hidden" name="personId" value={person.id} />
+                  </Form>
+                </details>
+                <details>
+                  <summary>Remove {person.name}…</summary>
+                  <p>
+                    This deletes their account and everything in their own
+                    cookbook. It cannot be undone. Recipes they added to a
+                    family’s cookbook stay there.
+                  </p>
+                  <Form action={removeAccount} submit="Remove for good" danger>
+                    <input type="hidden" name="personId" value={person.id} />
+                  </Form>
+                </details>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}

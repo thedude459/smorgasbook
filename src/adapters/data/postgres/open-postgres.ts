@@ -1,3 +1,4 @@
+import { attachDatabasePool } from "@vercel/functions";
 import { Kysely, PostgresAdapter, PostgresDialect, sql } from "kysely";
 import { Pool } from "pg";
 import type { DataStore } from "../../../core/ports/data-store";
@@ -34,9 +35,13 @@ export async function openPostgres(url: string): Promise<DataStore> {
     // Vercel runs many copies of the app, and small databases allow few
     // connections.
     max: 5,
+    idleTimeoutMillis: 5_000,
     connectionTimeoutMillis: 10_000,
     query_timeout: 15_000,
   });
+  // Vercel pauses the app between visits. This closes idle connections first,
+  // so that they are not left open. Elsewhere it does nothing.
+  attachDatabasePool(pool);
   // Without a listener, losing an idle connection would stop the whole app.
   // The pool replaces the connection when it is next needed.
   pool.on("error", (error) => {
