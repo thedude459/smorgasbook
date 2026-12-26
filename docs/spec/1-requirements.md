@@ -127,6 +127,11 @@ Families cook in more than one language, so recipes do too.
 | BOOK-9 | Put it back | That download restores into a cookbook on any supported database and storage |
 | BOOK-10 | Undo a delete | A deleted recipe can be restored for 30 days |
 | BOOK-11 | Add a photo of the dish | It shows on the recipe and in the cookbook. A recipe without one looks just as finished |
+| BOOK-12 | Write ingredients and steps row by row | Each has a box of its own. Rows can be added, moved, removed with an undo, and put under headings such as "For the sauce". Enter starts the next row, and pasting a list makes a row of each line |
+| BOOK-13 | Less to type | Typing "but" offers *butter*; fractions, names already in the cookbook, and common servings and times are one tap away. Anything else can still be typed. Suggestions come only from a built-in list and cookbooks the person can see, and work with no AI model |
+| BOOK-14 | Mistakes are easy to find | Every problem is explained beside its own box, and nothing typed is lost |
+| BOOK-15 | Harmless text only | Invisible characters that could mislead a reader are removed on saving, also from a restored file. Accents, other alphabets and emoji stay |
+| BOOK-16 | A cookbook cannot fill up the site | It holds at most 5,000 recipes, each with at most 300 ingredients and 300 steps, also when restoring or copying. The message says which limit was reached. Recipes saved before the limits stay readable and can still be edited |
 
 ### Hosting
 
