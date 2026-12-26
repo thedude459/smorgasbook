@@ -1,6 +1,8 @@
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
+import { describeCookie } from "../config/cookies";
+import { isFormToken, makeFormToken } from "../config/form-token";
 import { readSettings } from "../config/settings";
 import { openSite } from "../config/site";
 import { visitorAddress } from "../config/visitor-address";
@@ -46,12 +48,12 @@ export async function getAddress(): Promise<string | null> {
 }
 
 export async function getSessionSecret(): Promise<string | null> {
-  const { name } = sessionCookie();
+  const { name } = describeCookie("session");
   return (await cookies()).get(name)?.value ?? null;
 }
 
 export async function keepSession(session: Session): Promise<void> {
-  const { name, secure } = sessionCookie();
+  const { name, secure } = describeCookie("session");
   (await cookies()).set(name, session.secret, {
     expires: session.expiresAt,
     httpOnly: true,
@@ -62,14 +64,23 @@ export async function keepSession(session: Session): Promise<void> {
 }
 
 export async function forgetSession(): Promise<void> {
-  const { name, secure } = sessionCookie();
+  const { name, secure } = describeCookie("session");
   (await cookies()).set(name, "", { maxAge: 0, path: "/", secure });
 }
 
-/** Settings allow a site without HTTPS only on the host's own computer. */
-function sessionCookie(): { name: string; secure: boolean } {
-  const { siteUrl } = readSettings(process.env);
-  const secure = siteUrl.startsWith("https:");
-  // Browsers accept this prefix only from this exact site, over HTTPS.
-  return { name: secure ? "__Host-session" : "session", secure };
+/** Makes the token for the forms on one page. */
+export async function getFormToken(): Promise<string> {
+  const key = await getFormKey();
+  return key ? makeFormToken(key) : "";
+}
+
+/** @returns whether a form came from one of our own pages */
+export async function isOurForm(token: string): Promise<boolean> {
+  return isFormToken(await getFormKey(), token);
+}
+
+/** The key is set by `src/proxy.ts`, before any page is made. */
+async function getFormKey(): Promise<string | undefined> {
+  const { name } = describeCookie("form-key");
+  return (await cookies()).get(name)?.value;
 }

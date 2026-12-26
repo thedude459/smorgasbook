@@ -55,7 +55,10 @@ Stand-ins cannot show how well handwriting is read. Before 0.4.0, and whenever t
 - Unit, access, contract and browser tests, with at least 80% of `core/` and `adapters/` covered
 - Automated accessibility checks on every page
 - A production build and a Docker image build
-- CodeQL for security mistakes, and a scan for secrets
+- CodeQL for security mistakes in the code, zizmor for those in the workflows, and a scan for secrets
+- A check that every package is the one its maintainer published
+
+Every week, OWASP ZAP also attacks a throwaway copy of the app, as a stranger who is not signed in. It never touches a real site. What it finds is fixed, not ignored.
 
 GitHub Actions runs them all, and Dependabot reports vulnerable packages and proposes updates every week. New versions wait 7 days, or 21 for major ones, so that others find bad releases first. Security fixes do not wait.
 
@@ -171,7 +174,7 @@ We follow the [OWASP ASVS](https://owasp.org/www-project-application-security-ve
 | Guessing | Limits on sign-in, invitations, resets, share links and imports |
 | Bots and floods | Visitors who are not signed in do not reach the database, storage or an AI model just by opening a page. A test checks every page. Exceptions are listed there with a reason |
 | Leaked secrets | Only in settings, never in code, logs, error messages or pages. The app refuses weak ones at start |
-| Risky dependencies | Lock file, Dependabot, and GitHub Actions pinned to exact versions |
+| Risky dependencies | Lock file, checked signatures, Dependabot, and GitHub Actions pinned to exact versions |
 | The container | Runs without administrator rights and holds only what the app needs |
 
 Also:

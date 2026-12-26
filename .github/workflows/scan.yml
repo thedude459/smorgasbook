@@ -1,0 +1,50 @@
+name: Scan
+
+# Attacks a throwaway copy of the app every week, the way a stranger could.
+# Never point this at a real site: it sends thousands of harmful requests.
+
+on:
+  schedule:
+    - cron: "17 6 * * 4"
+  workflow_dispatch:
+  # Only to try changes to the scan itself
+  pull_request:
+    paths: [.github/workflows/scan.yml]
+
+permissions: {}
+
+jobs:
+  zap:
+    name: zap
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Start a copy with an empty database
+        run: |
+          node tests/browser/serve.ts sqlite 3101 &
+          curl --retry 30 --retry-delay 1 --retry-connrefused --fail \
+            --silent --show-error --output /dev/null \
+            http://localhost:3101/sign-in
+      - uses: zaproxy/action-full-scan@3c58388149901b9a03b7718852c5ba889646c27c # v0.13.0
+        with:
+          target: http://localhost:3101
+          cmd_options: "-m 2 -T 10"
+          fail_action: true
+          allow_issue_writing: false
+      - name: Show what it found
+        if: always()
+        run: |
+          if [ -f report_md.md ]; then tee -a "$GITHUB_STEP_SUMMARY" < report_md.md; fi

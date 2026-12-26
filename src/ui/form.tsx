@@ -3,6 +3,7 @@
 import { startTransition, useActionState, type ReactNode } from "react";
 import { CopyLink } from "./copy-link";
 import type { FormState } from "./form-state";
+import { FormTokenField } from "./form-token";
 
 /**
  * A form that keeps what someone typed when it cannot be saved. It also works
@@ -30,6 +31,7 @@ export function Form({
         if (!isSending) startTransition(() => send(form));
       }}
     >
+      <FormTokenField />
       {children}
       {state.error && (
         <p role="alert" className="error">

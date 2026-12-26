@@ -18,7 +18,7 @@ import {
 // `core/` decide whether the person may.
 
 export async function setUp(_: FormState, form: FormData): Promise<FormState> {
-  return runForm("set-up", async () => {
+  return runForm("set-up", form, async () => {
     const { accounts } = await openSite();
     const code = field(form, "code");
     await keepSession(await accounts.setUp(code, newAccount(form)));
@@ -27,7 +27,7 @@ export async function setUp(_: FormState, form: FormData): Promise<FormState> {
 }
 
 export async function join(_: FormState, form: FormData): Promise<FormState> {
-  return runForm("join", async () => {
+  return runForm("join", form, async () => {
     const { accounts, families } = await openSite();
     const secret = field(form, "secret");
     const invitation = await families.findInvitation(secret);
@@ -37,7 +37,7 @@ export async function join(_: FormState, form: FormData): Promise<FormState> {
 }
 
 export async function signIn(_: FormState, form: FormData): Promise<FormState> {
-  return runForm("sign-in", async () => {
+  return runForm("sign-in", form, async () => {
     const { accounts } = await openSite();
     const session = await accounts.signIn(
       field(form, "email"),
@@ -52,8 +52,8 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   });
 }
 
-export async function signOut(): Promise<FormState> {
-  return runForm("sign-out", async () => {
+export async function signOut(form: FormData): Promise<FormState> {
+  return runForm("sign-out", form, async () => {
     const { accounts } = await openSite();
     const secret = await getSessionSecret();
     if (secret) await accounts.signOut(secret);
@@ -66,7 +66,7 @@ export async function resetPassword(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  return runForm("reset-password", async () => {
+  return runForm("reset-password", form, async () => {
     const { accounts } = await openSite();
     const secret = field(form, "secret");
     const password = field(form, "newPassword");
@@ -80,7 +80,7 @@ export async function changePassword(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  return runForm("change-password", async () => {
+  return runForm("change-password", form, async () => {
     const { accounts } = await openSite();
     const person = requireSignedIn(await getPerson());
     const password = field(form, "newPassword");
@@ -96,7 +96,7 @@ export async function deleteOwnAccount(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  return runForm("delete-own-account", async () => {
+  return runForm("delete-own-account", form, async () => {
     const { accounts } = await openSite();
     await accounts.deleteOwnAccount(await getPerson(), field(form, "password"));
     await forgetSession();
@@ -104,8 +104,8 @@ export async function deleteOwnAccount(
   });
 }
 
-export async function invite(): Promise<FormState> {
-  return runForm("invite", async () => {
+export async function invite(_: FormState, form: FormData): Promise<FormState> {
+  return runForm("invite", form, async () => {
     const { accounts, settings } = await openSite();
     const { secret } = await accounts.inviteToSite(await getPerson());
     return {
@@ -119,7 +119,7 @@ export async function createResetLink(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  return runForm("create-reset-link", async () => {
+  return runForm("create-reset-link", form, async () => {
     const { accounts, settings } = await openSite();
     const personId = field(form, "personId");
     const { secret } = await accounts.createResetLink(
@@ -137,7 +137,7 @@ export async function removeAccount(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  return runForm("remove-account", async () => {
+  return runForm("remove-account", form, async () => {
     const { accounts } = await openSite();
     await accounts.removeAccount(await getPerson(), field(form, "personId"));
     revalidatePath("/people");
@@ -149,7 +149,7 @@ export async function addRecipe(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  return runForm("add-recipe", async () => {
+  return runForm("add-recipe", form, async () => {
     const { cookbooks } = await openSite();
     const person = await getPerson();
     const cookbookId = field(form, "cookbookId");
@@ -162,7 +162,7 @@ export async function editRecipe(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  return runForm("edit-recipe", async () => {
+  return runForm("edit-recipe", form, async () => {
     const { cookbooks } = await openSite();
     const edited = {
       cookbookId: field(form, "cookbookId"),
@@ -178,7 +178,7 @@ export async function copyRecipe(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  return runForm("copy-recipe", async () => {
+  return runForm("copy-recipe", form, async () => {
     const { cookbooks } = await openSite();
     const from = {
       cookbookId: field(form, "cookbookId"),
@@ -194,7 +194,7 @@ export async function startFamily(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  return runForm("start-family", async () => {
+  return runForm("start-family", form, async () => {
     const { families } = await openSite();
     const id = await families.start(await getPerson(), field(form, "name"));
     return { goTo: `/families/${id}` };
@@ -205,7 +205,7 @@ export async function joinFamily(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  return runForm("join-family", async () => {
+  return runForm("join-family", form, async () => {
     const { families } = await openSite();
     await families.join(await getPerson(), field(form, "secret"));
     return { goTo: "/families" };
@@ -216,7 +216,7 @@ export async function inviteToFamily(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  return runForm("invite-to-family", async () => {
+  return runForm("invite-to-family", form, async () => {
     const { families, settings } = await openSite();
     const familyId = field(form, "familyId");
     const { secret } = await families.invite(await getPerson(), familyId);
@@ -231,7 +231,7 @@ export async function setFamilyRole(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  return runForm("set-family-role", async () => {
+  return runForm("set-family-role", form, async () => {
     const { families } = await openSite();
     const familyId = field(form, "familyId");
     const personId = field(form, "personId");
@@ -246,7 +246,7 @@ export async function removeFamilyMember(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  return runForm("remove-family-member", async () => {
+  return runForm("remove-family-member", form, async () => {
     const { families } = await openSite();
     const familyId = field(form, "familyId");
     const personId = field(form, "personId");
@@ -260,7 +260,7 @@ export async function leaveFamily(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  return runForm("leave-family", async () => {
+  return runForm("leave-family", form, async () => {
     const { families } = await openSite();
     await families.leave(await getPerson(), field(form, "familyId"));
     return { goTo: "/families" };
@@ -271,7 +271,7 @@ export async function deleteFamily(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  return runForm("delete-family", async () => {
+  return runForm("delete-family", form, async () => {
     const { families } = await openSite();
     const familyId = field(form, "familyId");
     await families.delete(await getPerson(), familyId, field(form, "name"));

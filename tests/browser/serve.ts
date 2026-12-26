@@ -2,7 +2,6 @@ import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createTestDatabase } from "../contract/test-postgres.ts";
 
 /** Runs the built app on an empty database, until Playwright stops it. */
 
@@ -11,10 +10,16 @@ const folder = mkdtempSync(join(tmpdir(), "smorgasbook-"));
 const drop = async () => {};
 const database =
   kind === "postgres"
-    ? await createTestDatabase()
+    ? await openPostgres()
     : kind === "sqlite"
       ? { url: `file:${folder}/cookbook.db`, drop }
       : { url: "postgres://nobody@127.0.0.1:1/unreachable", drop };
+
+/** Loaded only when used, because it insists on a Postgres server in CI. */
+async function openPostgres() {
+  const { createTestDatabase } = await import("../contract/test-postgres.ts");
+  return createTestDatabase();
+}
 
 const app = spawn(
   process.execPath,
