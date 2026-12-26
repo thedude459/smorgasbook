@@ -39,13 +39,15 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build --file docker/Dockerfile --tag smorgasbook .
-      - uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+      # Its version tags were hijacked in March 2026, so it matters here above all
+      # that this names an exact commit. That also decides Trivy's version.
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image: smorgasbook
-          severity-cutoff: high
+          image-ref: smorgasbook
+          severity: HIGH,CRITICAL
           # Fails only on what an update can solve.
-          only-fixed: true
-          output-format: table
+          ignore-unfixed: true
+          exit-code: 1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: package.json
