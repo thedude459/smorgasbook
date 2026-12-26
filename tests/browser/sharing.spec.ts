@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import {
   alertOn,
   expectGoodPage,
@@ -7,6 +7,18 @@ import {
   row,
   watchForProblems,
 } from "./helpers";
+
+/** Looks at a recipe the way it goes on paper. */
+async function expectCleanPrint(page: Page, line: string): Promise<void> {
+  await page.emulateMedia({ media: "print" });
+  await expect(heading(page)).toBeVisible();
+  await expect(page.getByText(line)).toBeVisible();
+  for (const role of ["button", "checkbox", "navigation", "link"] as const) {
+    await expect(page.getByRole(role)).toHaveCount(0);
+  }
+  await expect(page.locator("summary:visible")).toHaveCount(0);
+  await page.emulateMedia({ media: null });
+}
 
 test("a guest reads what a link opens, until it is turned off (SHR-5 to SHR-7)", async ({
   browser,
@@ -41,9 +53,28 @@ test("a guest reads what a link opens, until it is turned off (SHR-5 to SHR-7)",
   });
   await expectGoodPage(guest, "Test plum cake");
   await guest.getByRole("checkbox", { name: "plums" }).check();
-  await expect(guest.getByRole("button")).toHaveCount(0);
+  await expect(guest.getByRole("button")).toHaveText(["Print this recipe"]);
   await expect(guest.getByRole("link")).toHaveCount(0);
   expect(await guest.content()).not.toMatch(/Test Sharer|hidden stew/);
+
+  // On paper there is nothing to press, and ticks are gone (BOOK-7, SHR-9).
+  const rootSize = await guest.evaluate(
+    () => getComputedStyle(document.documentElement).fontSize,
+  );
+  expect(rootSize).toBe("20px");
+  await guest.evaluate(() => {
+    window.print = () => document.body.setAttribute("data-printed", "yes");
+  });
+  await guest.getByRole("button", { name: "Print this recipe" }).click();
+  await expect(guest.locator("body")).toHaveAttribute("data-printed", "yes");
+  await expectCleanPrint(guest, "plums");
+
+  await expectCleanPrint(page, "plums");
+  await page.getByRole("link", { name: "Show it as a QR code" }).click();
+  await expectGoodPage(page, "Test plum cake");
+  await expect(
+    page.getByRole("img", { name: "QR code that opens Test plum cake" }),
+  ).toBeVisible();
 
   await page.goto("/");
   await page.getByText("More…").click();

@@ -48,3 +48,7 @@ Open the recipe and press **Copy to another cookbook…**. The copy stands on it
 At the end of the recipe, press **Delete this recipe…**. In a family's cookbook, it disappears for everyone.
 
 You can bring it back for 30 days. Open the cookbook, then **More…** and **Deleted recipes**.
+
+## Print a recipe
+
+Open it and press **Print recipe**. Buttons and menus stay off the paper. To keep a file instead, choose to save as PDF in the window that opens.

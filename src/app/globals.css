@@ -41,7 +41,7 @@ main > .wide {
 }
 
 /* Without a menu, such as when signing in, the page is one column. */
-body:not(:has(> header)) main {
+body:not(:has(> header, .guest)) main {
   max-width: 37.5rem;
 }
 
@@ -69,6 +69,15 @@ a {
 :focus-visible {
   outline: 3px solid var(--berry);
   outline-offset: 3px;
+}
+
+/* Everything grows with the root, so guests get larger text and buttons. */
+html:has(.guest) {
+  font-size: 125%;
+}
+
+.guest > button {
+  margin-bottom: 1rem;
 }
 
 /* Menu */
@@ -633,5 +642,68 @@ summary {
   main form > button {
     flex: 1 1 100%;
     width: 100%;
+  }
+}
+
+.qr-code {
+  display: block;
+  width: 100%;
+  max-width: 18rem;
+}
+
+/* A recipe on paper: dark on white, with nothing to press. */
+@media print {
+  :root {
+    color-scheme: light;
+  }
+
+  body > header,
+  button,
+  details,
+  .actions,
+  .back,
+  .note,
+  .plate,
+  .recipe input {
+    display: none;
+  }
+
+  main,
+  body:not(:has(> header, .guest)) main {
+    max-width: none;
+    padding: 0;
+  }
+
+  /* Boxes to tick become dots, also where one was ticked. */
+  .recipe ul {
+    padding-left: 1.25rem;
+    list-style: disc;
+  }
+
+  .recipe label,
+  .recipe ol li {
+    padding: 0.1875rem 0;
+  }
+
+  .recipe label:has(:checked) {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* A list that scrolls on screen would be cut off. */
+  .cooking > :first-child:not(:only-child) {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+
+  li {
+    break-inside: avoid;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
   }
 }

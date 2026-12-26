@@ -19,6 +19,10 @@ Open the cookbook, then **More…** and **Share by link**. In a family's cookboo
 
 Recipes you add later can be read through the same link.
 
+## Print a QR code
+
+Under the link, press **Show it as a QR code to print**. A phone's camera opens the recipe from the paper. Turning the link off also stops the code.
+
 ## Turn a link off
 
 Press **Turn off the link** in the same place. It stops working at once, for everyone. If you share again, you get a different link.

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { looksLikeSecret } from "../../../../../core/accounts/secrets";
 import { BackLink } from "../../../../../ui/back-link";
+import { PrintButton } from "../../../../../ui/print-button";
 import { RecipeArticle } from "../../../../cookbooks/recipe-article";
 import { forPage } from "../../../../visitor";
 import { withSite } from "../../../../with-site";
@@ -21,6 +22,7 @@ export default async function SharedRecipePage({
     return (
       <>
         <BackLink href={`/shared/${secret}`}>Back to the recipes</BackLink>
+        <PrintButton>Print this recipe</PrintButton>
         <RecipeArticle content={content} />
       </>
     );

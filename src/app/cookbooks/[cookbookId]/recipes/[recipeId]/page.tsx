@@ -4,6 +4,7 @@ import { openSite } from "../../../../../config/site";
 import { BackLink } from "../../../../../ui/back-link";
 import { Select } from "../../../../../ui/field";
 import { Form } from "../../../../../ui/form";
+import { PrintButton } from "../../../../../ui/print-button";
 import { copyRecipe, deleteRecipe } from "../../../../actions";
 import { forPage, getSignedIn } from "../../../../visitor";
 import { RecipeArticle } from "../../../recipe-article";
@@ -59,6 +60,7 @@ export default async function RecipePage({ params }: Props) {
         >
           Edit recipe
         </Link>
+        <PrintButton>Print recipe</PrintButton>
       </p>
       <details>
         <summary>{secret ? "Shared by link…" : "Share by link…"}</summary>
