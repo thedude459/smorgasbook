@@ -3,7 +3,7 @@ name: smorgasbook
 
 services:
   app:
-    image: ghcr.io/thedude459/smorgasbook:0.0.0 # x-release-please-version
+    image: ghcr.io/thedude459/smorgasbook:0.1.0 # x-release-please-version
     restart: unless-stopped
     environment:
       SITE_URL: https://${DOMAIN:?Set DOMAIN in docker/.env}
