@@ -21,20 +21,39 @@ async function openPostgres() {
   return createTestDatabase();
 }
 
-const app = spawn(
-  process.execPath,
-  ["node_modules/next/dist/bin/next", "start", "--port", port!],
-  {
-    stdio: "inherit",
-    env: {
-      ...process.env,
-      DATABASE_URL: database.url,
-      SITE_URL: `http://localhost:${port}`,
-      // While it is set, the sign-in page may ask whether the site is new.
-      SETUP_CODE: kind === "no-database" ? "" : "only-for-browser-tests",
-    },
-  },
-);
+const settings = {
+  DATABASE_URL: database.url,
+  SITE_URL: `http://localhost:${port}`,
+  // While it is set, the sign-in page may ask whether the site is new.
+  SETUP_CODE: kind === "no-database" ? "" : "only-for-browser-tests",
+};
+const image = process.env.TEST_IMAGE;
+const app = image
+  ? spawn("docker", inDocker(image), { stdio: "inherit" })
+  : spawn(
+      process.execPath,
+      ["node_modules/next/dist/bin/next", "start", "--port", port!],
+      { stdio: "inherit", env: { ...process.env, ...settings } },
+    );
+
+/** As strict as in `docker/compose.yaml`. */
+function inDocker(name: string): string[] {
+  const { DATABASE_URL, ...others } = settings;
+  const environment = {
+    ...others,
+    PORT: port,
+    // A file goes where the image keeps it.
+    ...(DATABASE_URL.startsWith("file:") ? {} : { DATABASE_URL }),
+  };
+  return [
+    ...["run", "--rm", "--init", "--network=host"],
+    ...["--read-only", "--tmpfs=/tmp", "--cap-drop=ALL"],
+    "--security-opt=no-new-privileges:true",
+    ...Object.entries(environment).map(([key, value]) => `-e${key}=${value}`),
+    name,
+  ];
+}
+
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, () => app.kill(signal));
 }

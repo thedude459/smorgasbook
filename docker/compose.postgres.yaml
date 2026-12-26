@@ -1,0 +1,26 @@
+# Adds a Postgres database, for hosts who prefer it to a file:
+# docker compose -f compose.yaml -f compose.postgres.yaml up -d
+services:
+  app:
+    environment:
+      DATABASE_URL: postgres://smorgasbook:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in docker/.env}@postgres/smorgasbook
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Has no port, so only the app can reach it.
+  postgres:
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: smorgasbook
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -U smorgasbook
+      interval: 5s
+    security_opt: [no-new-privileges:true]
+
+volumes:
+  postgres:

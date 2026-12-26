@@ -54,7 +54,7 @@ Stand-ins cannot show how well handwriting is read. Before 0.4.0, and whenever t
 - Prettier, ESLint, Knip and strict type checking
 - Unit, access, contract and browser tests, with at least 80% of `core/` and `adapters/` covered
 - Automated accessibility checks on every page
-- A production build and a Docker image build
+- A production build, and a Docker image that has no known serious vulnerability with a fix and passes the browser tests
 - CodeQL for security mistakes in the code, zizmor for those in the workflows, and a scan for secrets
 - A check that every package is the one its maintainer published
 

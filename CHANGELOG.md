@@ -13,4 +13,5 @@ What families and hosts will notice. Versions follow [semantic versioning](https
 - Undo a delete: a deleted recipe can be restored for 30 days.
 - Download and restore: take a whole cookbook out as one file that opens in any browser, and put it back into any cookbook. Restoring only adds recipes. Files of up to 4 MB can be restored.
 - A look of its own: lingonberry red on white, a coloured plate for everyone a recipe comes from, tabs for switching cookbooks, and ingredients you can tick off while cooking.
+- Docker: run it on your own server with HTTPS, on a file or on Postgres.
 - Settings: `DATABASE_URL`, `SITE_URL`, `SETUP_CODE` and `BEHIND_PROXY`. A wrong one is named on the page and in the log. Connections to a database over a network are always encrypted and checked.

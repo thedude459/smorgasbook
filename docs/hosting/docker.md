@@ -1,0 +1,107 @@
+# Run Smorgasbook in Docker
+
+This runs Smorgasbook on your own server, with the recipes in one file on its disk. It needs no paid service.
+
+Until the first release, you build it yourself from the source.
+
+## What you need
+
+- A computer that is always on, with [Docker](https://docs.docker.com/engine/install/) and at least 2 GB of memory
+- A domain name, such as `recipes.example.com`, that points to it
+- Ports 80 and 443 open to the internet, for people to reach it and to get the certificate for HTTPS
+
+## Start it
+
+```bash
+git clone https://github.com/thedude459/smorgasbook.git
+cd smorgasbook/docker
+cp .env.example .env
+```
+
+Open `.env` and fill in `DOMAIN` and `SETUP_CODE`. Make the setup code with `openssl rand -hex 16`. Then:
+
+```bash
+docker compose up -d
+```
+
+The first start takes a few minutes. Go to `https://` your domain `/setup`, and create your account with the setup code. Then empty `SETUP_CODE` in `.env` and run `docker compose up -d` again.
+
+If something is wrong, `docker compose logs app` names the setting to fix.
+
+### Only try it out
+
+On your own computer, without a domain:
+
+```bash
+docker build -f docker/Dockerfile -t smorgasbook .
+docker run --rm -p 127.0.0.1:3000:3000 -e SITE_URL=http://localhost:3000 \
+  -e SETUP_CODE=$(openssl rand -hex 16 | tee /dev/stderr) smorgasbook
+```
+
+It shows the setup code. Open <http://localhost:3000/setup>. Everything is deleted when you stop it.
+
+### Without opening your home network
+
+Smorgasbook needs HTTPS everywhere except on the computer it runs on. If you would rather not open ports at home, a private network or tunnel that provides HTTPS can take the place of the `https` part of `compose.yaml`. Set `SITE_URL` to the address it gives you. We have not tested one yet.
+
+## Back up
+
+**Do this before every update, and regularly.** The backup holds everyone's recipes and accounts, so keep it somewhere safe that is not this computer.
+
+In the `docker` folder:
+
+```bash
+docker compose stop app
+docker run --rm -v smorgasbook_data:/data:ro -v "$PWD":/backup busybox \
+  tar czf /backup/smorgasbook.tar.gz -C /data .
+docker compose start app
+```
+
+To put it back, which **replaces everything that is there now**:
+
+```bash
+docker compose stop app
+docker run --rm -v smorgasbook_data:/data -v "$PWD":/backup:ro busybox \
+  sh -c "tar tzf /backup/smorgasbook.tar.gz >/dev/null && rm -rf /data/* && tar xzf /backup/smorgasbook.tar.gz -C /data"
+docker compose start app
+```
+
+Anyone can also download their own cookbook in the app, under "More…".
+
+## Update
+
+Back up first. Then, in the `docker` folder:
+
+```bash
+git pull
+docker compose up -d --build
+```
+
+The database is brought up to date when the app starts. An older version cannot always read it afterwards, so to go back, restore the backup too.
+
+## Use Postgres instead
+
+A file is enough for a family. If you prefer Postgres, fill in `POSTGRES_PASSWORD` in `.env` with `openssl rand -hex 24`, and add both files to every command:
+
+```bash
+docker compose -f compose.yaml -f compose.postgres.yaml up -d
+```
+
+To back it up:
+
+```bash
+docker compose -f compose.yaml -f compose.postgres.yaml exec -T postgres \
+  pg_dump -U smorgasbook smorgasbook > smorgasbook.sql
+```
+
+Changing from one to the other does not move accounts. Download the cookbooks first, and restore them after.
+
+For a Postgres server elsewhere, set `DATABASE_URL` for the app in `compose.yaml`. The connection must be encrypted.
+
+## How it is protected
+
+- The app does not run as an administrator, cannot change its own files, and has no shell or package manager for an intruder to use.
+- Only the `https` part is open to the network. It gets and renews the certificate.
+- The recipes are not encrypted on the disk by Smorgasbook. Turn on disk encryption on the computer itself.
+
+All settings are in [Architecture](../spec/2-architecture.md#settings).
