@@ -4,6 +4,10 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /
+    commit-message:
+      prefix: "fix"
+      prefix-development: "chore"
+      include: scope
     schedule:
       interval: weekly
       day: monday
@@ -46,6 +50,9 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
+    commit-message:
+      prefix: "ci"
+      include: scope
     schedule:
       interval: weekly
       day: monday
@@ -57,6 +64,9 @@ updates:
 
   - package-ecosystem: docker
     directory: /docker
+    commit-message:
+      prefix: "fix"
+      include: scope
     schedule:
       interval: weekly
       day: monday
@@ -69,6 +79,9 @@ updates:
 
   - package-ecosystem: docker-compose
     directory: /docker
+    commit-message:
+      prefix: "fix"
+      include: scope
     schedule:
       interval: weekly
       day: monday

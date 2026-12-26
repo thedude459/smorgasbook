@@ -22,13 +22,14 @@ Status: **agreed**. Change it by pull request.
 | Tests | Vitest, Playwright, axe | Rules, browser and accessibility |
 | Code checks | ESLint, Prettier, Knip | Rules, layout and unused code |
 | Packages | npm, with a lock file | Comes with Node.js |
+| Releases | Release Please | Works out the version and changelog; see [decision 4](../decisions/0004-release-please.md) |
 
 A new dependency needs a reason in its pull request: what it saves, who maintains it, and its license.
 
 ## Workflow
 
 - `main` holds finished work that may not be released yet. Families run releases, not `main`.
-- Work happens on short branches, each with a pull request.
+- Work happens on short branches, each with a pull request. Its title follows [Conventional Commits](../../CONTRIBUTING.md#titles).
 - The owner reviews and squash-merges on GitHub. Nobody else merges, except that Dependabot's low-risk updates merge by themselves once the checks pass: fixes to any npm package, and minor versions of packages used only for development.
 - The repository is public, so it never holds family recipes, real scans, passwords or keys. Test files are made up for the purpose, and secret scanning is on.
 
@@ -51,6 +52,7 @@ Stand-ins cannot show how well handwriting is read. Before 0.4.0, and whenever t
 
 ## Every pull request must pass
 
+- A title that says what kind of change it is
 - Prettier, ESLint, Knip and strict type checking
 - Unit, access, contract and browser tests, with at least 80% of `core/` and `adapters/` covered
 - Automated accessibility checks on every page
@@ -189,6 +191,7 @@ Also:
 
 | What | Where | For |
 |---|---|---|
+| **README, changelog** | Top of the repository | Developers, and hosts deciding whether to use it. The app itself speaks to families |
 | **TSDoc comments** | On every port, and everything `core/` exports | Contributors |
 | **Decision records** | `docs/decisions/`, one short page each: the situation, the choice, the consequences | Anyone asking "why?" |
 | **Host guide** | `docs/hosting/`: Vercel, Docker, settings, backup, upgrades | Hosts |
@@ -236,7 +239,7 @@ Beta means settings, ports, web addresses and screens may change. **It never mea
 
 Hosts upgrade one minor release at a time. Only the latest release gets fixes during beta.
 
-A release is a Git tag, a GitHub release with notes from `CHANGELOG.md`, marked as a pre-release, and a Docker image with the same version. The `release` branch moves to the new tag, and Vercel deploys from that branch, so merging to `main` changes nothing for a family. The app shows its version and the word "beta" to the host.
+Merging the pull request that Release Please keeps open makes a release; [Releasing](../releasing.md) has the steps. A release is a Git tag, a GitHub release with the notes from `CHANGELOG.md`, marked as a pre-release, and a Docker image with the same version. The `release` branch moves to the new tag, and Vercel deploys from that branch, so merging to `main` changes nothing for a family. The app shows its version and the word "beta" to the host.
 
 ## Build order
 
