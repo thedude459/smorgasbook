@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.2.0](https://github.com/thedude459/smorgasbook/compare/v0.1.0...v0.2.0) (2026-12-27)
+
+
+### Features
+
+* **recipes:** explain each problem beside its own box, and set limits ([#27](https://github.com/thedude459/smorgasbook/issues/27)) ([545569d](https://github.com/thedude459/smorgasbook/commit/545569d9544d2c3d89e557e7f8753514e0439b12ac8e2aaaf67180fc1ea3954d))
+* **recipes:** write recipes row by row, with suggestions ([#45](https://github.com/thedude459/smorgasbook/issues/45)) ([7f2bcaa](https://github.com/thedude459/smorgasbook/commit/7f2bcaa8387e7881d0a5b18cc116144a91ce1b1153c9a9c8eef101d439d56f7b))
+* **sharing:** print recipes, and larger text and QR codes for guests ([b014989](https://github.com/thedude459/smorgasbook/commit/b014989bbbb2af9efeb109f4837104079f2093ee57df4fec1151a79d36c2bd5e))
+* **sharing:** share a recipe or cookbook by link ([b014989](https://github.com/thedude459/smorgasbook/commit/b014989bbbb2af9efeb109f4837104079f2093ee57df4fec1151a79d36c2bd5e))
+* **ui:** put a page's actions in one row at the top ([#78](https://github.com/thedude459/smorgasbook/issues/78)) ([f76f534](https://github.com/thedude459/smorgasbook/commit/f76f53438ea35f2fd05db0897290d03d1137da47a096d329a7b4ea1d96a1fb4b))
+
+
+### Bug Fixes
+
+* **sharing:** let only owners turn off the link to a whole cookbook ([#74](https://github.com/thedude459/smorgasbook/issues/74)) ([7f6ca4e](https://github.com/thedude459/smorgasbook/commit/7f6ca4e0c8b0c6e297486c0603a4ecd13f6b64fca792c5b0503b21d75d5897e7))
+
 ## 0.1.0 (2026-12-26)
 
 
