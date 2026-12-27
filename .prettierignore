@@ -3,6 +3,8 @@ next-env.d.ts
 package-lock.json
 # Written by Release Please
 .release-please-manifest.json
+# Written by the app
+website/public/sample-cookbook.html
 # Documents are laid out by hand
 *.md
 coverage/

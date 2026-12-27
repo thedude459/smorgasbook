@@ -5,6 +5,8 @@ description: Let someone without an account read a recipe or a whole cookbook.
 
 A link lets anyone who has it read, without an account. They cannot change anything, and they do not see who added a recipe.
 
+![What a guest sees: the recipe in larger text, with a button to print it](../../../assets/guest.png)
+
 ## Share one recipe
 
 1. Open the recipe and press **Share by link…**.
@@ -22,6 +24,8 @@ Recipes you add later can be read through the same link.
 ## Print a QR code
 
 Under the link, press **Show it as a QR code to print**. A phone's camera opens the recipe from the paper. Turning the link off also stops the code.
+
+![A page with a QR code for a recipe, and a button to print it](../../../assets/qr-code.png)
 
 ## Turn a link off
 

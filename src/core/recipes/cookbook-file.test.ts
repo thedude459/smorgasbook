@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { readCookbookFile, writeCookbookFile } from "./cookbook-file";
 import type { Recipe, RecipeContent } from "./recipe";
@@ -158,5 +159,10 @@ describe("a cookbook file (BOOK-8, BOOK-9)", () => {
   ])("keeps to the limits of the form, naming the recipe", (entry, message) => {
     const file = fileWith(JSON.stringify({ "@graph": [entry] }));
     expect(() => readCookbookFile(file)).toThrow(refusal(message));
+  });
+
+  it("can still be read, as the sample on the website is", () => {
+    const file = readFileSync("website/public/sample-cookbook.html", "utf8");
+    expect(readCookbookFile(file)).toHaveLength(6);
   });
 });

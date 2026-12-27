@@ -19,7 +19,7 @@ description: Write, edit, cook from, copy, delete and restore recipes.
 - **Add a heading**, such as "For the sauce", with **+ Add heading**.
 - **Move or remove a line** with the **⋯** button beside it. **Undo** brings back what you just removed.
 
-![The page for writing a recipe, with its title, whose it is, and the ingredients](../../../assets/write.png)
+![The form of a recipe, with its title, whose it is, and ingredients under a heading](../../../assets/write.png)
 
 ### If something is not right
 
