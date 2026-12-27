@@ -32,26 +32,7 @@ Add it in the project's settings, under Domains. Then set `SITE_URL` to it, such
 
 ## Previews
 
-Vercel also builds a preview of other branches. Never give previews the `DATABASE_URL` of your real site, because unfinished work could then change your family's recipes. Without one, a preview only shows that the setting is missing. That is fine if you do not need previews.
-
-### Try a version before you use it
-
-Give previews a database of their own:
-
-1. At Neon, make a second, **empty** project. Do not make a branch of the real one, because a branch copies your family's recipes.
-2. In Vercel, add two environment variables for **Preview** only: `DATABASE_URL` with the connection string of the new project, and `SETUP_CODE` with a new code of at least 16 random characters. If Vercel asks for a branch, choose the one you want to try.
-3. Under Deployments, open the menu of a preview and choose **Redeploy**. Settings only count for what is deployed after them.
-4. Go to `/setup` on the preview's address and create an account. Use made-up recipes, such as the [sample cookbook](/smorgasbook/how-to/download/).
-
-You set it up once. The same account works on every preview that uses this database, but you sign in again on each new address.
-
-If something is not right:
-
-- **Your password does not work.** Go to `/setup`. If it offers to create an account, this database has none yet. The account of your real site is not in it.
-- **Every preview asks to be set up again.** Each one is probably getting a database of its own. Look for a branch for each preview in the Neon project. If there are any, turn that off in the connection between Neon and Vercel.
-- **A preview shows an error after you tried another version.** The other version may have changed the database. Start again with an empty one.
-
-Vercel normally asks visitors of a preview to sign in to Vercel. Share links and QR codes therefore do not open there for guests.
+Vercel also builds a preview of other branches. Leave `DATABASE_URL` out of the Preview environment, so that unfinished work can never touch your family's recipes. Previews then show that the setting is missing, as they should.
 
 ## Back up
 
@@ -68,6 +49,14 @@ The file holds everyone's recipes and accounts, so keep it somewhere safe. Anyon
 Back up first. Then open the `release` branch of your fork on GitHub and press **Sync fork**. Vercel deploys it by itself, and the database is brought up to date by the first visit.
 
 Read the notes of the [release](https://github.com/thedude459/smorgasbook/releases) first: during beta, a minor release may need something from you. To go back to an older version, restore the backup too, because an older version cannot always read a newer database.
+
+## When a preview does not work
+
+This is for [previews](#previews) with a test database of their own. Make that database in a new, empty project at Neon, not as a branch of the real one: a branch copies your family's recipes.
+
+- **Your password does not work.** Go to `/setup` on the preview's address. If it offers to create an account, this database has none yet. The account of your real site is not in it. Once it is made, the same account works on every preview that uses this database, but you sign in again on each new address.
+- **Every preview asks to be set up again.** Each one is probably getting a database of its own. Look for a branch for each preview in the Neon project. If there are any, turn that off in the connection between Neon and Vercel.
+- **A preview shows an error after you tried another version.** The other version may have changed the database. Start again with an empty one.
 
 ## How it is protected
 
