@@ -35,20 +35,20 @@ Tap an ingredient to tick it off. The ticks are only for you, and are gone when 
 
 ## Change a recipe
 
-Open it and press **Edit recipe**. In a family's cookbook, anyone in the family can do this.
+Open it and press **Edit**. In a family's cookbook, anyone in the family can do this.
 
 If someone else saved a change while you were typing, yours is not saved over it. The page tells you, and keeps what you typed.
 
 ## Copy it to another cookbook
 
-Open the recipe and press **Copy to another cookbook…**. The copy stands on its own: changing one does not change the other. You see this once you have more than one cookbook.
+Open the recipe, then the **⋯** menu and **Copy to another cookbook**. The copy stands on its own: changing one does not change the other. You see this once you have more than one cookbook.
 
 ## Delete it, or bring it back
 
-At the end of the recipe, press **Delete this recipe…**. In a family's cookbook, it disappears for everyone.
+Open the recipe, then the **⋯** menu and **Delete this recipe**. In a family's cookbook, it disappears for everyone.
 
-You can bring it back for 30 days. Open the cookbook, then **More…** and **Deleted recipes**.
+You can bring it back for 30 days. Open the cookbook, then the **⋯** menu and **Deleted recipes**.
 
 ## Print a recipe
 
-Open it and press **Print recipe**. Buttons and menus stay off the paper. To keep a file instead, choose to save as PDF in the window that opens.
+Open it and press **Print**. Buttons and menus stay off the paper. To keep a file instead, choose to save as PDF in the window that opens.

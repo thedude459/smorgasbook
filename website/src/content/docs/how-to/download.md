@@ -7,7 +7,7 @@ You can do this with your own cookbook, and with a family's if you are one of it
 
 ## Download a cookbook
 
-1. Open the cookbook, then **More…** and **Download or restore**.
+1. Open the cookbook, then the **⋯** menu and **Download or restore**.
 2. Press **Download the cookbook**.
 
 You get one file with every recipe in it. It opens in any browser, also without Smorgasbook and without the internet. Anyone who has the file can read the recipes, so keep it somewhere safe.
@@ -19,7 +19,7 @@ Do this now and then, and before anything you cannot undo.
 ## Restore a cookbook
 
 1. Open the cookbook the recipes should go into. It can be a different one.
-2. Open **More…** and **Download or restore**.
+2. Open the **⋯** menu and **Download or restore**.
 3. Choose the file and press **Restore from this file**.
 
 The recipes are added to what is there. Nothing is replaced, and a recipe that says exactly the same is not added twice.

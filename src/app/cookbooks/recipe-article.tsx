@@ -6,9 +6,12 @@ import { Plate } from "../../ui/plate";
 /** A recipe to read and cook from, for its family and for guests. */
 export function RecipeArticle({
   content,
+  actions,
   children,
 }: {
   content: RecipeContent;
+  /** What to do with it, under its title. */
+  actions?: ReactNode;
   children?: ReactNode;
 }) {
   const facts = [
@@ -26,6 +29,7 @@ export function RecipeArticle({
           <span>From {content.fromPerson}</span>
         </p>
       )}
+      {actions}
       {content.description && (
         <p className="written" {...written}>
           {content.description}

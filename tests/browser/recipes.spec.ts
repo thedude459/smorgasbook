@@ -1,6 +1,7 @@
 import { expect, test, type Locator } from "@playwright/test";
 import {
   alertOn,
+  chooseFromMenu,
   expectGoodPage,
   heading,
   host,
@@ -52,7 +53,7 @@ test("someone writes and edits a recipe (BOOK-1 to 3, LANG-1)", async ({
   await expectGoodPage(page, "Test köttbullar");
   await expect(onion).toBeChecked();
 
-  await page.getByRole("link", { name: "Edit recipe" }).click();
+  await page.getByRole("link", { name: "Edit", exact: true }).click();
   await expectGoodPage(page, "Edit recipe");
   await expect(row(page, "Ingredient 1")).toHaveValue(
     "butter the size of an egg",
@@ -158,7 +159,7 @@ test("someone writes a recipe row by row (BOOK-12)", async ({ browser }) => {
   await expect(
     page.getByRole("listitem").filter({ hasText: "Stir." }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Edit recipe" }).click();
+  await page.getByRole("link", { name: "Edit", exact: true }).click();
   await expect(row(page, "Heading").first()).toHaveValue("For the sauce");
   await expect(row(page, "Ingredient 4")).toHaveValue("cream");
   await expect(row(page, "Step 2")).toHaveValue("Stir.");
@@ -300,5 +301,25 @@ test("someone writes a recipe before any script has loaded", async ({
   await expect(heading(page)).toHaveText("Test rice pudding");
   await expect(page.getByText("One almond")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Top" })).toBeVisible();
+  await chooseFromMenu(page, "Delete this recipe");
+  await page.getByRole("button", { name: "Delete recipe" }).click();
+  await expect(heading(page)).toHaveText("Deleted recipes");
   await context.close();
+});
+
+test("the menu opens and closes with only a keyboard (QUA-2)", async ({
+  browser,
+}) => {
+  const page = await openAsNewPerson(browser, "Test Menu User");
+  const more = page.getByRole("button", { name: "More", exact: true });
+  const deleted = page.getByRole("link", { name: "Deleted recipes" });
+  await expect(deleted).toBeHidden();
+  await more.focus();
+  await page.keyboard.press("Enter");
+  await expect(deleted).toBeVisible();
+  await expectGoodPage(page, "My cookbook");
+  await page.keyboard.press("Escape");
+  await expect(deleted).toBeHidden();
+  await expect(more).toBeFocused();
+  await page.context().close();
 });

@@ -11,12 +11,18 @@ export function heading(on: Page) {
   return on.getByRole("heading", { level: 1 });
 }
 
-/** Next.js has an empty alert of its own, which announces new pages. */
 /** One row of the ingredients or steps, such as "Ingredient 1". */
 export function row(page: Page, name: string) {
   return page.getByRole("textbox", { name, exact: true });
 }
 
+/** Opens the "⋯" menu at the top of a page, and follows one of its links. */
+export async function chooseFromMenu(on: Page, name: string): Promise<void> {
+  await on.getByRole("button", { name: "More", exact: true }).click();
+  await on.getByRole("link", { name }).click();
+}
+
+/** Next.js has an empty alert of its own, which announces new pages. */
 export function alertOn(on: Page) {
   return on.locator("p[role=alert]");
 }

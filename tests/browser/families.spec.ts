@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   alertOn,
+  chooseFromMenu,
   expectGoodPage,
   fillAccount,
   heading,
@@ -63,7 +64,7 @@ test("everyone in it writes and edits its recipes (SHR-2)", async () => {
 
   await cousinPage.getByRole("link", { name: "The Test Family" }).click();
   await cousinPage.getByRole("link", { name: /soda bread/ }).click();
-  await cousinPage.getByRole("link", { name: "Edit recipe" }).click();
+  await cousinPage.getByRole("link", { name: "Edit", exact: true }).click();
   await cousinPage.getByText("More details").click();
   await cousinPage.getByLabel("Notes").fill("Best on the same day");
   await cousinPage.getByRole("button", { name: "Save changes" }).click();
@@ -74,8 +75,8 @@ test("everyone in it writes and edits its recipes (SHR-2)", async () => {
 });
 
 test("someone copies a recipe to their own cookbook (SHR-4)", async () => {
-  await cousinPage.getByText("Copy to another cookbook").click();
-  await expectGoodPage(cousinPage, "Test soda bread");
+  await chooseFromMenu(cousinPage, "Copy to another cookbook");
+  await expectGoodPage(cousinPage, "Copy to another cookbook");
   await cousinPage.getByLabel("Copy it to").selectOption("My cookbook");
   await cousinPage.getByRole("button", { name: "Copy recipe" }).click();
   await expect(cousinPage).not.toHaveURL(new RegExp(cookbookPath));
@@ -89,7 +90,7 @@ test("someone copies a recipe to their own cookbook (SHR-4)", async () => {
 
 test("an owner removes someone, which ends access at once (FAM-4)", async () => {
   await page.goto(cookbookPath);
-  await page.getByRole("link", { name: "Who is in this family" }).click();
+  await chooseFromMenu(page, "Who is in this family");
   await page.getByText("Remove Test Cousin").click();
   await expectGoodPage(page, "The Test Family");
   await page.getByRole("button", { name: "Remove", exact: true }).click();
@@ -128,7 +129,7 @@ test("the last owner hands over before leaving (FAM-5)", async () => {
 });
 
 test("an owner deletes the family (FAM-6)", async () => {
-  await cousinPage.getByRole("link", { name: "Who is in this family" }).click();
+  await chooseFromMenu(cousinPage, "Who is in this family");
   await cousinPage.getByText("Delete this family").click();
   await expectGoodPage(cousinPage, "The Test Family");
   const name = cousinPage.getByLabel("To be sure");

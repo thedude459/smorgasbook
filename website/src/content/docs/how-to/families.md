@@ -14,7 +14,7 @@ You are now its owner. You can be in several families.
 
 ## Invite someone
 
-1. Open the family's cookbook and press **Who is in this family**.
+1. Open the family's cookbook, then the **⋯** menu and **Who is in this family**.
 2. Press **Invite someone**. You get a link.
 3. Send it to one person, however you like. It works once, for 7 days, and is not shown again.
 

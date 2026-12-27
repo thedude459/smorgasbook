@@ -40,8 +40,9 @@ Colour is never the only sign of anything. Text has a contrast of at least 4.5 t
 
 - The menu is one line on a phone: the logo, Families and Account. The rest is on those pages.
 - The way back is at the top.
+- What someone can do with a page stands in one row under its title, never below a long list. What they need less often is in the "⋯" menu at its end.
 - One filled button for what most people came to do. Other buttons have only an outline.
-- What people rarely need is folded away. So is anything that deletes, which then says what will happen.
+- Anything that deletes is folded away or has a page of its own, which says what will happen.
 - A form asks for the main things first and folds the rest under "More details".
 - A list is written in rows, one box each, never in columns, which are too narrow on a phone. Each row has one "⋯" button for moving and removing. Before scripts have loaded, the list is one large box with a line for each.
 - Suggestions stand in a row under the box as buttons, never in the way of what is being typed.

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Cookbook } from "../../core/recipes/cookbook";
 import type { OpenCookbook } from "../../core/recipes/cookbooks";
 import type { Recipe } from "../../core/recipes/recipe";
+import { Menu } from "../../ui/menu";
 import { Plate } from "../../ui/plate";
 
 /**
@@ -40,28 +41,28 @@ export function RecipeList({
       ) : (
         <p className="note">{countRecipes(recipes)}</p>
       )}
-      <div className="actions">
+      <div className="actions toolbar">
         <Link href={`${path}/new`} className="button">
           Write a recipe
         </Link>
-        {cookbook.owner.kind === "family" && (
-          <Link
-            href={`/families/${cookbook.owner.familyId}`}
-            className="button quiet"
-          >
-            Who is in this family
-          </Link>
-        )}
-      </div>
-      {recipes.length > 0 && <Recipes path={path} recipes={recipes} />}
-      <details>
-        <summary>More…</summary>
-        <ul className="links">
-          <li>
-            <Link href={`${path}/sharing`} prefetch={false}>
-              Share by link
-            </Link>
-          </li>
+        <Link
+          href={`${path}/sharing`}
+          className="button quiet"
+          prefetch={false}
+        >
+          Share
+        </Link>
+        <Menu>
+          {cookbook.owner.kind === "family" && (
+            <li>
+              <Link
+                href={`/families/${cookbook.owner.familyId}`}
+                prefetch={false}
+              >
+                Who is in this family
+              </Link>
+            </li>
+          )}
           <li>
             <Link href={`${path}/deleted`} prefetch={false}>
               Deleted recipes
@@ -74,8 +75,9 @@ export function RecipeList({
               </Link>
             </li>
           )}
-        </ul>
-      </details>
+        </Menu>
+      </div>
+      {recipes.length > 0 && <Recipes path={path} recipes={recipes} />}
     </div>
   );
 }
