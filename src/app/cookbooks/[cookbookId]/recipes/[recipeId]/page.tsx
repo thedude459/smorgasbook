@@ -2,13 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { openSite } from "../../../../../config/site";
 import { BackLink } from "../../../../../ui/back-link";
-import { Select } from "../../../../../ui/field";
-import { Form } from "../../../../../ui/form";
+import { Menu } from "../../../../../ui/menu";
 import { PrintButton } from "../../../../../ui/print-button";
-import { copyRecipe, deleteRecipe } from "../../../../actions";
 import { forPage, getSignedIn } from "../../../../visitor";
 import { RecipeArticle } from "../../../recipe-article";
-import { ShareLinkForm } from "../../../share-link-form";
 import { findRecipe } from "./find-recipe";
 
 const day = new Intl.DateTimeFormat("en", { dateStyle: "long" });
@@ -31,19 +28,44 @@ export default async function RecipePage({ params }: Props) {
     cookbooks.list(person),
     forPage(() => sharing.findSecret(person, cookbookId, recipeId)),
   ]);
-  const others = all.filter((each) => each.id !== cookbookId);
-  const thisRecipe = (
-    <>
-      <input type="hidden" name="cookbookId" value={cookbookId} />
-      <input type="hidden" name="recipeId" value={recipeId} />
-    </>
-  );
+  const path = `/cookbooks/${cookbookId}/recipes/${recipeId}`;
   return (
     <>
       <BackLink href={`/cookbooks/${cookbookId}`}>
         Back to the cookbook
       </BackLink>
-      <RecipeArticle content={content}>
+      <RecipeArticle
+        content={content}
+        actions={
+          <div className="actions toolbar">
+            <Link href={`${path}/edit`} className="button">
+              Edit
+            </Link>
+            <Link
+              href={`${path}/sharing`}
+              className="button quiet"
+              prefetch={false}
+            >
+              {secret ? "Shared" : "Share"}
+            </Link>
+            <PrintButton>Print</PrintButton>
+            <Menu>
+              {all.length > 1 && (
+                <li>
+                  <Link href={`${path}/copy`} prefetch={false}>
+                    Copy to another cookbook
+                  </Link>
+                </li>
+              )}
+              <li>
+                <Link href={`${path}/delete`} prefetch={false}>
+                  Delete this recipe
+                </Link>
+              </li>
+            </Menu>
+          </div>
+        }
+      >
         {credits && (
           <p className="note">
             Added by {credits.addedBy ?? "someone who has left"} on{" "}
@@ -53,52 +75,6 @@ export default async function RecipePage({ params }: Props) {
           </p>
         )}
       </RecipeArticle>
-      <p className="actions">
-        <Link
-          href={`/cookbooks/${cookbookId}/recipes/${recipeId}/edit`}
-          className="button"
-        >
-          Edit recipe
-        </Link>
-        <PrintButton>Print recipe</PrintButton>
-      </p>
-      <details>
-        <summary>{secret ? "Shared by link…" : "Share by link…"}</summary>
-        <ShareLinkForm
-          cookbookId={cookbookId}
-          recipeId={recipeId}
-          secret={secret}
-        />
-      </details>
-      {others.length > 0 && (
-        <details>
-          <summary>Copy to another cookbook…</summary>
-          <p>
-            Later changes to one do not change the other. In a family’s
-            cookbook, everyone in the family can read and edit the copy.
-          </p>
-          <Form action={copyRecipe} submit="Copy recipe">
-            {thisRecipe}
-            <Select label="Copy it to" name="toCookbookId">
-              {others.map(({ id, name }) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </Select>
-          </Form>
-        </details>
-      )}
-      <details>
-        <summary>Delete this recipe…</summary>
-        <p>
-          {credits && "It disappears for everyone in the family. "}
-          You can restore it for 30 days.
-        </p>
-        <Form action={deleteRecipe} submit="Delete recipe" danger>
-          {thisRecipe}
-        </Form>
-      </details>
     </>
   );
 }

@@ -38,15 +38,15 @@ export default async function SharingPage({
       )}
       <h2>Single recipes</h2>
       {recipes.length === 0 ? (
-        <p>None are shared. To share one, open it.</p>
+        <p>None are shared. To share one, open it and press Share.</p>
       ) : (
         <>
-          <p>Open a recipe to copy its link, or to turn it off.</p>
+          <p>Choose a recipe to copy its link, or to turn it off.</p>
           <ul className="links">
             {recipes.map(({ id, content }) => (
               <li key={id}>
                 <Link
-                  href={`/cookbooks/${cookbookId}/recipes/${id}`}
+                  href={`/cookbooks/${cookbookId}/recipes/${id}/sharing`}
                   prefetch={false}
                   lang={content.language || undefined}
                 >

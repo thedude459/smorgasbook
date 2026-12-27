@@ -437,6 +437,56 @@ summary {
   margin: 1.25rem 0;
 }
 
+/* What to do with a page, in one row under its title. */
+.actions.toolbar {
+  gap: 0.5rem;
+}
+
+.actions.toolbar > .dots {
+  flex: none;
+  width: 3.125rem;
+  padding: 0;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.actions.toolbar > .menu {
+  width: max-content;
+  min-width: 15rem;
+  margin: auto;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 0.625rem;
+  background: var(--card);
+}
+
+.menu li:last-child {
+  border: 0;
+}
+
+.menu a {
+  min-height: 3.125rem;
+  padding: 0.5rem 1rem;
+}
+
+.menu a:hover {
+  background: var(--tint);
+}
+
+.menu a:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Under its button. Older browsers show it in the middle of the screen. */
+@supports (position-area: bottom span-left) {
+  .actions.toolbar > .menu {
+    inset: auto;
+    margin: 0.375rem 0;
+    position-area: bottom span-left;
+    position-try-fallbacks: flip-inline, flip-block;
+  }
+}
+
 /* Plates: white letters read well on each of these colours. */
 
 .plate {
@@ -642,6 +692,12 @@ summary {
   main form > button {
     flex: 1 1 100%;
     width: 100%;
+  }
+
+  .actions.toolbar > * {
+    flex: 1 1 auto;
+    width: auto;
+    padding-inline: 0.75rem;
   }
 }
 

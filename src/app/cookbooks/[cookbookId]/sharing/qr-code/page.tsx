@@ -50,7 +50,7 @@ async function findShared(cookbookId: string, recipeId: string) {
     secret: await forPage(() =>
       sharing.findSecret(person, cookbookId, recipeId),
     ),
-    back: `/cookbooks/${cookbookId}/recipes/${recipeId}`,
+    back: `/cookbooks/${cookbookId}/recipes/${recipeId}/sharing`,
   };
 }
 

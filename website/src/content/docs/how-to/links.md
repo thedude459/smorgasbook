@@ -9,7 +9,7 @@ A link lets anyone who has it read, without an account. They cannot change anyth
 
 ## Share one recipe
 
-1. Open the recipe and press **Share by link…**.
+1. Open the recipe and press **Share**.
 2. Press **Make a link**, then **Copy link**.
 3. Send it however you like.
 
@@ -17,7 +17,7 @@ In a family's cookbook, anyone in the family can do this. The link always shows 
 
 ## Share a whole cookbook
 
-Open the cookbook, then **More…** and **Share by link**. In a family's cookbook, only an owner can share all of it.
+Open the cookbook and press **Share**. In a family's cookbook, only an owner can share all of it.
 
 Recipes you add later can be read through the same link.
 
@@ -31,7 +31,7 @@ Under the link, press **Show it as a QR code to print**. A phone's camera opens 
 
 Press **Turn off the link** in the same place. It stops working at once, for everyone. If you share again, you get a different link.
 
-**More…** and **Share by link** also lists the single recipes that are shared.
+**Share** in a cookbook also lists the single recipes that are shared.
 
 ## Before you send one
 

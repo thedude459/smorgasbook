@@ -34,11 +34,11 @@ test("a guest reads what a link opens, until it is turned off (SHR-5 to SHR-7)",
   }
   await page.goto("/");
   await page.getByRole("link", { name: "Test plum cake" }).click();
-  await page.getByText("Share by link…").click();
+  await page.getByRole("link", { name: "Share", exact: true }).click();
   await page.getByRole("button", { name: "Make a link" }).click();
   const link = page.getByLabel("Link to pass on");
   await expect(link).toHaveValue(/\/shared\/[\w-]{43}$/);
-  await expectGoodPage(page, "Test plum cake");
+  await expectGoodPage(page, "Share by link");
   const toRecipe = await link.inputValue();
 
   // Someone without an account, in a browser of their own
@@ -69,7 +69,10 @@ test("a guest reads what a link opens, until it is turned off (SHR-5 to SHR-7)",
   await expect(guest.locator("body")).toHaveAttribute("data-printed", "yes");
   await expectCleanPrint(guest, "plums");
 
+  await page.getByRole("link", { name: "Back to the recipe" }).click();
+  await expectGoodPage(page, "Test plum cake");
   await expectCleanPrint(page, "plums");
+  await page.getByRole("link", { name: "Shared", exact: true }).click();
   await page.getByRole("link", { name: "Show it as a QR code" }).click();
   await expectGoodPage(page, "Test plum cake");
   await expect(
@@ -77,8 +80,7 @@ test("a guest reads what a link opens, until it is turned off (SHR-5 to SHR-7)",
   ).toBeVisible();
 
   await page.goto("/");
-  await page.getByText("More…").click();
-  await page.getByRole("link", { name: "Share by link" }).click();
+  await page.getByRole("link", { name: "Share", exact: true }).click();
   await expectGoodPage(page, "Share by link");
   await expect(
     page.getByRole("link", { name: "Test plum cake" }),

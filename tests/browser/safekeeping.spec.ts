@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import {
   alertOn,
+  chooseFromMenu,
   expectGoodPage,
   heading,
   openAsNewPerson,
@@ -33,23 +34,21 @@ test.afterAll(async () => {
 });
 
 test("someone undoes a delete (BOOK-10)", async () => {
-  await page.getByText("Delete this recipe").click();
-  await expectGoodPage(page, "Test pea soup");
+  await chooseFromMenu(page, "Delete this recipe");
+  await expectGoodPage(page, "Delete this recipe");
   await page.getByRole("button", { name: "Delete recipe" }).click();
   await expectGoodPage(page, "Deleted recipes");
   await page.getByRole("button", { name: "Restore Test pea soup" }).click();
   await expect(heading(page)).toHaveText("Test pea soup");
   await page.getByRole("link", { name: "Back to the cookbook" }).click();
   await expect(page.getByRole("link", { name: "Test pea soup" })).toBeVisible();
-  await page.getByText("More…").click();
-  await page.getByRole("link", { name: "Deleted recipes" }).click();
+  await chooseFromMenu(page, "Deleted recipes");
   await expect(page.getByText("There are none.")).toBeVisible();
 });
 
 test("someone downloads their cookbook (BOOK-8)", async ({ browser }) => {
   await page.getByRole("link", { name: "Back to the cookbook" }).click();
-  await page.getByText("More…").click();
-  await page.getByRole("link", { name: "Download or restore" }).click();
+  await chooseFromMenu(page, "Download or restore");
   await expectGoodPage(page, "Download or restore");
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "Download the cookbook" }).click();
@@ -73,8 +72,7 @@ test("someone restores it into another cookbook (BOOK-9)", async () => {
   await page.getByRole("button", { name: "Start a family" }).click();
   await page.getByRole("link", { name: "Open the cookbook" }).click();
   await expect(page.getByText("no recipes here yet")).toBeVisible();
-  await page.getByText("More…").click();
-  await page.getByRole("link", { name: "Download or restore" }).click();
+  await chooseFromMenu(page, "Download or restore");
 
   const file = page.getByLabel("The downloaded file");
   const restore = page.getByRole("button", { name: "Restore from this file" });
@@ -104,8 +102,7 @@ test("someone restores it into another cookbook (BOOK-9)", async () => {
 
 test("the largest file allowed gets through", async () => {
   await page.goto("/");
-  await page.getByText("More…").click();
-  await page.getByRole("link", { name: "Download or restore" }).click();
+  await chooseFromMenu(page, "Download or restore");
   await page.getByLabel("The downloaded file").setInputFiles({
     name: "cookbook.html",
     mimeType: "text/html",
@@ -118,7 +115,7 @@ test("the largest file allowed gets through", async () => {
 test("a download is offered before anything is deleted for good (FAM-6)", async () => {
   await page.getByRole("link", { name: "Families" }).click();
   await page.getByRole("link", { name: "The Test Keepers" }).click();
-  await page.getByRole("link", { name: "Who is in this family" }).click();
+  await chooseFromMenu(page, "Who is in this family");
   await page.getByText("Delete this family").click();
   await expectGoodPage(page, "The Test Keepers");
   const download = page.waitForEvent("download");
