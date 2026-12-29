@@ -28,7 +28,7 @@ flowchart LR
 | Port | What the app asks of it |
 |---|---|
 | **Data store** | Keep people, families, cookbooks, recipes, links and sessions; list a cookbook's recipes and tags; check whether a scan is still used |
-| **Scan store** | Prepare an upload, read a scan, delete scans |
+| **Scan store** | Save, read and delete files under an id. It knows nothing about recipes, so the app checks access before it asks |
 | **Recipe reader** | Turn page images into recipes in our fixed structure |
 
 Rules that keep them open to new services:
@@ -45,7 +45,10 @@ Rules that keep them open to new services:
 | Setting | Values |
 |---|---|
 | `DATABASE_URL` | `postgres://…` or `file:/data/cookbook.db` |
-| `SCAN_STORE` | `vercel-blob`, `s3` or `folder`, plus that store's own settings |
+| `SCAN_STORE` | `vercel-blob`, `s3` or `folder`. Without it, recipes have no scans |
+| `SCAN_FOLDER` | The folder |
+| `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | The bucket, and how to get in. On AWS itself, leave out the endpoint, and also the key if the computer has a role |
+| `BLOB_STORE_ID`, `BLOB_READ_WRITE_TOKEN` | Vercel fills these in. On Vercel, the first is enough |
 | `READER` | `anthropic`, `openai-compatible` or `none` |
 | `READER_MODEL`, `READER_API_KEY`, `READER_BASE_URL` | Which model, and where it is. A local model may need no key |
 | `SETUP_CODE` | Creates the host's account, once, at `/setup`. At least 16 random characters. Remove it afterwards |
@@ -93,7 +96,7 @@ The host sees accounts, not other people's cookbooks. But whoever runs the datab
 ## How an import works
 
 1. The browser turns every page into a JPEG of at most 2576 px on its long edge: photos, HEIC files and **each PDF page**. Many models accept images but not PDFs, so this lets one path serve all of them (IMP-1, IMP-2). It also means scans stay small.
-2. It uploads the pages. Vercel Blob and S3 receive them directly through a short-lived link, because Vercel functions accept only about 4.5 MB per request. The local folder receives them through the app. A PDF is also kept unchanged as the original.
+2. It uploads the pages to the app, one at a time. Vercel functions accept only about 4.5 MB per request, and a page is smaller. The app checks each one before it stores it. A PDF is also kept unchanged as the original. Those can be larger, so Vercel Blob and S3 will receive them directly, through a short-lived link.
 3. The reader sends the pages to the chosen model and asks for our structure (IMP-3 to IMP-6).
 4. The reply is checked against a schema. If it does not fit, the model gets one chance to correct it, then the family sees a clear error. This matters most for smaller models.
 5. Each recipe is saved as a draft with its scans, and a person checks it (IMP-7).
@@ -142,7 +145,7 @@ The kept "original" photo is the JPEG from step 1. PDFs are kept unchanged.
 
 ## Security
 
-- **On the way:** people reach the site only over HTTPS, and browsers are told to insist on it for two years. The connection to a database over a network is always encrypted, and the server's certificate is checked. The same will hold for scan storage and AI models. A database on the same computer, or with a one-word name such as `db`, as in Docker, may go without.
+- **On the way:** people reach the site only over HTTPS, and browsers are told to insist on it for two years. The connection to a database over a network is always encrypted, and the server's certificate is checked. The same holds for scan storage, and will for AI models. A database on the same computer, or with a one-word name such as `db`, as in Docker, may go without.
 - **Where it is kept:** passwords, sessions, and invitation and reset links are stored only as hashes. Share links are stored as they are, because they can be shown again; whoever could read them in the database could read the recipes there too. Recipes are readable to whoever runs the database, so their encryption is the job of the disk or service: Neon and Vercel always do it, and a host with their own server should use an encrypted disk, for backups too. The app does not encrypt recipes itself, because it would have to keep the key beside them, and losing the key would lose the recipes.
 - The access rule above is checked on the server for every request. Hiding a button is never the protection.
 - Scans are served through the app after that check. Their storage is never public.

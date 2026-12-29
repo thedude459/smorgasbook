@@ -48,7 +48,7 @@ Smorgasbook needs HTTPS everywhere except on the computer it runs on. If you wou
 
 ## Back up
 
-**Do this before every update, and regularly.** The backup holds everyone's recipes and accounts, so keep it somewhere safe that is not this computer.
+**Do this before every update, and regularly.** The backup holds everyone's recipes, scans and accounts, so keep it somewhere safe that is not this computer.
 
 In the `docker` folder:
 
@@ -97,6 +97,8 @@ To back it up:
 docker compose -f compose.yaml -f compose.postgres.yaml exec -T postgres \
   pg_dump -U smorgasbook smorgasbook > smorgasbook.sql
 ```
+
+That file does not hold the scans, which stay in the `data` volume. Make the backup [above](#back-up) too, right after it, with both files in each `docker compose` command.
 
 Changing from one to the other does not move accounts. Download the cookbooks first, and restore them after.
 

@@ -11,7 +11,7 @@ RUN npm run build && mkdir /data
 FROM gcr.io/distroless/nodejs24-debian13:nonroot@sha256:5fdb66b60fd1637afb585b529db7d4a3c58df77d6deecae93e6fb918844497fe
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000 \
-    DATABASE_URL=file:/data/cookbook.db
+    DATABASE_URL=file:/data/cookbook.db SCAN_STORE=folder SCAN_FOLDER=/data/scans
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 COPY --from=build --chown=nonroot:nonroot /data /data

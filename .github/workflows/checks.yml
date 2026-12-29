@@ -27,6 +27,7 @@ jobs:
     timeout-minutes: 10
     env:
       TEST_POSTGRES_URL: postgres://postgres:postgres@localhost:5432/postgres
+      TEST_S3_URL: http://test:only-for-tests@localhost:7070
     services:
       postgres:
         image: postgres:17
@@ -37,6 +38,16 @@ jobs:
         options: >-
           --health-cmd pg_isready --health-interval 2s
           --health-timeout 5s --health-retries 15
+      # Speaks the language of S3, as MinIO and Cloudflare R2 do
+      s3:
+        image: ghcr.io/versity/versitygw:v1.12.0@sha256:6c597c8e9f7aa4ea25ebc1c414349949d1b385a08eac84705e1ec2a876bb8158
+        env:
+          # Only for this throwaway server
+          ROOT_ACCESS_KEY: test
+          ROOT_SECRET_KEY: only-for-tests
+          VGW_BACKEND: posix
+          VGW_BACKEND_ARG: /tmp
+        ports: ["7070:7070"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

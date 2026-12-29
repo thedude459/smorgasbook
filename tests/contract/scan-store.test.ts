@@ -1,0 +1,100 @@
+import { randomUUID } from "node:crypto";
+import { mkdtemp, readdir, rm, stat } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { openFolder } from "../../src/adapters/scans/folder/open-folder";
+import { openS3 } from "../../src/adapters/scans/s3/open-s3";
+import { openVercelBlob } from "../../src/adapters/scans/vercel-blob/open-vercel-blob";
+import { describeScanStore } from "./scan-store.contract";
+import { createTestBucket, testS3Url } from "./test-s3";
+import { makeVercelBlobStandIn, standInToken } from "./vercel-blob-stand-in";
+
+const file = new Uint8Array([1, 2, 3]);
+const unavailable = { name: "AppError", kind: "service-unavailable" };
+
+describe("a folder", () => {
+  let folder: string;
+
+  beforeAll(async () => {
+    folder = await mkdtemp(join(tmpdir(), "smorgasbook-"));
+  });
+
+  afterAll(() => rm(folder, { recursive: true, force: true }));
+
+  describeScanStore("Folder", async () => openFolder(folder));
+
+  it("lets no other user of the computer read a scan", async () => {
+    const id = randomUUID();
+    await openFolder(folder).save(id, file);
+    expect((await stat(join(folder, id))).mode & 0o777).toBe(0o600);
+  });
+
+  it("leaves no unfinished file behind", async () => {
+    const id = randomUUID();
+    const store = openFolder(join(folder, "missing"));
+    await expect(store.save(id, file)).rejects.toMatchObject(unavailable);
+    await openFolder(folder).save(id, file);
+    const names = await readdir(folder);
+    expect(names.filter((name) => name.endsWith(".unfinished"))).toEqual([]);
+  });
+
+  it("does not take a broken disk for a missing scan", async () => {
+    // A file where the folder should be
+    const id = randomUUID();
+    await openFolder(folder).save(id, file);
+    await expect(
+      openFolder(join(folder, id)).read(randomUUID()),
+    ).rejects.toMatchObject(unavailable);
+  });
+});
+
+describe.skipIf(!testS3Url)("with TEST_S3_URL", () => {
+  let options: Awaited<ReturnType<typeof createTestBucket>>;
+
+  beforeAll(async () => {
+    options = await createTestBucket();
+  });
+
+  describeScanStore("S3", async () => openS3(options));
+
+  it("keeps files that nobody can read without the key", async () => {
+    const id = randomUUID();
+    await openS3(options).save(id, file);
+    const address = `${options.endpoint}/${options.bucket}/scans/${id}`;
+    expect((await fetch(address)).status).toBe(403);
+  });
+
+  it("does not take a wrong key or bucket for a missing scan", async () => {
+    const wrongKey = { ...options.keys, secretAccessKey: "wrong" };
+    for (const wrong of [{ keys: wrongKey }, { bucket: "no-such-bucket" }]) {
+      const store = openS3({ ...options, ...wrong });
+      await expect(store.read(randomUUID())).rejects.toMatchObject(unavailable);
+      await expect(store.save(randomUUID(), file)).rejects.toMatchObject(
+        unavailable,
+      );
+    }
+  });
+});
+
+describe("a stand-in for Vercel Blob", () => {
+  beforeAll(() => {
+    vi.stubGlobal("fetch", makeVercelBlobStandIn());
+  });
+
+  afterAll(() => {
+    vi.unstubAllGlobals();
+  });
+
+  describeScanStore("Vercel Blob", async () =>
+    openVercelBlob({ token: standInToken }),
+  );
+
+  it("does not take a wrong token for a missing scan", async () => {
+    const store = openVercelBlob({ token: "vercel_blob_rw_teststore_wrong" });
+    await expect(store.read(randomUUID())).rejects.toMatchObject(unavailable);
+    await expect(store.save(randomUUID(), file)).rejects.toMatchObject(
+      unavailable,
+    );
+  });
+});

@@ -171,3 +171,108 @@ describe("BEHIND_PROXY", () => {
     expect(problemWith({ BEHIND_PROXY: "true" })).toMatch(/yes or no/);
   });
 });
+
+describe("SCAN_STORE (HOST-3, HOST-6)", () => {
+  const s3 = {
+    SCAN_STORE: "s3",
+    S3_BUCKET: "scans",
+    S3_ENDPOINT: "https://s3.example.com",
+    S3_ACCESS_KEY_ID: "name",
+    S3_SECRET_ACCESS_KEY: "secret",
+  };
+  const keys = { accessKeyId: "name", secretAccessKey: "secret" };
+  const onAws = { ...s3, S3_ENDPOINT: "", S3_REGION: "eu-west-1" };
+  const token = "vercel_blob_rw_store_secret";
+  const scansWith = (env: Record<string, string>) =>
+    readSettings({ ...valid, ...env }).scans;
+
+  it("does without scans unless the host chose a place for them", () => {
+    expect(scansWith({})).toBeNull();
+    expect(scansWith({ SCAN_STORE: " " })).toBeNull();
+  });
+
+  it("reads a folder", () => {
+    expect(
+      scansWith({ SCAN_STORE: "folder", SCAN_FOLDER: "/data/scans" }),
+    ).toEqual({ kind: "folder", path: "/data/scans" });
+  });
+
+  it("reads S3 and services like it", () => {
+    const common = { kind: "s3", bucket: "scans", keys };
+    expect(scansWith(s3)).toEqual({
+      ...common,
+      region: "auto",
+      endpoint: "https://s3.example.com/",
+    });
+    expect(scansWith({ ...s3, S3_ENDPOINT: "http://minio:9000" })).toEqual({
+      ...common,
+      region: "auto",
+      endpoint: "http://minio:9000/",
+    });
+    expect(scansWith(onAws)).toEqual({
+      ...common,
+      region: "eu-west-1",
+      endpoint: null,
+    });
+  });
+
+  it("uses the computer's own role on AWS when there is no key", () => {
+    expect(
+      scansWith({ ...onAws, S3_ACCESS_KEY_ID: "", S3_SECRET_ACCESS_KEY: "" }),
+    ).toMatchObject({ keys: null });
+  });
+
+  it("prefers the identity Vercel gives to a token that never expires", () => {
+    const blob = {
+      SCAN_STORE: "vercel-blob",
+      BLOB_STORE_ID: "store_1",
+      BLOB_READ_WRITE_TOKEN: token,
+    };
+    expect(scansWith(blob)).toEqual({ kind: "vercel-blob", access: { token } });
+    const vercel = { VERCEL: "1", DATABASE_URL: "postgres://localhost/a" };
+    expect(scansWith({ ...blob, ...vercel })).toEqual({
+      kind: "vercel-blob",
+      access: { storeId: "store_1" },
+    });
+  });
+
+  it.each([
+    [{ SCAN_STORE: "disk" }, /^SCAN_STORE: must be vercel-blob, s3 or folder/],
+    [{ SCAN_STORE: "folder" }, /^SCAN_FOLDER: is missing/],
+    [
+      {
+        SCAN_STORE: "folder",
+        VERCEL: "1",
+        DATABASE_URL: "postgres://localhost/a",
+      },
+      /^SCAN_STORE: cannot be a folder on Vercel/,
+    ],
+    [{ ...s3, S3_BUCKET: "" }, /^S3_BUCKET: is missing/],
+    [{ ...onAws, S3_REGION: "" }, /^S3_REGION: is missing/],
+    [{ ...s3, S3_ENDPOINT: "s3.example.com" }, /^S3_ENDPOINT: must be only/],
+    [
+      { ...s3, S3_ENDPOINT: "https://name:secret@s3.example.com" },
+      /^S3_ENDPOINT: must be only/,
+    ],
+    [
+      { ...s3, S3_ENDPOINT: "http://s3.example.com" },
+      /^S3_ENDPOINT: must start with https/,
+    ],
+    [{ ...s3, S3_ACCESS_KEY_ID: "" }, /^S3_ACCESS_KEY_ID: is missing/],
+    [{ ...s3, S3_SECRET_ACCESS_KEY: "" }, /^S3_SECRET_ACCESS_KEY: is missing/],
+    [
+      { ...s3, S3_ACCESS_KEY_ID: "", S3_SECRET_ACCESS_KEY: "" },
+      /^S3_ACCESS_KEY_ID: is missing/,
+    ],
+    [{ SCAN_STORE: "vercel-blob" }, /^BLOB_READ_WRITE_TOKEN: is missing/],
+    // The identity that Vercel gives does not exist elsewhere.
+    [
+      { SCAN_STORE: "vercel-blob", BLOB_STORE_ID: "store_1" },
+      /^BLOB_READ_WRITE_TOKEN: is missing/,
+    ],
+  ])("names the setting to fix, and repeats no secret: %j", (env, problem) => {
+    const message = problemWith(env);
+    expect(message).toMatch(problem);
+    expect(message).not.toContain("secret@");
+  });
+});
