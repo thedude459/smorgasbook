@@ -7,6 +7,11 @@ name: Release Please
 on:
   push:
     branches: [main]
+  # Updates that Dependabot merges by itself do not start this, because GitHub
+  # starts nothing for a push with its built-in token. One can be a security fix.
+  schedule:
+    - cron: "47 5 * * *"
+  workflow_dispatch:
 
 permissions: {}
 
