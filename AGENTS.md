@@ -80,11 +80,14 @@ Use Node.js 24.
 | `npm run check` | Runs every check that exists so far: layout, lint, unused code, types, tests with coverage, and build. Run it before each pull request |
 | `npm run test:browser` | Runs the browser and accessibility tests on the last build. Needs `npx playwright install chromium` once. For the iPhone tests, install `webkit` too and set `TEST_WEBKIT=1`. CI always runs them |
 
-Tests against Postgres are skipped unless `TEST_POSTGRES_URL` names a server where they may create and drop databases of their own. CI always runs them. Set it when you touch a data store. For example:
+Tests against Postgres and S3 are skipped unless `TEST_POSTGRES_URL` and `TEST_S3_URL` name servers where they may create databases and buckets of their own. CI always runs them. Set them when you touch a data store or scan store. For example:
 
 ```sh
 docker run -d --name smorgasbook-test -p 5432:5432 -e POSTGRES_PASSWORD=postgres postgres:17
 export TEST_POSTGRES_URL=postgres://postgres:postgres@localhost:5432/postgres
+docker run -d --name smorgasbook-s3 -p 7070:7070 -e ROOT_ACCESS_KEY=test -e ROOT_SECRET_KEY=only-for-tests \
+  -e VGW_BACKEND=posix -e VGW_BACKEND_ARG=/tmp ghcr.io/versity/versitygw:v1.12.0
+export TEST_S3_URL=http://test:only-for-tests@localhost:7070
 ```
 
 To try the app, make a file named `.env.local`, then run `npm run dev`:

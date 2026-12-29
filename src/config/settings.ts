@@ -2,9 +2,25 @@
 export type DatabaseSettings =
   { kind: "postgres"; url: string } | { kind: "sqlite"; path: string };
 
+/** Where scans are kept, and how to get in. */
+export type ScanSettings =
+  | { kind: "folder"; path: string }
+  | {
+      kind: "s3";
+      bucket: string;
+      region: string;
+      /** The service's address, or `null` for AWS itself. */
+      endpoint: string | null;
+      /** `null` to use the role that AWS gives to the computer. */
+      keys: { accessKeyId: string; secretAccessKey: string } | null;
+    }
+  | { kind: "vercel-blob"; access: { storeId: string } | { token: string } };
+
 /** What the host chose, after checking. */
 export interface Settings {
   database: DatabaseSettings;
+  /** `null` if recipes on this site have no scans. */
+  scans: ScanSettings | null;
   /** Where people reach the site, without a slash at the end. */
   siteUrl: string;
   /** Lets the host create the first account, or `null` if not set. */
@@ -38,6 +54,7 @@ export class SettingsError extends Error {
 export function readSettings(env: Env): Settings {
   return {
     database: readDatabase(env),
+    scans: readScans(env),
     siteUrl: readSiteUrl(env),
     setupCode: readSetupCode(env),
     behindProxy: readBehindProxy(env),
@@ -140,9 +157,7 @@ function readDatabase(env: Env): DatabaseSettings {
  */
 function requireEncryption(url: URL): string {
   const mode = url.searchParams.get("sslmode");
-  const isNearby =
-    /^(127\.\d+\.\d+\.\d+|\[::1\]|[^.:]*)$/.test(url.hostname) &&
-    !url.searchParams.has("host");
+  const isNearby = hasNearbyHost(url) && !url.searchParams.has("host");
   if (isNearby && (mode === null || mode === "disable")) return url.href;
   if (mode === "disable" || mode === "no-verify") {
     throw new SettingsError(
@@ -167,4 +182,109 @@ function readPath(value: string): string {
     );
   }
   return path;
+}
+
+/** Whether it is on this computer, or has a one-word name as in Docker. */
+function hasNearbyHost(url: URL): boolean {
+  return /^(127\.\d+\.\d+\.\d+|\[::1\]|[^.:]*)$/.test(url.hostname);
+}
+
+function readScans(env: Env): ScanSettings | null {
+  const value = env.SCAN_STORE?.trim() ?? "";
+  switch (value) {
+    case "":
+      return null;
+    case "folder":
+      return readFolder(env);
+    case "s3":
+      return readS3(env);
+    case "vercel-blob":
+      return readVercelBlob(env);
+    default:
+      throw new SettingsError(
+        "SCAN_STORE",
+        "must be vercel-blob, s3 or folder. Leave it out to do without scans.",
+      );
+  }
+}
+
+function readFolder(env: Env): ScanSettings {
+  if (env.VERCEL) {
+    throw new SettingsError(
+      "SCAN_STORE",
+      "cannot be a folder on Vercel, which has no permanent disk. Use vercel-blob or s3.",
+    );
+  }
+  const path = env.SCAN_FOLDER?.trim();
+  if (!path) {
+    throw new SettingsError(
+      "SCAN_FOLDER",
+      "is missing. Name a folder for the scans, such as /data/scans",
+    );
+  }
+  return { kind: "folder", path };
+}
+
+function readS3(env: Env): ScanSettings {
+  const bucket = env.S3_BUCKET?.trim();
+  if (!bucket) {
+    throw new SettingsError("S3_BUCKET", "is missing. Name the bucket.");
+  }
+  const endpoint = readEndpoint(env);
+  const region = env.S3_REGION?.trim() || (endpoint && "auto");
+  if (!region) {
+    throw new SettingsError(
+      "S3_REGION",
+      "is missing. Use the bucket's region, such as eu-west-1",
+    );
+  }
+  return { kind: "s3", bucket, region, endpoint, keys: readKeys(env) };
+}
+
+function readEndpoint(env: Env): string | null {
+  const value = env.S3_ENDPOINT?.trim();
+  if (!value) return null;
+  const url = URL.canParse(value) ? new URL(value) : null;
+  if (!url || !/^https?:$/.test(url.protocol) || url.username || url.search) {
+    throw new SettingsError(
+      "S3_ENDPOINT",
+      "must be only an address, such as https://s3.example.com",
+    );
+  }
+  if (url.protocol === "http:" && !hasNearbyHost(url)) {
+    throw new SettingsError(
+      "S3_ENDPOINT",
+      "must start with https://, or scans would cross the network unprotected.",
+    );
+  }
+  return url.href;
+}
+
+function readKeys(
+  env: Env,
+): { accessKeyId: string; secretAccessKey: string } | null {
+  const accessKeyId = env.S3_ACCESS_KEY_ID?.trim();
+  const secretAccessKey = env.S3_SECRET_ACCESS_KEY?.trim();
+  if (accessKeyId && secretAccessKey) return { accessKeyId, secretAccessKey };
+  // On AWS the computer can have a role, which is safer than keys. Nowhere else.
+  const mayHaveRole = !env.S3_ENDPOINT?.trim() && !env.VERCEL;
+  if (!accessKeyId && !secretAccessKey && mayHaveRole) return null;
+  throw new SettingsError(
+    accessKeyId ? "S3_SECRET_ACCESS_KEY" : "S3_ACCESS_KEY_ID",
+    "is missing. The bucket needs both parts of a key.",
+  );
+}
+
+function readVercelBlob(env: Env): ScanSettings {
+  const storeId = env.BLOB_STORE_ID?.trim();
+  const token = env.BLOB_READ_WRITE_TOKEN?.trim();
+  // Only Vercel can prove who the project is. That is safer than a token,
+  // which works for anyone who gets hold of it.
+  if (storeId && env.VERCEL)
+    return { kind: "vercel-blob", access: { storeId } };
+  if (token) return { kind: "vercel-blob", access: { token } };
+  throw new SettingsError(
+    env.VERCEL ? "BLOB_STORE_ID" : "BLOB_READ_WRITE_TOKEN",
+    "is missing. Connect a private Blob store to the project in Vercel, then deploy again.",
+  );
 }

@@ -26,6 +26,16 @@ Free accounts at GitHub, Vercel and Neon. Turn on two-factor sign-in for all thr
 
 If a setting is wrong, the page and the log name the one to fix.
 
+### Keep scans
+
+To keep photos and PDFs of the original recipes, the project needs a place for files:
+
+1. In the project, open Storage, create a **Blob** store and choose **private** access. This cannot be changed later. Choose the region of the database.
+2. Connect it to the project, for **Production** only.
+3. Add the environment variable `SCAN_STORE` with the value `vercel-blob`, also for Production, and deploy again.
+
+An S3 bucket works too: see [every setting](/smorgasbook/host/settings/#where-scans-are-kept).
+
 ### Your own domain
 
 Add it in the project's settings, under Domains. Then set `SITE_URL` to it, such as `https://recipes.example.com`, for Production, and deploy again. Invitation links use that address.
@@ -61,7 +71,7 @@ Regularly, and **before every update**. On a computer with the Postgres tools, v
 pg_dump "postgresql://…" > smorgasbook.sql
 ```
 
-The file holds everyone's recipes and accounts, so keep it somewhere safe. Anyone can also [download their own cookbook](/smorgasbook/how-to/download/) in the app.
+The file holds everyone's recipes and accounts, so keep it somewhere safe. It does not hold the scans. We know of no simple way to copy a whole Blob store yet, so keep the original cards, photos and PDFs. Anyone can also [download their own cookbook](/smorgasbook/how-to/download/) in the app.
 
 ## Update
 

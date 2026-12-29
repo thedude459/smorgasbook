@@ -3,6 +3,7 @@ import { Families } from "../core/families/families";
 import { Cookbooks } from "../core/recipes/cookbooks";
 import { Sharing } from "../core/sharing/sharing";
 import { openDataStore } from "./open-data-store";
+import { openScanStore } from "./open-scan-store";
 import { readSettings, type Settings } from "./settings";
 
 /** Everything pages need, built from the host's settings. */
@@ -34,6 +35,9 @@ export function openSite(): Promise<Site> {
 
 async function build(): Promise<Site> {
   const settings = readSettings(process.env);
+  // Nothing keeps scans yet (#49). Opened anyway, so that a wrong setting is
+  // found when the site starts (HOST-6).
+  if (settings.scans) await openScanStore(settings.scans);
   const store = await openDataStore(settings.database);
   const { setupCode } = settings;
   return {
