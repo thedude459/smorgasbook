@@ -4,6 +4,9 @@ const config: NextConfig = {
   poweredByHeader: false,
   // Collects only the files that running needs. Vercel has its own way.
   output: process.env.BUILD_FOR_DOCKER ? "standalone" : undefined,
+  // Next.js would make smaller copies of any picture and keep them for hours,
+  // also after a share link was turned off. Off here, and on Vercel's own copy.
+  images: { unoptimized: true, localPatterns: [] },
   experimental: {
     // In Docker the app cannot change its own files, so it keeps pages in memory.
     isrFlushToDisk: !process.env.BUILD_FOR_DOCKER,

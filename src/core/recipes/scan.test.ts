@@ -10,9 +10,9 @@ function part(marker: number, content: string): Buffer {
 
 const start = Buffer.from([0xff, 0xd8]);
 const end = Buffer.from([0xff, 0xd9]);
-const jfif = part(0xe0, "JFIF\0...");
+const jfif = part(0xe0, "JFIF\0\x01\x02\0\0\x01\0\x01\0\0");
 const colours = part(0xe2, "ICC_PROFILE\0...");
-const adobe = part(0xee, "Adobe...");
+const adobe = part(0xee, "Adobe\0d\0\0\0\0\x01");
 const table = part(0xdb, "how to show it");
 // The picture's own bytes can hold FF, if a zero or a restart follows.
 const lines = Buffer.concat([
@@ -46,6 +46,22 @@ describe("reading a scan (BOOK-6)", () => {
       type: "image/jpeg",
       file: jpeg(jfif, colours, adobe, table, lines, table, lines),
     });
+  });
+
+  it("drops what is hidden in or before a part that stays", () => {
+    const small = "JFIF\0\x01\x02\0\0\x01\0\x01\x01\x01 a small copy";
+    const photo = jpeg(
+      part(0xe0, small),
+      part(0xe0, "JFIF\0"),
+      part(0xee, "Adobe\0d\0\0\0\0\x01 a note"),
+      Buffer.from([0xff, 0xff]),
+      part(0xe1, "Exif\0\0 where it was taken"),
+      part(0xf0, "of a kind that means nothing"),
+      table,
+      lines,
+      Buffer.from([0xff]),
+    );
+    expect(read(photo).file).toEqual(jpeg(jfif, adobe, table, lines));
   });
 
   it("drops what follows the picture", () => {

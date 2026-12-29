@@ -48,7 +48,7 @@ export function readScan(file: Uint8Array): {
 
 const START = 0xd8;
 const END = 0xd9;
-const START_OF_LINES = 0xda;
+const LINES = 0xda;
 
 /**
  * Copies a JPEG part by part, up to its end, without its notes.
@@ -57,27 +57,40 @@ const START_OF_LINES = 0xda;
  */
 function keepPicture(file: Uint8Array): Uint8Array | null {
   if (file[0] !== 0xff || file[1] !== START) return null;
-  const kept = [file.subarray(0, 2)];
+  const kept: Uint8Array[] = [file.subarray(0, 2)];
   let hasLines = false;
   let at = 2;
-  while (at + 4 <= file.length) {
+  while (at + 1 < file.length) {
+    if (file[at] !== 0xff) return null;
     const marker = file[at + 1]!;
-    // Each part starts with FF, its kind, and its length in two bytes.
-    const size = 2 + file[at + 2]! * 256 + file[at + 3]!;
-    if (file[at] !== 0xff || size < 4 || at + size > file.length) return null;
-    const end =
-      marker === START_OF_LINES ? endOfLines(file, at + size) : at + size;
-    if (!isNote(marker, file.subarray(at + 4, at + size))) {
-      kept.push(file.subarray(at, end));
-    }
-    hasLines ||= marker === START_OF_LINES;
-    at = end;
-    if (file[at] === 0xff && file[at + 1] === END) {
+    if (marker === 0xff) {
+      // Any number of these may come before a part.
+      at += 1;
+    } else if (marker === END) {
       if (!hasLines) return null;
-      return Buffer.concat([...kept, file.subarray(at, at + 2)]);
+      return Buffer.concat([...kept, Buffer.from([0xff, END])]);
+    } else {
+      // Each part has its kind, then its length in two bytes.
+      const size = file[at + 2]! * 256 + file[at + 3]!;
+      const next = at + 2 + size;
+      if (!(size >= 2 && next <= file.length)) return null;
+      const content = keepContent(marker, file.subarray(at + 4, next));
+      if (content) kept.push(toPart(marker, content));
+      at = next;
+      if (marker === LINES) {
+        hasLines = true;
+        at = endOfLines(file, next);
+        kept.push(file.subarray(next, at));
+      }
     }
   }
   return null;
+}
+
+function toPart(marker: number, content: Uint8Array): Uint8Array {
+  const size = content.length + 2;
+  const start = Buffer.from([0xff, marker, size >> 8, size & 0xff]);
+  return Buffer.concat([start, content]);
 }
 
 /** Finds the next part after the picture's own bytes, which have no length. */
@@ -85,21 +98,32 @@ function endOfLines(file: Uint8Array, from: number): number {
   for (let at = from; at + 1 < file.length; at += 1) {
     if (file[at] !== 0xff) continue;
     const next = file[at + 1]!;
-    const isPartOfPicture =
-      next === 0 || next === 0xff || (next >= 0xd0 && next <= 0xd7);
+    const isPartOfPicture = next === 0 || (next >= 0xd0 && next <= 0xd7);
     if (!isPartOfPicture) return at;
   }
   return file.length;
 }
 
-/** Tells whether a part says something about the picture, not how to show it. */
-function isNote(marker: number, content: Uint8Array): boolean {
-  if (marker === 0xfe) return true;
-  if (marker < 0xe0 || marker > 0xef) return false;
+/**
+ * Keeps only what is needed to show the picture, so that a kind of note we do
+ * not know is dropped too.
+ *
+ * @returns `null` for a part to leave out
+ */
+function keepContent(marker: number, content: Uint8Array): Uint8Array | null {
+  // How the picture is stored: its size, tables, and where its lines begin
+  const isPicture =
+    (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc8) ||
+    (marker >= LINES && marker <= 0xdd);
+  if (isPicture) return content;
   const name = Buffer.from(content.subarray(0, 11)).toString("latin1");
-  const isNeeded =
-    (marker === 0xe0 && name.startsWith("JFIF")) ||
-    (marker === 0xe2 && name === "ICC_PROFILE") ||
-    (marker === 0xee && name.startsWith("Adobe"));
-  return !isNeeded;
+  if (marker === 0xe0 && name.startsWith("JFIF\0") && content.length >= 14) {
+    // Ends with the size of a small copy of the picture, and the copy itself.
+    return Buffer.concat([content.subarray(0, 12), Buffer.from([0, 0])]);
+  }
+  if (marker === 0xe2 && name === "ICC_PROFILE") return content;
+  if (marker === 0xee && name.startsWith("Adobe") && content.length >= 12) {
+    return content.subarray(0, 12);
+  }
+  return null;
 }

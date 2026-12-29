@@ -113,6 +113,11 @@ test("the original stays with a recipe (BOOK-6, IMP-9), and guests see it only i
     guest.getByRole("img", { name: "Original, 1 of 2" }),
   ).toHaveJSProperty("naturalHeight", 2576);
   await expectGoodPage(guest, "Test plum cake");
+  // Next.js offers smaller copies of pictures, which would outlive the link.
+  expect((await guest.request.get(direct)).status()).toBe(200);
+  const inside = encodeURIComponent(new URL(direct).pathname);
+  const copy = await guest.request.get(`/_next/image?url=${inside}&w=640&q=75`);
+  expect(copy.status()).toBeGreaterThanOrEqual(400);
   await hide.click();
   await expect(
     page.getByRole("button", { name: "Show the originals too" }),

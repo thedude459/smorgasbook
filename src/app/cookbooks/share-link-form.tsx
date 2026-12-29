@@ -68,7 +68,7 @@ export async function ShareLinkForm({
           <p>
             {link.showsScans
               ? "Whoever has the link also sees photos and PDFs of the original."
-              : "Photos and PDFs of the original stay hidden from whoever has the link. Old cards can carry names and addresses, so look at them first."}
+              : "Photos and PDFs of the original stay hidden from whoever has the link. Old cards can carry names and addresses, and a PDF who made it, so look at them first."}
           </p>
           {fields}
           <input
