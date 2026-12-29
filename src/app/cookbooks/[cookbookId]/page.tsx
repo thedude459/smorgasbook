@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { openSite } from "../../../config/site";
+import { cleanScansAfterwards } from "../../clean-scans";
 import { forPage, getSignedIn } from "../../visitor";
 import { RecipeList } from "../recipe-list";
 
@@ -15,5 +16,7 @@ export default async function CookbookPage({
     forPage(() => cookbooks.open(person, cookbookId)),
     cookbooks.list(person),
   ]);
+  // Its deleted recipes may just have been cleared, after 30 days.
+  cleanScansAfterwards();
   return <RecipeList {...open} all={all} />;
 }

@@ -1,5 +1,6 @@
 import { Accounts } from "../core/accounts/accounts";
 import { Families } from "../core/families/families";
+import { Scans } from "../core/recipes/scans";
 import { Cookbooks } from "../core/recipes/cookbooks";
 import { Sharing } from "../core/sharing/sharing";
 import { openDataStore } from "./open-data-store";
@@ -13,6 +14,8 @@ export interface Site {
   families: Families;
   cookbooks: Cookbooks;
   sharing: Sharing;
+  /** `null` if the host chose no place for them (HOST-3). */
+  scans: Scans | null;
 }
 
 // Kept on `globalThis` because, in development, Next.js loads this file again
@@ -35,9 +38,7 @@ export function openSite(): Promise<Site> {
 
 async function build(): Promise<Site> {
   const settings = readSettings(process.env);
-  // Nothing keeps scans yet (#49). Opened anyway, so that a wrong setting is
-  // found when the site starts (HOST-6).
-  if (settings.scans) await openScanStore(settings.scans);
+  const files = settings.scans && (await openScanStore(settings.scans));
   const store = await openDataStore(settings.database);
   const { setupCode } = settings;
   return {
@@ -46,5 +47,6 @@ async function build(): Promise<Site> {
     families: new Families(store),
     cookbooks: new Cookbooks(store),
     sharing: new Sharing(store),
+    scans: files && new Scans(store, files),
   };
 }

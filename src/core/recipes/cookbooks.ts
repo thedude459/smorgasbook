@@ -147,8 +147,8 @@ export class Cookbooks {
   }
 
   /**
-   * Copies a recipe to another cookbook, with its credit (SHR-3, SHR-4). Later
-   * edits to either do not affect the other.
+   * Copies a recipe to another cookbook, with its scans and credit (SHR-3,
+   * SHR-4). Later edits to either do not affect the other.
    *
    * @returns the id of the copy
    * @throws AppError if the person may not open both cookbooks
@@ -159,9 +159,13 @@ export class Cookbooks {
     toCookbookId: string,
   ): Promise<string> {
     const person = requireSignedIn(actor);
-    const { content } = await this.findRecipe(person, from.cookbookId, from.id);
+    const recipe = await this.findRecipe(person, from.cookbookId, from.id);
     await requireCookbook(this.store, person, toCookbookId);
-    const copy = this.newRecipe(person, toCookbookId, content, from.id);
+    const copy = {
+      ...this.newRecipe(person, toCookbookId, recipe.content),
+      scans: recipe.scans,
+      copiedFrom: recipe.id,
+    };
     await this.addAll(toCookbookId, [copy]);
     return copy.id;
   }
@@ -338,20 +342,20 @@ export class Cookbooks {
     person: Person,
     cookbookId: string,
     content: RecipeContent,
-    copiedFrom: string | null = null,
   ): Recipe {
     const now = this.now();
     return {
       id: randomUUID(),
       cookbookId,
       content,
+      scans: [],
       addedBy: person.id,
       addedAt: now,
       changedBy: person.id,
       changedAt: now,
       version: 1,
       deletedAt: null,
-      copiedFrom,
+      copiedFrom: null,
     };
   }
 }

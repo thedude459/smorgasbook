@@ -11,6 +11,7 @@ description: What Smorgasbook does today, and what is planned.
 - Paste a whole list, group it under headings, and move or remove rows, with an undo.
 - Tap common ingredients, fractions, servings and times instead of typing them. No AI is involved.
 - Say whose recipe it is, tell its story, and note the language it is written in.
+- Keep photos of the original card, or a PDF, with the recipe. On a computer, they stay in sight while you type.
 - Tick off ingredients while you cook.
 - Restore a deleted recipe for 30 days.
 - Two people can edit without overwriting each other. Whoever saves second is told, and nothing is lost.
@@ -28,6 +29,7 @@ description: What Smorgasbook does today, and what is planned.
 - Send a link to one recipe or a whole cookbook. Whoever gets it can read without an account, and change nothing.
 - Guests get larger text and a print button.
 - Print a QR code, for example for a jar of jam.
+- Guests do not see the originals unless you allow it, because old cards can carry names and addresses.
 - Turn a link off at any time.
 
 ### Safekeeping
@@ -39,6 +41,7 @@ description: What Smorgasbook does today, and what is planned.
 
 - Joining takes an invitation, which works once.
 - Lost a phone? Sign out every other device at once.
+- Photos of cards lose what the phone wrote in them, such as where they were taken.
 - No ads, no tracking, and no email service needed.
 - The person who runs the site cannot open your cookbook in the app. They do run the database, so they could still read what it holds.
 
@@ -54,7 +57,7 @@ Run it on [Vercel](/smorgasbook/host/vercel/) or in [Docker](/smorgasbook/host/d
 
 These are plans, not promises, and the order can change.
 
-- Photos, and scans of the original cards
+- A photo of the dish
 - Reading recipes from photos and PDFs, with an AI model the host chooses
 - Search and tags
 - Help with old measures, and converting between cups and grams

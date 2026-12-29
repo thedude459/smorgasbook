@@ -20,11 +20,14 @@ export function Form({
   action,
   submit,
   danger = false,
+  quiet = false,
   children,
 }: {
   action: (state: FormState, form: FormData) => Promise<FormState>;
   submit: string;
   danger?: boolean;
+  /** For what few people came to do. */
+  quiet?: boolean;
   children?: ReactNode;
 }) {
   const [state, send, isSending] = useActionState(action, {});
@@ -55,7 +58,10 @@ export function Form({
           {state.error}
         </p>
       )}
-      <button className={danger ? "danger" : ""} aria-disabled={isSending}>
+      <button
+        className={danger ? "danger" : quiet ? "quiet" : ""}
+        aria-disabled={isSending}
+      >
         {isSending ? "One moment…" : submit}
       </button>
       <div role="status">

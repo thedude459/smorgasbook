@@ -9,6 +9,8 @@ const exceptions: Record<string, string> = {
   "/shared/[secret]": "Has to look up the share link, if it could be one",
   "/shared/[secret]/recipes/[recipeId]":
     "Has to look up the share link, if it could be one",
+  "/shared/[secret]/recipes/[recipeId]/scans/[scanId]":
+    "Has to look up the share link, if it could be one",
 };
 
 const paths = findPaths();
@@ -28,7 +30,9 @@ for (const path of paths) {
   test(title, async ({ page }) => {
     await page.goto(path.replace(/\[[^\]]+\]/g, "x".repeat(43)));
     if (mayUse) {
-      await expect(page.locator("p[role=alert]")).toHaveText(unreachable);
+      // Browsers show an answer without a page, such as a scan's, in a "pre".
+      const problem = page.locator("p[role=alert], body > pre");
+      await expect(problem).toHaveText(unreachable);
     } else {
       // This site has no database, so a page that asked for it would fail.
       await expect(page).toHaveURL("/sign-in");
@@ -59,6 +63,9 @@ test("a share link that cannot be one costs nothing", async ({ page }) => {
       "This link does not work",
     );
   }
+  // A scan has no page of its own to say so.
+  const scan = "/shared/made-up/recipes/made-up/scans/made-up";
+  expect((await page.request.get(scan)).status()).toBe(404);
 });
 
 test("signing in says when the database is unreachable", async ({ page }) => {

@@ -7,6 +7,7 @@ import { HiddenField } from "../../../../../../ui/field";
 import { Form } from "../../../../../../ui/form";
 import { editRecipe } from "../../../../../actions";
 import { getSignedIn } from "../../../../../visitor";
+import { Originals } from "../../../../originals";
 import { RecipeFields } from "../../../../recipe-fields";
 import { findRecipe } from "../find-recipe";
 
@@ -18,7 +19,8 @@ export default async function EditRecipePage({
   const { cookbookId, recipeId } = await params;
   const { recipe } = await findRecipe(cookbookId, recipeId);
   const { content, version } = recipe;
-  const { cookbooks } = await openSite();
+  const path = `/cookbooks/${cookbookId}/recipes/${recipeId}`;
+  const { cookbooks, scans } = await openSite();
   const { recipes } = await cookbooks.open(await getSignedIn(), cookbookId);
   const suggestions = suggestFrom(recipes.map((each) => each.content));
   return (
@@ -27,6 +29,7 @@ export default async function EditRecipePage({
         Back to the recipe
       </BackLink>
       <h1>Edit recipe</h1>
+      {scans && <Originals path={path} scans={recipe.scans} beside />}
       <Form action={editRecipe} submit="Save changes">
         <input type="hidden" name="cookbookId" value={cookbookId} />
         <input type="hidden" name="recipeId" value={recipeId} />

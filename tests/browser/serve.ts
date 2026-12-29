@@ -27,13 +27,15 @@ const settings = {
   // While it is set, the sign-in page may ask whether the site is new.
   SETUP_CODE: kind === "no-database" ? "" : "only-for-browser-tests",
 };
+// The image has these already.
+const scans = { SCAN_STORE: "folder", SCAN_FOLDER: join(folder, "scans") };
 const image = process.env.TEST_IMAGE;
 const app = image
   ? spawn("docker", inDocker(image), { stdio: "inherit" })
   : spawn(
       process.execPath,
       ["node_modules/next/dist/bin/next", "start", "--port", port!],
-      { stdio: "inherit", env: { ...process.env, ...settings } },
+      { stdio: "inherit", env: { ...process.env, ...settings, ...scans } },
     );
 
 /** As strict as in `docker/compose.yaml`. */

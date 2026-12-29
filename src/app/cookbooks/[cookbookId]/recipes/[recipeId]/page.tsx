@@ -5,6 +5,7 @@ import { BackLink } from "../../../../../ui/back-link";
 import { Menu } from "../../../../../ui/menu";
 import { PrintButton } from "../../../../../ui/print-button";
 import { forPage, getSignedIn } from "../../../../visitor";
+import { Originals } from "../../../originals";
 import { RecipeArticle } from "../../../recipe-article";
 import { findRecipe } from "./find-recipe";
 
@@ -23,10 +24,10 @@ export default async function RecipePage({ params }: Props) {
   const { recipe, credits } = await findRecipe(cookbookId, recipeId);
   const { content } = recipe;
   const person = await getSignedIn();
-  const { cookbooks, sharing } = await openSite();
-  const [all, secret] = await Promise.all([
+  const { cookbooks, sharing, scans } = await openSite();
+  const [all, link] = await Promise.all([
     cookbooks.list(person),
-    forPage(() => sharing.findSecret(person, cookbookId, recipeId)),
+    forPage(() => sharing.findLink(person, cookbookId, recipeId)),
   ]);
   const path = `/cookbooks/${cookbookId}/recipes/${recipeId}`;
   return (
@@ -46,10 +47,19 @@ export default async function RecipePage({ params }: Props) {
               className="button quiet"
               prefetch={false}
             >
-              {secret ? "Shared" : "Share"}
+              {link ? "Shared" : "Share"}
             </Link>
             <PrintButton>Print</PrintButton>
             <Menu>
+              {scans && (
+                <li>
+                  <Link href={`${path}/scans`} prefetch={false}>
+                    {recipe.scans.length > 0
+                      ? "Add or remove scans"
+                      : "Add the original"}
+                  </Link>
+                </li>
+              )}
               {all.length > 1 && (
                 <li>
                   <Link href={`${path}/copy`} prefetch={false}>
@@ -66,6 +76,7 @@ export default async function RecipePage({ params }: Props) {
           </div>
         }
       >
+        {scans && <Originals path={path} scans={recipe.scans} />}
         {credits && (
           <p className="note">
             Added by {credits.addedBy ?? "someone who has left"} on{" "}

@@ -41,6 +41,9 @@ async function expectToKeepData(settings: DatabaseSettings): Promise<void> {
 /** Puts the tables back as they were in the very first version. */
 const toFirstVersion = `
   drop table share_links;
+  drop table recipe_scans;
+  drop table scans;
+  drop table discarded_scans;
   alter table sessions drop column ends_at;
   delete from kysely_migration where name > '0002'`;
 

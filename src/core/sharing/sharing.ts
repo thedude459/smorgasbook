@@ -5,11 +5,15 @@ import { AppError } from "../errors";
 import type { DataStore } from "../ports/data-store";
 import type { Cookbook } from "../recipes/cookbook";
 import type { Recipe, RecipeContent } from "../recipes/recipe";
+import type { Scan } from "../recipes/scan";
+import type { ShareLink } from "./share-link";
 
 /** A recipe as a guest sees it, without who added or changed it. */
 export interface SharedRecipe {
   id: string;
   content: RecipeContent;
+  /** Empty unless the link shows them (SHR-8). */
+  scans: Scan[];
 }
 
 /** What a share link opens. */
@@ -24,7 +28,7 @@ export interface SharedFromCookbook {
   isOwner: boolean;
   isWholeShared: boolean;
   /** For the whole cookbook. `null` if there is none, or for owners only. */
-  secret: string | null;
+  link: ShareLink | null;
   /** Sorted by title. */
   recipes: { id: string; content: RecipeContent; secret: string }[];
 }
@@ -56,6 +60,7 @@ export class Sharing {
       secret: newSecret(),
       cookbookId,
       recipeId,
+      showsScans: false,
       createdBy: person.id,
       createdAt: this.now(),
     });
@@ -74,6 +79,24 @@ export class Sharing {
   ): Promise<void> {
     await this.requireSharer(actor, cookbookId, recipeId);
     await this.store.removeShareLink(cookbookId, recipeId);
+  }
+
+  /**
+   * Chooses whether guests with the link see scans (SHR-8). Old cards can
+   * carry names and addresses, so they do not until someone says so.
+   *
+   * @param recipeId - `null` for the link to the whole cookbook
+   * @throws AppError if there is no such link the person may change
+   */
+  async showScans(
+    actor: Person | null,
+    { cookbookId, recipeId }: { cookbookId: string; recipeId: string | null },
+    shows: boolean,
+  ): Promise<void> {
+    await this.requireSharer(actor, cookbookId, recipeId);
+    if (!(await this.store.setLinkShowsScans(cookbookId, recipeId, shows))) {
+      throw new AppError("not-found", "This link was turned off.");
+    }
   }
 
   /** Lists what is shared from a cookbook, for anyone who may open it. */
@@ -96,7 +119,7 @@ export class Sharing {
       cookbook: access.cookbook,
       isOwner,
       isWholeShared: whole !== undefined,
-      secret: isOwner && whole ? whole.secret : null,
+      link: isOwner && whole ? whole : null,
       recipes: recipes.filter((recipe) => recipe !== null).sort(byTitle),
     };
   }
@@ -104,16 +127,16 @@ export class Sharing {
   /**
    * Finds the link to one recipe, for anyone who may open the recipe.
    *
-   * @returns the secret in it, or `null` if the recipe is not shared
+   * @returns `null` if the recipe is not shared
    */
-  async findSecret(
+  async findLink(
     actor: Person | null,
     cookbookId: string,
     recipeId: string,
-  ): Promise<string | null> {
+  ): Promise<ShareLink | null> {
     await requireCookbook(this.store, actor, cookbookId);
     const links = await this.store.listShareLinks(cookbookId);
-    return links.find((link) => link.recipeId === recipeId)?.secret ?? null;
+    return links.find((link) => link.recipeId === recipeId) ?? null;
   }
 
   /**
@@ -122,10 +145,11 @@ export class Sharing {
    * @throws AppError of the kind `not-found` if the link does not work
    */
   async open(secret: string): Promise<Shared> {
-    const { cookbookId, recipeId } = await requireShareLink(this.store, secret);
+    const link = await requireShareLink(this.store, secret);
+    const { cookbookId, recipeId } = link;
     if (recipeId !== null) {
       const recipe = await this.findRecipe(cookbookId, recipeId);
-      return { kind: "recipe", recipe: forGuest(recipe) };
+      return { kind: "recipe", recipe: forGuest(recipe, link) };
     }
     const [cookbook, recipes] = await Promise.all([
       this.store.findCookbook(cookbookId),
@@ -135,7 +159,7 @@ export class Sharing {
     return {
       kind: "cookbook",
       name: cookbook.name,
-      recipes: recipes.map(forGuest).sort(byTitle),
+      recipes: recipes.map((recipe) => forGuest(recipe, link)).sort(byTitle),
     };
   }
 
@@ -146,7 +170,7 @@ export class Sharing {
    */
   async openRecipe(secret: string, recipeId: string): Promise<SharedRecipe> {
     const link = await requireShareLink(this.store, secret, recipeId);
-    return forGuest(await this.findRecipe(link.cookbookId, recipeId));
+    return forGuest(await this.findRecipe(link.cookbookId, recipeId), link);
   }
 
   /** One recipe takes any member, the whole cookbook an owner. */
@@ -169,11 +193,16 @@ export class Sharing {
   }
 }
 
-function forGuest({ id, content }: Recipe): SharedRecipe {
-  return { id, content };
+function forGuest(
+  { id, content, scans }: Recipe,
+  { showsScans }: ShareLink,
+): SharedRecipe {
+  return { id, content, scans: showsScans ? scans : [] };
 }
 
-function byTitle(a: SharedRecipe, b: SharedRecipe): number {
+type Titled = Pick<SharedRecipe, "content">;
+
+function byTitle(a: Titled, b: Titled): number {
   return a.content.title.localeCompare(b.content.title);
 }
 

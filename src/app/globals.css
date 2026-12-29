@@ -707,6 +707,53 @@ summary {
   max-width: 18rem;
 }
 
+/* Scans of the original */
+
+.originals {
+  display: grid;
+  gap: 1rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recipe .originals {
+  max-width: 40rem;
+}
+
+.originals img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  /* Keeps some room while it loads. */
+  min-height: 3rem;
+  border: 1px solid var(--line);
+  border-radius: 0.625rem;
+}
+
+/* On a wide screen, the original stays in sight beside the form. */
+@media (min-width: 64rem) {
+  main:has(> .beside) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 35rem);
+    column-gap: 3rem;
+    align-items: start;
+  }
+
+  main:has(> .beside) > * {
+    grid-column: 2;
+  }
+
+  main > .beside {
+    grid-column: 1;
+    grid-row: 1 / span 20;
+    position: sticky;
+    top: 0;
+    max-height: 100vh;
+    overflow-y: auto;
+  }
+}
+
 /* A recipe on paper: dark on white, with nothing to press. */
 @media print {
   :root {
@@ -720,6 +767,7 @@ summary {
   .back,
   .note,
   .plate,
+  .no-print,
   .recipe input {
     display: none;
   }

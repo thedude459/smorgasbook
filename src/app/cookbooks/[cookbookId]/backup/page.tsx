@@ -14,7 +14,7 @@ export default async function BackupPage({
 }: PageProps<"/cookbooks/[cookbookId]/backup">) {
   const person = await getSignedIn();
   const { cookbookId } = await params;
-  const { cookbooks } = await openSite();
+  const { cookbooks, scans } = await openSite();
   const { name } = await forPage(() =>
     cookbooks.openAsOwner(person, cookbookId),
   );
@@ -29,6 +29,8 @@ export default async function BackupPage({
         You get one file with every recipe. It opens in any browser, also
         without this site. Download a new one now and then, and keep it
         somewhere safe. Anyone who has the file can read the recipes.
+        {scans &&
+          " Photos and PDFs of the originals are not in it yet, so keep those too."}
       </p>
       <p>
         <a href={`/cookbooks/${cookbookId}/download`} className="button">

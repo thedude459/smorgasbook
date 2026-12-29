@@ -14,6 +14,8 @@ You get one file with every recipe in it. It opens in any browser, also without 
 
 To see what such a file looks like, open this [sample cookbook](/smorgasbook/sample-cookbook.html). Its recipes and people are made up.
 
+Photos and PDFs of the originals are [not in the file yet](https://github.com/thedude459/smorgasbook/issues/51), so keep those too.
+
 Do this now and then, and before anything you cannot undo.
 
 ## Restore a cookbook

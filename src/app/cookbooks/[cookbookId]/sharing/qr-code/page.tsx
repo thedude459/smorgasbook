@@ -16,11 +16,11 @@ export default async function QrCodePage({
 }: PageProps<"/cookbooks/[cookbookId]/sharing/qr-code">) {
   const { cookbookId } = await params;
   const { recipe } = await searchParams;
-  const { name, secret, back } =
+  const { name, link, back } =
     typeof recipe === "string"
       ? await findShared(cookbookId, recipe)
       : await findWhole(cookbookId);
-  if (!secret) notFound();
+  if (!link) notFound();
   const { settings } = await openSite();
   return (
     <>
@@ -28,7 +28,7 @@ export default async function QrCodePage({
       <h1>{name}</h1>
       <p>Point a phone’s camera at this code to read it. No account needed.</p>
       <QrCode
-        link={`${settings.siteUrl}/shared/${secret}`}
+        link={`${settings.siteUrl}/shared/${link.secret}`}
         label={`QR code that opens ${name}`}
       />
       <p className="actions">
@@ -47,9 +47,7 @@ async function findShared(cookbookId: string, recipeId: string) {
   const { sharing } = await openSite();
   return {
     name: recipe.content.title,
-    secret: await forPage(() =>
-      sharing.findSecret(person, cookbookId, recipeId),
-    ),
+    link: await forPage(() => sharing.findLink(person, cookbookId, recipeId)),
     back: `/cookbooks/${cookbookId}/recipes/${recipeId}/sharing`,
   };
 }
@@ -57,12 +55,12 @@ async function findShared(cookbookId: string, recipeId: string) {
 async function findWhole(cookbookId: string) {
   const person = await getSignedIn();
   const { sharing } = await openSite();
-  const { cookbook, secret } = await forPage(() =>
+  const { cookbook, link } = await forPage(() =>
     sharing.list(person, cookbookId),
   );
   return {
     name: cookbook.name,
-    secret,
+    link,
     back: `/cookbooks/${cookbookId}/sharing`,
   };
 }

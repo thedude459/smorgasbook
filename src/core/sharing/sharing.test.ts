@@ -45,6 +45,7 @@ async function addRecipe(cookbookId: string, title: string): Promise<void> {
       version: 1,
       deletedAt: null,
       copiedFrom: null,
+      scans: [],
     },
   ]);
 }
@@ -123,17 +124,17 @@ describe("who may share, and turn it off (SHR-5, SHR-6)", () => {
     const list = (who: Person | null) => sharing.list(who, "family-book");
     expect(await list(people.ann)).toMatchObject({
       isWholeShared: true,
-      secret: whole,
+      link: { secret: whole },
       recipes: [{ id: soup, secret: one }],
     });
     expect(await list(people.ben)).toMatchObject({
       isWholeShared: true,
-      secret: null,
+      link: null,
       recipes: [{ id: soup, secret: one }],
     });
     const find = (who: Person | null, id: string) =>
-      sharing.findSecret(who, "family-book", id);
-    expect(await find(people.ben, soup)).toBe(one);
+      sharing.findLink(who, "family-book", id);
+    expect(await find(people.ben, soup)).toMatchObject({ secret: one });
     expect(await find(people.ben, cake)).toBeNull();
     for (const [who, kind] of [
       [people.eve, "not-found"],
@@ -228,5 +229,60 @@ describe("what a guest can read (SHR-5 to SHR-7)", () => {
     await expect(sharing.open(newSecret())).rejects.toEqual(
       failure("not-found"),
     );
+  });
+});
+
+describe("showing scans to guests (SHR-8)", () => {
+  const book = "family-book";
+  const link = (recipeId: string | null) => ({ cookbookId: book, recipeId });
+  const scan = { id: "scan", type: "image/jpeg", addedAt: now } as const;
+
+  beforeEach(async () => {
+    await store.addScan(scan);
+    await store.attachScan(book, soup, "scan");
+  });
+
+  it("does so only while someone allows it", async () => {
+    const one = await sharing.share(people.ben, book, soup);
+    const whole = await sharing.share(people.ann, book, null);
+    const scansSeen = async (secret: string) =>
+      (await sharing.openRecipe(secret, soup)).scans;
+    expect(await scansSeen(one)).toEqual([]);
+    expect(await scansSeen(whole)).toEqual([]);
+
+    await sharing.showScans(people.ben, link(soup), true);
+    expect(await scansSeen(one)).toEqual([scan]);
+    expect(await scansSeen(whole)).toEqual([]);
+    expect(await sharing.open(one)).toMatchObject({
+      recipe: { scans: [scan] },
+    });
+
+    await sharing.showScans(people.ben, link(soup), false);
+    expect(await scansSeen(one)).toEqual([]);
+  });
+
+  it("starts hidden again with a new link", async () => {
+    await sharing.share(people.ann, book, soup);
+    await sharing.showScans(people.ann, link(soup), true);
+    await sharing.stop(people.ann, book, soup);
+    const secret = await sharing.share(people.ann, book, soup);
+    expect((await sharing.openRecipe(secret, soup)).scans).toEqual([]);
+  });
+
+  it("is decided by whoever may share the same", async () => {
+    await sharing.share(people.ann, book, soup);
+    await sharing.share(people.ann, book, null);
+    for (const [who, recipeId, kind] of [
+      [people.ben, null, "not-allowed"],
+      [people.eve, soup, "not-found"],
+      [null, soup, "not-signed-in"],
+      [people.ann, cake, "not-found"],
+    ] as const) {
+      await expect(
+        sharing.showScans(who, link(recipeId), true),
+      ).rejects.toEqual(failure(kind));
+    }
+    const links = await store.listShareLinks(book);
+    expect(links.map(({ showsScans }) => showsScans)).toEqual([false, false]);
   });
 });

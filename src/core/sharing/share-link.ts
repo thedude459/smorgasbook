@@ -5,6 +5,8 @@ export interface ShareLink {
   cookbookId: string;
   /** The one recipe it opens, or `null` for the whole cookbook. */
   recipeId: string | null;
+  /** Whether guests see scans. Off by default (SHR-8). */
+  showsScans: boolean;
   /** A person's id. That person may since have deleted their account. */
   createdBy: string;
   createdAt: Date;
