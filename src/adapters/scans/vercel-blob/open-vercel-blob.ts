@@ -9,8 +9,8 @@ import { guardScans } from "../guard-scans";
 type BlobOptions = { storeId: string } | { token: string };
 
 /**
- * Keeps scans in Vercel Blob, in a store made as private. Vercel refuses to
- * put these files in a public one.
+ * Keeps scans in Vercel Blob. The store must be made as private, which cannot
+ * be changed later. Every request here asks for private access.
  */
 export function openVercelBlob(options: BlobOptions): ScanStore {
   const nameOf = (id: string) => `scans/${id}`;
