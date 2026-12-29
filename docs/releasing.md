@@ -4,7 +4,7 @@ For the maintainer. [Release Please](https://github.com/googleapis/release-pleas
 
 ## Make a release
 
-1. Release Please keeps a pull request open named `chore(main): release X.Y.Z`. It appears after the first `feat` or `fix` since the last release, and updates itself.
+1. Release Please keeps a pull request open named `chore(main): release X.Y.Z`. It appears after the first `feat` or `fix` since the last release, and updates itself. An update that Dependabot merged by itself is picked up with the next merge. If it cannot wait, such as a security fix, open [Release Please](https://github.com/thedude459/smorgasbook/actions/workflows/release-please.yml) and choose **Run workflow** on `main`.
 2. Check that the release is [ready](spec/3-development.md#build-order) and that its [milestone](https://github.com/thedude459/smorgasbook/milestones) has no open issues left, and read the changelog in that pull request. To change a line, edit the merged pull request it came from, as described below. Edits to the release pull request itself are overwritten.
 3. Merge it. Release Please creates the tag and a GitHub release, marked as a pre-release until 1.0.0.
 4. [Publish](../.github/workflows/publish.yml) then builds, scans and signs the Docker image for amd64 and arm64, starts the published image the way a host would, and moves the `release` branch. That updates sites on Vercel that follow it. If anything fails, the branch stays where it is: fix the cause and re-run it, or release a fix. If `check` is what failed, the image is already public, so be quick.

@@ -7,6 +7,9 @@ name: Release Please
 on:
   push:
     branches: [main]
+  # By hand, after an update that Dependabot merged by itself: GitHub starts
+  # nothing for a push with its built-in token.
+  workflow_dispatch:
 
 permissions: {}
 
