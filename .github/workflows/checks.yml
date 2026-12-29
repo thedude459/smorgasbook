@@ -66,7 +66,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      BROWSER: ${{ matrix.browser }}
       TEST_PART: ${{ matrix.part }}
       TEST_POSTGRES_URL: postgres://postgres:postgres@localhost:5432/postgres
     services:
@@ -90,7 +89,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npx playwright install --with-deps --only-shell "$BROWSER"
+      - uses: $/.github/actions/browser
+        with:
+          browser: ${{ matrix.browser }}
       - run: npm run test:browser
 
   # The one name that main requires, however the parts above are split.

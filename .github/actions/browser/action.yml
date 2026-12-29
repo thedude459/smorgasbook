@@ -1,0 +1,45 @@
+name: Browser
+description: >-
+  Installs a browser for the tests, and keeps what it downloads. A slow Ubuntu
+  server once used up all the time a job had (#84). Run "npm ci" first.
+
+inputs:
+  browser:
+    description: chromium or webkit
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Name what is kept
+      id: kept
+      shell: bash
+      run: |
+        version="$(node -p 'require("playwright-core/package.json").version')"
+        echo "name=$ImageOS-playwright-$version" >> "$GITHUB_OUTPUT"
+        echo "week=$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+    - name: Have apt keep its packages where the cache can read them
+      shell: bash
+      run: |
+        mkdir -p "$HOME/apt/partial"
+        printf '%s\n' "Dir::Cache::archives \"$HOME/apt\";" \
+          'APT::Keep-Downloaded-Packages "true";' |
+          sudo tee /etc/apt/apt.conf.d/99-keep-packages
+    # New every week, starting from the last one, so that updates get in.
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.cache/ms-playwright
+          ~/apt
+        key: ${{ inputs.browser }}-${{ steps.kept.outputs.name }}-${{ steps.kept.outputs.week }}
+        restore-keys: ${{ inputs.browser }}-${{ steps.kept.outputs.name }}-
+    - name: Install it
+      shell: bash
+      env:
+        BROWSER: ${{ inputs.browser }}
+      run: |
+        mkdir -p "$HOME/apt/partial"
+        npx playwright install --with-deps --only-shell "$BROWSER"
+        # Only root can read these, and the cache is not saved as root.
+        sudo rm -rf "$HOME/apt/partial" "$HOME/apt/lock"
+        sudo chown -R "$USER" "$HOME/apt"

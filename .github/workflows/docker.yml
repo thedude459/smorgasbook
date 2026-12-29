@@ -67,7 +67,6 @@ jobs:
       contents: read
     env:
       TEST_IMAGE: smorgasbook
-      BROWSER: ${{ matrix.browser }}
       TEST_PART: ${{ matrix.part }}
       TEST_POSTGRES_URL: postgres://postgres:postgres@localhost:5432/postgres
     services:
@@ -91,7 +90,9 @@ jobs:
           node-version-file: package.json
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps --only-shell "$BROWSER"
+      - uses: $/.github/actions/browser
+        with:
+          browser: ${{ matrix.browser }}
       - run: npm run test:browser
 
   # The one name that main requires, however the parts above are split.
