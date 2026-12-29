@@ -29,7 +29,7 @@ export default async function BackupPage({
         without this site. Download a new one now and then, and keep it
         somewhere safe. Anyone who has the file can read the recipes.
         {scans &&
-          " If there are photos or PDFs of the originals, it is a zip file with those beside it."}
+          " If any recipe has photos or PDFs, it is a zip file with those beside it."}
       </p>
       <p>
         <a href={`/cookbooks/${cookbookId}/download`} className="button">

@@ -155,6 +155,8 @@ test("a download has the scans, and restores them (BOOK-8, BOOK-9)", async ({
     .setInputFiles([await drawCard(page), pdf]);
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Added: 2.");
+  await page.getByRole("link", { name: "Back to the recipe" }).click();
+  await addPhoto(page, "Test pea soup");
 
   await page.goto("/");
   await chooseFromMenu(page, "Download or restore");
@@ -169,18 +171,28 @@ test("a download has the scans, and restores them (BOOK-8, BOOK-9)", async ({
   const names = [...files.keys()];
   expect(names).toEqual([
     expect.stringMatching(/^My-cookbook-.*\.html$/),
+    "photos/recipe-1.jpg",
     "scans/recipe-1-1.jpg",
     "scans/recipe-1-2.pdf",
   ]);
-  expect(files.get(names[2]!)).toEqual(pdf.buffer);
+  expect(files.get(names[3]!)).toEqual(pdf.buffer);
   const folder = testInfo.outputPath("unpacked");
   mkdirSync(join(folder, "scans"), { recursive: true });
+  mkdirSync(join(folder, "photos"));
   for (const [name, content] of files) {
     writeFileSync(join(folder, name), content);
   }
   const alone = await (await browser.newContext({ offline: true })).newPage();
   await alone.goto(pathToFileURL(join(folder, names[0]!)).href);
-  await expect(alone.getByRole("img")).toHaveJSProperty("naturalHeight", 2576);
+  for (const [name, height] of [
+    ["The dish", 1600],
+    ["Original, 1 of 2", 2576],
+  ] as const) {
+    await expect(alone.getByRole("img", { name })).toHaveJSProperty(
+      "naturalHeight",
+      height,
+    );
+  }
   await alone.context().close();
 
   // Into another cookbook
@@ -200,19 +212,23 @@ test("a download has the scans, and restores them (BOOK-8, BOOK-9)", async ({
 
   await choose("cookbook.html", files.get(names[0]!)!);
   await restore.click();
-  await expect(page.getByText(/scans are not in this file/)).toBeVisible();
+  await expect(
+    page.getByText(/photos and PDFs are not in this file/),
+  ).toBeVisible();
 
   await choose("cookbook.zip", readFileSync(zip));
   await restore.click();
   await expect(
-    page.getByText("Already here: 1. Scans restored: 2."),
+    page.getByText("Already here: 1. Photos and PDFs restored: 3."),
   ).toBeVisible();
   // One scan is damaged, which does not keep the other out
   const broken = readFileSync(zip);
   broken[broken.indexOf(pdf.buffer) + 9]! ^= 1;
   await choose("broken.zip", broken);
   await restore.click();
-  await expect(alertOn(page)).toHaveText(/only 1 of 2 scans were restored/);
+  await expect(alertOn(page)).toHaveText(
+    /only 2 of 3 photos and PDFs were restored/,
+  );
   await choose("cookbook.zip", readFileSync(zip));
   // Again, which changes nothing
   await restore.click();
@@ -226,6 +242,92 @@ test("a download has the scans, and restores them (BOOK-8, BOOK-9)", async ({
   expect(problems).toEqual([]);
   await page.context().close();
 });
+
+test("a photo of the dish shows on the recipe and in the cookbook, for guests too (BOOK-11)", async ({
+  browser,
+}) => {
+  const problems: string[] = [];
+  const page = await openAsNewPerson(browser, "Test Photographer");
+  watchForProblems(page, problems);
+  for (const title of ["Test plain bread", "Test plum cake"]) {
+    await page.goto("/");
+    await page.getByRole("link", { name: "Write a recipe" }).click();
+    await page.getByLabel("Title").fill(title);
+    await page.getByRole("button", { name: "Save recipe" }).click();
+    await expect(heading(page)).toHaveText(title);
+  }
+  const recipe = page.url();
+
+  await chooseFromMenu(page, "Add a photo of the dish");
+  await expectGoodPage(page, "Photo of the dish");
+  await page.getByLabel("A photo").setInputFiles({
+    name: "notes.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("not a picture"),
+  });
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(alertOn(page)).toHaveText(/cannot be opened/);
+  await page.goto(recipe);
+  await addPhoto(page, "Test plum cake");
+  const photo = page.getByRole("img", { name: "Photo of Test plum cake" });
+  await expectGoodPage(page, "Test plum cake");
+  const first = (await photo.getAttribute("src"))!;
+
+  // In the cookbook, a small copy
+  await page.getByRole("link", { name: "Back to the cookbook" }).click();
+  const small = page.locator(".recipes img");
+  await expect(small).toHaveCount(1);
+  await expect(small).toHaveJSProperty("naturalHeight", 320);
+  await expect(
+    page.getByRole("link", { name: "Test plum cake" }),
+  ).toBeVisible();
+  await expectGoodPage(page, "My cookbook");
+
+  // Guests see it, without being asked about originals.
+  await page.goto(recipe);
+  await page.getByRole("link", { name: "Share", exact: true }).click();
+  await page.getByRole("button", { name: "Make a link" }).click();
+  const shared = await page.getByLabel("Link to pass on").inputValue();
+  const guest = await (await browser.newContext()).newPage();
+  watchForProblems(guest, problems);
+  await guest.goto(shared);
+  const seen = guest.getByRole("img", { name: "Photo of Test plum cake" });
+  await expect(seen).toHaveJSProperty("naturalHeight", 1600);
+  await expectGoodPage(guest, "Test plum cake");
+  const address = (await seen.getAttribute("src"))!;
+  await page.getByRole("button", { name: "Turn off the link" }).click();
+  await expect(page.getByRole("button", { name: "Make a link" })).toBeVisible();
+  expect((await guest.request.get(address)).status()).toBe(404);
+
+  // Another one takes its place, and then none.
+  await page.goto(`${recipe}/photo`);
+  await page.getByLabel("A photo").setInputFiles(await drawCard(page));
+  await page.getByRole("button", { name: "Use this one instead" }).click();
+  await expect(heading(page)).toHaveText("Test plum cake");
+  await expect(photo).toBeVisible();
+  expect(await photo.getAttribute("src")).not.toBe(first);
+  expect((await page.request.get(first)).status()).toBe(404);
+  await chooseFromMenu(page, "Change or remove the photo");
+  await page.getByText("Remove the photo", { exact: true }).click();
+  await page.getByRole("button", { name: "Remove this photo" }).click();
+  await expect(heading(page)).toHaveText("Test plum cake");
+  await expect(page.getByRole("img")).toHaveCount(0);
+
+  expect(problems).toEqual([]);
+  await guest.context().close();
+  await page.context().close();
+});
+
+/** Goes from the page of a recipe to its photo, and back. */
+async function addPhoto(page: Page, title: string): Promise<void> {
+  await chooseFromMenu(page, "Add a photo of the dish");
+  await page.getByLabel("A photo").setInputFiles(await drawCard(page));
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(heading(page)).toHaveText(title);
+  await expect(
+    page.getByRole("img", { name: `Photo of ${title}` }),
+  ).toHaveJSProperty("naturalHeight", 1600);
+}
 
 /** Unpacks with the same library as the app, by its own way of reading. */
 async function unpack(path: string): Promise<Map<string, Buffer>> {

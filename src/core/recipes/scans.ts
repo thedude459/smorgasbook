@@ -5,7 +5,14 @@ import { AppError } from "../errors";
 import type { DataStore } from "../ports/data-store";
 import type { ScanStore } from "../ports/scan-store";
 import type { Recipe } from "./recipe";
-import { MAX_SCANS, readScan, type ScanType } from "./scan";
+import {
+  MAX_PHOTO_BYTES,
+  MAX_SCANS,
+  MAX_SMALL_PHOTO_BYTES,
+  readPhoto,
+  readScan,
+  type ScanType,
+} from "./scan";
 
 const DAY_MS = 24 * 60 * 60_000;
 
@@ -22,7 +29,7 @@ export interface OpenScan {
   read: () => Promise<Uint8Array>;
 }
 
-/** Scans of the originals. Each method first asks the access rule. */
+/** Scans of the originals, and photos of the dish. Each method first asks the access rule. */
 export class Scans {
   /** @param now - can be replaced in tests */
   constructor(
@@ -47,7 +54,7 @@ export class Scans {
     const { cookbookId, id: recipeId } = recipe;
     const { scans } = await this.findRecipe(person, cookbookId, recipeId);
     const { type, file } = readScan(upload);
-    const hash = createHash("sha256").update(file).digest("hex");
+    const hash = hashOf(file);
     if (scans.some((scan) => scan.hash === hash)) return;
     if (scans.length >= MAX_SCANS) {
       throw new AppError(
@@ -57,10 +64,7 @@ export class Scans {
     }
     const now = this.now();
     await this.countUpload(person, now);
-    const id = randomUUID();
-    // Written down first. If anything fails after this, `clean` finds the file.
-    await this.store.addScan({ id, type, addedAt: now, hash });
-    await this.files.save(id, file);
+    const id = await this.keep(type, file, now);
     if (!(await this.store.attachScan(cookbookId, recipeId, id))) {
       throw noSuchRecipe();
     }
@@ -82,7 +86,55 @@ export class Scans {
     }
   }
 
-  /** @throws AppError if there is no such scan the person may see */
+  /**
+   * Gives a recipe a photo of the dish (BOOK-11), in place of any it had.
+   *
+   * @param upload - the photo, and a small copy of it for lists
+   * @param onlyIfNone - to leave a recipe alone that has one, when restoring
+   * @throws AppError if the photo cannot be used, there were too many today,
+   * or the person may not change this recipe
+   */
+  async setPhoto(
+    actor: Person | null,
+    recipe: { cookbookId: string; id: string },
+    upload: { photo: Uint8Array; small: Uint8Array },
+    onlyIfNone = false,
+  ): Promise<void> {
+    const person = requireSignedIn(actor);
+    const { cookbookId, id: recipeId } = recipe;
+    const found = await this.findRecipe(person, cookbookId, recipeId);
+    if (onlyIfNone && found.photo) return;
+    const photo = readPhoto(upload.photo, MAX_PHOTO_BYTES);
+    const small = readPhoto(upload.small, MAX_SMALL_PHOTO_BYTES);
+    const now = this.now();
+    await this.countUpload(person, now);
+    const id = await this.keep("image/jpeg", photo, now);
+    const smallId = await this.keep("image/jpeg", small, now);
+    if (!(await this.store.setPhoto(cookbookId, recipeId, { id, smallId }))) {
+      throw noSuchRecipe();
+    }
+  }
+
+  /**
+   * Takes the photo of the dish away. Copies of the recipe keep it.
+   *
+   * @throws AppError if there is no such recipe the person may change
+   */
+  async removePhoto(
+    actor: Person | null,
+    recipe: { cookbookId: string; id: string },
+  ): Promise<void> {
+    await requireCookbook(this.store, actor, recipe.cookbookId);
+    if (!(await this.store.setPhoto(recipe.cookbookId, recipe.id, null))) {
+      throw noSuchRecipe();
+    }
+  }
+
+  /**
+   * Opens a scan or the photo of the dish.
+   *
+   * @throws AppError if there is no such file the person may see
+   */
   async open(
     actor: Person | null,
     recipe: { cookbookId: string; id: string },
@@ -95,9 +147,10 @@ export class Scans {
   }
 
   /**
-   * Opens a scan for a guest, if the link shows them (SHR-8).
+   * Opens a file for a guest: the photo of the dish, or a scan if the link
+   * shows them (SHR-8).
    *
-   * @throws AppError of the kind `not-found` if it does not
+   * @throws AppError of the kind `not-found` if the link does not show it
    */
   async openShared(
     secret: string,
@@ -105,10 +158,10 @@ export class Scans {
     scanId: string,
   ): Promise<OpenScan> {
     const link = await requireShareLink(this.store, secret, recipeId);
-    if (!link.showsScans) throw noSuchScan();
     const recipe = await this.store.findRecipe(link.cookbookId, recipeId);
     if (!recipe) throw noSuchRecipe();
-    return this.openFrom(recipe, scanId);
+    const scans = link.showsScans ? recipe.scans : [];
+    return this.openFrom({ ...recipe, scans }, scanId);
   }
 
   /**
@@ -135,15 +188,35 @@ export class Scans {
     return recipe;
   }
 
-  private openFrom({ scans }: Recipe, scanId: string): OpenScan {
-    const scan = scans.find(({ id }) => id === scanId);
-    if (!scan) throw noSuchScan();
+  /**
+   * Keeps a file that no recipe has yet. It is written down first, so that
+   * `clean` finds it if anything fails after this.
+   *
+   * @returns its id
+   */
+  private async keep(
+    type: ScanType,
+    file: Uint8Array,
+    addedAt: Date,
+  ): Promise<string> {
+    const id = randomUUID();
+    await this.store.addScan({ id, type, addedAt, hash: hashOf(file) });
+    await this.files.save(id, file);
+    return id;
+  }
+
+  private openFrom({ scans, photo }: Recipe, scanId: string): OpenScan {
+    const isPhoto = scanId === photo?.id || scanId === photo?.smallId;
+    const type = isPhoto
+      ? "image/jpeg"
+      : scans.find(({ id }) => id === scanId)?.type;
+    if (!type) throw noSuchScan();
     const read = async () => {
-      const file = await this.files.read(scan.id);
+      const file = await this.files.read(scanId);
       if (!file) throw noSuchScan();
       return file;
     };
-    return { type: scan.type, read };
+    return { type, read };
   }
 
   private async countUpload({ id }: Person, now: Date): Promise<void> {
@@ -156,6 +229,10 @@ export class Scans {
       );
     }
   }
+}
+
+function hashOf(file: Uint8Array): string {
+  return createHash("sha256").update(file).digest("hex");
 }
 
 function noSuchRecipe(): AppError {

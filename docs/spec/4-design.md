@@ -16,7 +16,7 @@ An open book on an enamel plate, in lingonberry and white, in light and dark mod
 
 Everyone a recipe comes from has a plate, with a colour and the first letter of their name. The same name has the same plate everywhere. Two people can share a colour, so the name always stands beside the plate. A recipe without a name gets an empty one.
 
-A recipe never looks unfinished because it has no photo. Photos of a dish are planned and stay optional (BOOK-11).
+A recipe never looks unfinished because it has no photo (BOOK-11). The plate stays where it is with or without one. In a cookbook the photo stands small at the end of the line, and on a recipe between the buttons and the story. Nothing on a page says that a photo is missing. It stays off the paper when someone prints.
 
 ## Colours
 

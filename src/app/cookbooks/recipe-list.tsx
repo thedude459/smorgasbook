@@ -88,11 +88,11 @@ export function Recipes({
   recipes,
 }: {
   path: string;
-  recipes: Pick<Recipe, "id" | "content">[];
+  recipes: Pick<Recipe, "id" | "content" | "photo">[];
 }) {
   return (
     <ul className="recipes many">
-      {recipes.map(({ id, content }) => (
+      {recipes.map(({ id, content, photo }) => (
         <li key={id}>
           <Link href={`${path}/recipes/${id}`} prefetch={false}>
             <Plate name={content.fromPerson} />
@@ -102,6 +102,15 @@ export function Recipes({
               </strong>
               {content.fromPerson && <small>{content.fromPerson}</small>}
             </span>
+            {photo && (
+              // Next.js would keep a copy that anyone can ask for.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={`${path}/recipes/${id}/scans/${photo.smallId}`}
+                alt=""
+                loading="lazy"
+              />
+            )}
           </Link>
         </li>
       ))}

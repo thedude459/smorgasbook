@@ -261,9 +261,7 @@ export async function addScan(form: FormData): Promise<FormState> {
     // Asked first, so that a stranger's file is not even read.
     const person = requireSignedIn(await getPerson());
     const scans = await openScans();
-    const file = form.get("file");
-    const upload = file instanceof File ? await file.bytes() : new Uint8Array();
-    await scans.add(person, recipeOf(form), upload);
+    await scans.add(person, recipeOf(form), await readUpload(form, "file"));
     revalidatePath(`/cookbooks/${field(form, "cookbookId")}`, "layout");
     return {};
   });
@@ -280,6 +278,42 @@ export async function removeScan(
     cleanScansAfterwards();
     revalidatePath(`/cookbooks/${recipe.cookbookId}`, "layout");
     return {};
+  });
+}
+
+export async function savePhoto(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return runForm("save-photo", form, async () => {
+    // Asked first, so that a stranger's file is not even read.
+    const person = requireSignedIn(await getPerson());
+    const scans = await openScans();
+    const recipe = recipeOf(form);
+    const upload = {
+      photo: await readUpload(form, "photo"),
+      small: await readUpload(form, "small"),
+    };
+    const isRestoring = field(form, "restoring") === "yes";
+    await scans.setPhoto(person, recipe, upload, isRestoring);
+    revalidatePath(`/cookbooks/${recipe.cookbookId}`, "layout");
+    if (isRestoring) return {};
+    cleanScansAfterwards();
+    return { goTo: `/cookbooks/${recipe.cookbookId}/recipes/${recipe.id}` };
+  });
+}
+
+export async function removePhoto(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return runForm("remove-photo", form, async () => {
+    const scans = await openScans();
+    const recipe = recipeOf(form);
+    await scans.removePhoto(await getPerson(), recipe);
+    cleanScansAfterwards();
+    revalidatePath(`/cookbooks/${recipe.cookbookId}`, "layout");
+    return { goTo: `/cookbooks/${recipe.cookbookId}/recipes/${recipe.id}` };
   });
 }
 
@@ -330,7 +364,7 @@ export async function restoreCookbook(
     return {
       done:
         scans.length > 0
-          ? `${done} This site has no place for scans, so they were left out.`
+          ? `${done} This site has no place for photos and PDFs, so they were left out.`
           : done,
     };
   });
@@ -430,6 +464,12 @@ async function openScans(): Promise<Scans> {
   const { scans } = await openSite();
   if (scans) return scans;
   throw new AppError("not-found", "This site does not keep scans.");
+}
+
+/** A missing file is the same as an empty one. */
+async function readUpload(form: FormData, name: string): Promise<Uint8Array> {
+  const file = form.get(name);
+  return file instanceof File ? file.bytes() : new Uint8Array();
 }
 
 function recipeOf(form: FormData): { cookbookId: string; id: string } {

@@ -131,7 +131,7 @@ The app has no preferred model. The host chooses one that can read images.
 | **Person** | name, email, password hash, whether they are a host |
 | **Family** | name; its members, each an owner or a member |
 | **Cookbook** | name, and the one person or family it belongs to |
-| **Recipe** | its cookbook, status (draft or saved), title, from_person, description, servings, prep_time, cook_time, ingredients, steps, notes, tags, unsure, its language and translations, which country's measures it uses, scans, who added it and last changed it, a version number, when it was deleted, and where it was copied from |
+| **Recipe** | its cookbook, status (draft or saved), title, from_person, description, servings, prep_time, cook_time, ingredients, steps, notes, tags, unsure, its language and translations, which country's measures it uses, scans, the photo of the dish, who added it and last changed it, a version number, when it was deleted, and where it was copied from |
 | **Scan** | whether it is a photo or a PDF, when it was added, and the recipes that have it |
 | **Share link** | secret, the cookbook or recipe it opens, whether scans show, who made it |
 | **Invitation, reset, session** | hashed secret, who or what it is for, expiry |
@@ -144,6 +144,8 @@ Each recipe is stored as one self-contained record, which suits both SQL and key
 The kept "original" photo is the JPEG from step 1. PDFs are kept unchanged.
 
 **Scans have records of their own**, one for each file and one for each recipe that has it. A file is written down before it is stored, so that none can be forgotten. When the cookbook is next used, or a scan, account or family is removed, the app looks for files that no recipe has. It first marks them, after which no recipe can get them again, and only then deletes them. A file added in the last hour is spared, because its recipe may still be on the way.
+
+**The photo of a dish** (BOOK-11) uses the same storage, cleaning and access rule. The browser sends two JPEGs: one of at most 1600 px for the recipe, and one of at most 320 px for lists, so that a long cookbook stays quick on a phone. The server does not resize pictures. Guests see the photo through any link that covers the recipe, because it shows the dish and not an old card.
 
 **Moving between services** uses the download and restore in BOOK-8 and BOOK-9, one cookbook at a time. People and families are set up again. It is also the backup. The file is a web page with the recipes inside it, in a zip file if there are scans; see decisions [3](../decisions/0003-a-cookbook-file-is-a-web-page.md) and [7](../decisions/0007-scans-in-a-zip-file.md).
 

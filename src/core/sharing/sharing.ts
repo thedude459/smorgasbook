@@ -4,7 +4,7 @@ import { newSecret } from "../accounts/secrets";
 import { AppError } from "../errors";
 import type { DataStore } from "../ports/data-store";
 import type { Cookbook } from "../recipes/cookbook";
-import type { Recipe, RecipeContent } from "../recipes/recipe";
+import type { DishPhoto, Recipe, RecipeContent } from "../recipes/recipe";
 import type { Scan } from "../recipes/scan";
 import type { ShareLink } from "./share-link";
 
@@ -14,6 +14,7 @@ export interface SharedRecipe {
   content: RecipeContent;
   /** Empty unless the link shows them (SHR-8). */
   scans: Scan[];
+  photo: DishPhoto | null;
 }
 
 /** What a share link opens. */
@@ -194,10 +195,10 @@ export class Sharing {
 }
 
 function forGuest(
-  { id, content, scans }: Recipe,
+  { id, content, scans, photo }: Recipe,
   { showsScans }: ShareLink,
 ): SharedRecipe {
-  return { id, content, scans: showsScans ? scans : [] };
+  return { id, content, photo, scans: showsScans ? scans : [] };
 }
 
 type Titled = Pick<SharedRecipe, "content">;

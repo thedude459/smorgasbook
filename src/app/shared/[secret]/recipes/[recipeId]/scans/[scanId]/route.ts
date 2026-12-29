@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { looksLikeSecret } from "../../../../../../../core/accounts/secrets";
 import { sendScan } from "../../../../../../send-scan";
 
-/** Sends one scan to a guest, if the link shows them (SHR-8). */
+/** Sends the photo of a dish to a guest, or a scan if the link shows them. */
 export async function GET(
   request: Request,
   {

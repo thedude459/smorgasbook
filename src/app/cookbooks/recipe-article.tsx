@@ -6,10 +6,12 @@ import { Plate } from "../../ui/plate";
 /** A recipe to read and cook from, for its family and for guests. */
 export function RecipeArticle({
   content,
+  picture,
   actions,
   children,
 }: {
   content: RecipeContent;
+  picture?: ReactNode;
   /** What to do with it, under its title. */
   actions?: ReactNode;
   children?: ReactNode;
@@ -30,6 +32,7 @@ export function RecipeArticle({
         </p>
       )}
       {actions}
+      {picture}
       {content.description && (
         <p className="written" {...written}>
           {content.description}

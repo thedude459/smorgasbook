@@ -4,7 +4,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { FormTokenField } from "../../../../../../ui/form-token";
 import { useHasScripts } from "../../../../../../ui/use-has-scripts";
 import { addScan } from "../../../../../actions";
-import { prepareScan } from "./prepare-scan";
+import { prepareScan } from "../../../../prepare-picture";
 
 /** Adds photos and PDFs one at a time, because a server takes only so much. */
 export function AddScansForm({

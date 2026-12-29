@@ -51,6 +51,15 @@ export interface OpenRecipe {
   credits: { addedBy: string | null; changedBy: string | null } | null;
 }
 
+/** A scan or photo to restore after its recipe. */
+export interface FileToRestore {
+  recipeId: string;
+  /** Seen from the file with the recipes. */
+  path: string;
+  /** Of the dish, and not of the original. */
+  isPhoto: boolean;
+}
+
 /** Reading and writing recipes. Each method first asks the access rule. */
 export class Cookbooks {
   /** @param now - can be replaced in tests */
@@ -149,7 +158,7 @@ export class Cookbooks {
   }
 
   /**
-   * Copies a recipe to another cookbook, with its scans and credit (SHR-3,
+   * Copies a recipe to another cookbook, with its files and credit (SHR-3,
    * SHR-4). Later edits to either do not affect the other.
    *
    * @returns the id of the copy
@@ -166,6 +175,7 @@ export class Cookbooks {
     const copy = {
       ...this.newRecipe(person, toCookbookId, recipe.content),
       scans: recipe.scans,
+      photo: recipe.photo,
       copiedFrom: recipe.id,
     };
     await this.addAll(toCookbookId, [copy]);
@@ -283,7 +293,7 @@ export class Cookbooks {
     const all = await this.listByTitle(cookbookId);
     const recipes = withScans
       ? all
-      : all.map((recipe) => ({ ...recipe, scans: [] }));
+      : all.map((recipe) => ({ ...recipe, scans: [], photo: null }));
     const file = writeCookbookFile(name, recipes);
     return { name, file, scans: listScanFiles(recipes) };
   }
@@ -296,7 +306,7 @@ export class Cookbooks {
    * added now, by this person, because a file cannot prove who wrote them.
    *
    * @returns how many were added, how many were here already, and where the
-   * scans of all of them are, seen from the file
+   * scans and photos of all of them are, seen from the file
    * @throws AppError if the file cannot be used, adding nothing
    */
   async restore(
@@ -306,7 +316,7 @@ export class Cookbooks {
   ): Promise<{
     added: number;
     skipped: number;
-    scans: { recipeId: string; path: string }[];
+    scans: FileToRestore[];
   }> {
     const person = requireSignedIn(actor);
     await this.openAsOwner(person, cookbookId);
@@ -318,9 +328,9 @@ export class Cookbooks {
     const known = new Map(
       here.map(({ id, content }) => [fingerprint(content), id]),
     );
-    const scans: { recipeId: string; path: string }[] = [];
+    const scans: FileToRestore[] = [];
     const added: Recipe[] = [];
-    for (const { content, scans: paths } of inFile) {
+    for (const { content, photo, scans: paths } of inFile) {
       const print = fingerprint(content);
       let recipeId = known.get(print);
       if (!recipeId) {
@@ -329,7 +339,10 @@ export class Cookbooks {
         recipeId = recipe.id;
         known.set(print, recipeId);
       }
-      for (const path of paths) scans.push({ recipeId, path });
+      if (photo) scans.push({ recipeId, path: photo, isPhoto: true });
+      for (const path of paths) {
+        scans.push({ recipeId, path, isPhoto: false });
+      }
     }
     if (added.length > 0) await this.addAll(cookbookId, added);
     const skipped = inFile.length - added.length;
@@ -375,6 +388,7 @@ export class Cookbooks {
       cookbookId,
       content,
       scans: [],
+      photo: null,
       addedBy: person.id,
       addedAt: now,
       changedBy: person.id,

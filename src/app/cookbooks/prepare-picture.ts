@@ -1,5 +1,14 @@
 /** Large enough to read handwriting, and for the AI models that will. */
-const LONGEST_SIDE = 2576;
+const SCAN_SIDE = 2576;
+
+/** Large enough for a photo as wide as a recipe. */
+const PHOTO_SIDE = 1600;
+
+/** For lists, also on a sharp screen. */
+const SMALL_SIDE = 320;
+
+const CANNOT_OPEN =
+  "This photo cannot be opened here. Try another browser, or save it as a JPEG first.";
 
 /**
  * Makes a photo ready to send: smaller, the right way up, and without notes
@@ -11,17 +20,31 @@ export async function prepareScan(
   file: File,
   maxBytes: number,
 ): Promise<Blob | string> {
-  const scan = file.type === "application/pdf" ? file : await shrink(file);
-  if (!scan) {
-    return "This photo cannot be opened here. Try another browser, or save it as a JPEG first.";
-  }
+  const scan =
+    file.type === "application/pdf" ? file : await shrink(file, SCAN_SIDE);
+  if (!scan) return CANNOT_OPEN;
   if (scan.size > maxBytes) {
     return "This file is too large. It can have 4 MB at most.";
   }
   return scan;
 }
 
-async function shrink(photo: File): Promise<Blob | null> {
+/**
+ * Makes a photo of a dish ready to send, with a small copy.
+ *
+ * @returns both, or what is wrong with this photo
+ */
+export async function preparePhoto(
+  file: Blob,
+): Promise<{ photo: Blob; small: Blob } | string> {
+  const [photo, small] = [
+    await shrink(file, PHOTO_SIDE),
+    await shrink(file, SMALL_SIDE),
+  ];
+  return photo && small ? { photo, small } : CANNOT_OPEN;
+}
+
+async function shrink(photo: Blob, longestSide: number): Promise<Blob | null> {
   let picture: ImageBitmap;
   try {
     picture = await createImageBitmap(photo);
@@ -30,7 +53,7 @@ async function shrink(photo: File): Promise<Blob | null> {
     return null;
   }
   const { width, height } = picture;
-  const scale = Math.min(1, LONGEST_SIDE / Math.max(width, height));
+  const scale = Math.min(1, longestSide / Math.max(width, height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(width * scale));
   canvas.height = Math.max(1, Math.round(height * scale));

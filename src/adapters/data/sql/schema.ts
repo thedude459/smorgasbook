@@ -34,6 +34,9 @@ export interface Database {
     version: number;
     deleted_at: string | null;
     copied_from: string | null;
+    /** Of the dish, in `scans`, as is its small copy. */
+    photo_id: string | null;
+    photo_small_id: string | null;
   };
   /** Every file in the scan store, also while no recipe has it. */
   scans: { id: string; type: string; added_at: string; hash: string };

@@ -42,6 +42,7 @@ const recipeInFileSchema = z.object({
     .max(100)
     .default([]),
   inLanguage: text,
+  image: text,
   associatedMedia: z.array(z.object({ contentUrl: z.string() })).default([]),
 });
 
@@ -49,7 +50,7 @@ const fileSchema = z.object({
   "@graph": z.array(recipeInFileSchema),
 });
 
-/** A scan that belongs beside the file. */
+/** A scan or photo that belongs beside the file. */
 export interface ScanFile {
   /** Where it goes, seen from the file. */
   path: string;
@@ -57,33 +58,52 @@ export interface ScanFile {
   scanId: string;
 }
 
-/** A recipe from a file, and where its scans are, seen from the file. */
+type Paths = Pick<RecipeInFile, "photo" | "scans">;
+
+/** A recipe from a file, and where its files are, seen from the file. */
 export interface RecipeInFile {
   content: RecipeContent;
   scans: string[];
+  /** Of the dish, or `null`. */
+  photo: string | null;
 }
 
-/** Says where the scans go that belong beside a cookbook's file. */
+/** Says where the scans and photos go that belong beside a cookbook's file. */
 export function listScanFiles(recipes: Recipe[]): ScanFile[] {
-  return recipes.flatMap(({ id, scans }, i) =>
-    scans.map((scan, k) => ({
-      path: `scans/recipe-${i + 1}-${k + 1}.${scan.type === "image/jpeg" ? "jpg" : "pdf"}`,
-      recipeId: id,
-      scanId: scan.id,
-    })),
-  );
+  return recipes.flatMap((recipe, i) => {
+    const { id: recipeId, scans, photo } = recipe;
+    const paths = findPaths(recipe, i);
+    const files = scans.map(({ id }, k) => ({
+      path: paths.scans[k]!,
+      recipeId,
+      scanId: id,
+    }));
+    if (!photo || !paths.photo) return files;
+    return [{ path: paths.photo, recipeId, scanId: photo.id }, ...files];
+  });
+}
+
+/** Names the files of the recipe at this place in the cookbook. */
+function findPaths({ scans, photo }: Recipe, index: number): Paths {
+  const name = `recipe-${index + 1}`;
+  return {
+    photo: photo && `photos/${name}.jpg`,
+    scans: scans.map(
+      ({ type }, k) =>
+        `scans/${name}-${k + 1}.${type === "image/jpeg" ? "jpg" : "pdf"}`,
+    ),
+  };
 }
 
 /** Writes a cookbook as a file (BOOK-8). */
 export function writeCookbookFile(name: string, recipes: Recipe[]): string {
-  const paths = Map.groupBy(listScanFiles(recipes), (scan) => scan.recipeId);
-  const pathsOf = ({ id }: Recipe) =>
-    (paths.get(id) ?? []).map(({ path }) => path);
+  const paths = recipes.map(findPaths);
   const data = {
     "@context": "https://schema.org",
-    "@graph": recipes.map((recipe) => ({
+    "@graph": recipes.map((recipe, i) => ({
       ...describeRecipe(recipe.content),
-      associatedMedia: pathsOf(recipe).map((contentUrl) => ({
+      image: paths[i]!.photo ?? undefined,
+      associatedMedia: paths[i]!.scans.map((contentUrl) => ({
         "@type": "MediaObject",
         contentUrl,
       })),
@@ -114,7 +134,7 @@ img { display: block; max-width: 100%; margin: 1rem 0 }
 <ol>
 ${recipes.map(({ content }, i) => `<li><a href="#recipe-${i + 1}">${escape(content.title)}</a></li>`).join("\n")}
 </ol>
-${recipes.map((recipe, i) => showRecipe(recipe.content, `recipe-${i + 1}`, pathsOf(recipe))).join("\n")}
+${recipes.map((recipe, i) => showRecipe(recipe.content, `recipe-${i + 1}`, paths[i]!)).join("\n")}
 </body>
 </html>
 `;
@@ -159,6 +179,7 @@ export function readCookbookFile(file: string): RecipeInFile[] {
   return recipes.map((recipe) => ({
     content: readRecipe(recipe),
     scans: recipe.associatedMedia.map(({ contentUrl }) => contentUrl),
+    photo: recipe.image || null,
   }));
 }
 
@@ -217,7 +238,7 @@ function readRecipe(recipe: z.infer<typeof recipeInFileSchema>): RecipeContent {
 function showRecipe(
   content: RecipeContent,
   id: string,
-  scans: string[],
+  { photo, scans }: Paths,
 ): string {
   const lang = content.language ? ` lang="${escape(content.language)}"` : "";
   const show = (before: string, value: string, after: string) =>
@@ -238,6 +259,7 @@ function showRecipe(
     `<article id="${id}">`,
     `<h2${lang}>${escape(content.title)}</h2>`,
     show("<p>From ", content.fromPerson, "</p>"),
+    photo && `<img src="${photo}" alt="The dish" loading="lazy">`,
     show(`<p class="written"${lang}>`, content.description, "</p>"),
     show(`<p>Servings: <span${lang}>`, content.servings, "</span></p>"),
     show(`<p>Preparation: <span${lang}>`, content.prepTime, "</span></p>"),
