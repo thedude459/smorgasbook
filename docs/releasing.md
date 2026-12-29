@@ -1,6 +1,6 @@
 # Releasing
 
-For the maintainer. [Release Please](https://github.com/googleapis/release-please) works out the version and the changelog from the titles of merged pull requests. [Decision 4](decisions/0004-release-please.md) says why.
+For the maintainer. [Release Please](https://github.com/googleapis/release-please) works out the version and the changelog from the titles of merged pull requests. [Decision 4](decisions/0004-release-please.md) says why. The [notes](#write-the-release-notes) above that list are written by hand, before step 3.
 
 ## Make a release
 
@@ -11,6 +11,48 @@ For the maintainer. [Release Please](https://github.com/googleapis/release-pleas
 5. Close the milestone.
 
 [Website](../.github/workflows/website.yml) publishes the documentation at the same time. To correct a page between releases, merge the change and start that workflow by hand on `main`, unless `main` already describes something unreleased.
+
+## Write the release notes
+
+The changelog lists every change, in the words of our pull requests. The notes say what matters to someone who runs a copy or builds on it, with what they must do first. That order comes from [how to write release notes](https://drewdevault.com/2021/05/19/How-to-write-release-notes.html).
+
+1. Copy [the template](releases/template.md) to `docs/releases/X.Y.Z.md`, with the version from the release pull request. [0.2.0](releases/0.2.0.md) is an example.
+2. Fill it in. To find what a host must do, compare with the last release: `git diff vA.B.C origin/main -- src/config docker src/adapters/data/sql/migrations.ts`. After a new migration, an older version refuses to open the database.
+3. Take known problems from the open issues, but never a security problem that is not public yet.
+4. Merge it with a title such as `docs: write the notes for 0.3.0`.
+
+The release pull request fails `checks` until that file is on `main`. If its version changes, rename the file.
+
+Publish puts the notes at the top of the GitHub release, then [how to update and check the image](releases/after.md), then the changelog. To correct them later, merge the change to the file, then run this on `main`, signed in with `gh`. It replaces the notes, so repeating it is safe:
+
+```bash
+docs/releases/add.sh vX.Y.Z
+```
+
+## Before and after
+
+Before merging the release pull request:
+
+- [ ] Every check on it has passed
+- [ ] The notes say what to do before updating, or that there is nothing to do
+- [ ] A copy with recipes in it, made with the last release, still works on the new one
+- [ ] The website describes this release: its pages, settings and screenshots
+
+After Publish and Website have finished:
+
+- [ ] The [release](https://github.com/thedude459/smorgasbook/releases) shows the notes, and its links work
+- [ ] The [demo](https://smorgasbook.vercel.app/) runs the new version, and you can sign in
+- [ ] The milestone is closed
+
+## If a release is bad
+
+Do not delete a release or its tag, or move the tag: people may already have it. Release a fix instead.
+
+1. Say so at the top of its notes: what goes wrong, and whether to wait or go back.
+2. Merge the fix as `fix: …`. Release Please then proposes the next version. Release it as usual.
+3. If the demo is broken meanwhile, open the last good deployment in Vercel and choose **Instant Rollback**.
+
+For a security problem, follow [SECURITY.md](../SECURITY.md) first, and publish the details only once the fix is out.
 
 ## Correct a line in the changelog
 

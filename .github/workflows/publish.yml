@@ -151,3 +151,20 @@ jobs:
             gh api --method POST "repos/$REPOSITORY/git/refs" \
               --raw-field ref=refs/heads/release --raw-field sha="$GITHUB_SHA" --silent
           fi
+
+  # Puts the notes written by hand above the list from Release Please.
+  notes:
+    name: notes
+    needs: site
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docs/releases/add.sh "$TAG"

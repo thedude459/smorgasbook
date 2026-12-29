@@ -52,6 +52,9 @@ jobs:
       # The website, which has packages of its own
       - run: npm ci && npm audit signatures && npm run build
         working-directory: website
+      # The pull request for a release cannot be merged before its notes are
+      # written. Last, so that it hides no other result.
+      - run: ls "docs/releases/$(jq --raw-output .version package.json).md"
 
   # Each part on a computer of its own, because these take the longest.
   stories:
