@@ -23,7 +23,7 @@ The changelog lists every change, in the words of our pull requests. The notes s
 
 The release pull request fails `checks` until that file is on `main`. If its version changes, rename the file.
 
-Publish puts the notes at the top of the GitHub release, then [how to update and check the image](releases/after.md), then the changelog. To correct them later, merge the change to the file, then run this on `main`, signed in with `gh`. It replaces the notes, so repeating it is safe:
+Publish puts the notes at the top of the GitHub release, then everyone who had a pull request merged since the last release and who is new, then [how to update and check the image](releases/after.md), then the changelog. To correct them later, merge the change to the file, then run this on `main`, signed in with `gh`. It replaces the notes, so repeating it is safe:
 
 ```bash
 docs/releases/add.sh vX.Y.Z
@@ -52,7 +52,7 @@ Do not delete a release or its tag, or move the tag: people may already have it.
 2. Merge the fix as `fix: …`. Release Please then proposes the next version. Release it as usual.
 3. If the demo is broken meanwhile, open the last good deployment in Vercel and choose **Instant Rollback**.
 
-For a security problem, follow [SECURITY.md](../SECURITY.md) first, and publish the details only once the fix is out.
+For a security problem, follow [SECURITY.md](../SECURITY.md) first, and publish the details only once the fix is out. Say so at the top of the notes, as the template shows.
 
 ## Correct a line in the changelog
 
