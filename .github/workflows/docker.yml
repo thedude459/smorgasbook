@@ -100,7 +100,7 @@ jobs:
           node-version-file: package.json
           cache: npm
       - run: npm ci
-      - uses: ./.github/actions/browser
+      - uses: $/.github/actions/browser
         with:
           browser: ${{ matrix.browser }}
       - run: npm run test:browser

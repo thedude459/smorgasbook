@@ -89,7 +89,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - uses: ./.github/actions/browser
+      - uses: $/.github/actions/browser
         with:
           browser: ${{ matrix.browser }}
       - run: npm run test:browser
