@@ -49,6 +49,7 @@ Rules that keep them open to new services:
 | `SCAN_FOLDER` | The folder |
 | `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | The bucket, and how to get in. On AWS itself, leave out the endpoint, and also the key if the computer has a role |
 | `BLOB_STORE_ID`, `BLOB_READ_WRITE_TOKEN` | Vercel fills these in. On Vercel, the first is enough |
+| `SCAN_BLOB_STORE_ID` | Which Blob store to use, if Vercel gave its settings other names. Only on Vercel |
 | `READER` | `anthropic`, `openai-compatible` or `none` |
 | `READER_MODEL`, `READER_API_KEY`, `READER_BASE_URL` | Which model, and where it is. A local model may need no key |
 | `SETUP_CODE` | Creates the host's account, once, at `/setup`. At least 16 random characters. Remove it afterwards |

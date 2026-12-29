@@ -21,6 +21,7 @@ Scans are photos and PDFs of the original recipe. Without `SCAN_STORE`, recipes 
 | `SCAN_STORE` | `folder`, `vercel-blob` or `s3`. The Docker image uses a folder unless you say otherwise. Vercel cannot use a folder |
 | `SCAN_FOLDER` | For `folder`: which one. In Docker, `/data/scans`, beside the recipes |
 | `BLOB_STORE_ID`, `BLOB_READ_WRITE_TOKEN` | For `vercel-blob`: Vercel fills these in when you [connect a store](/smorgasbook/host/vercel/#keep-scans) |
+| `SCAN_BLOB_STORE_ID` | For `vercel-blob` on Vercel: the id of the store to use. Only needed when Vercel [asked for a prefix](/smorgasbook/host/vercel/#a-store-for-previews-too) |
 | `S3_BUCKET` | For `s3`: the name of the bucket |
 | `S3_REGION` | The bucket's region, such as `eu-west-1`. Not needed with most services other than AWS |
 | `S3_ENDPOINT` | The address of the service, such as Cloudflare R2 or MinIO. Leave it out for AWS |

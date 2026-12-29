@@ -276,7 +276,16 @@ function readKeys(
 }
 
 function readVercelBlob(env: Env): ScanSettings {
-  const storeId = env.BLOB_STORE_ID?.trim();
+  // Vercel gives a second store in a project a name of its own choosing, so the
+  // host can say which one to use.
+  const chosen = env.SCAN_BLOB_STORE_ID?.trim();
+  if (chosen && !/^(store_)?[a-z0-9]+$/i.test(chosen)) {
+    throw new SettingsError(
+      "SCAN_BLOB_STORE_ID",
+      "must be only the id of a Blob store, such as store_abc123",
+    );
+  }
+  const storeId = chosen || env.BLOB_STORE_ID?.trim();
   const token = env.BLOB_READ_WRITE_TOKEN?.trim();
   // Only Vercel can prove who the project is. That is safer than a token,
   // which works for anyone who gets hold of it.
@@ -285,6 +294,8 @@ function readVercelBlob(env: Env): ScanSettings {
   if (token) return { kind: "vercel-blob", access: { token } };
   throw new SettingsError(
     env.VERCEL ? "BLOB_STORE_ID" : "BLOB_READ_WRITE_TOKEN",
-    "is missing. Connect a private Blob store to the project in Vercel, then deploy again.",
+    env.VERCEL
+      ? "is missing. Connect a private Blob store to the project in Vercel, then deploy again. If its settings have other names, put the store's id in SCAN_BLOB_STORE_ID."
+      : "is missing. Copy it from the Blob store in Vercel.",
   );
 }
