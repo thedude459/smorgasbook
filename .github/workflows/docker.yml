@@ -28,25 +28,15 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build --file docker/Dockerfile --tag smorgasbook .
-      # As a host would, with HTTPS, on a name that needs no real certificate.
-      # Only the address differs: some of GitHub's machines use port 443 of
-      # 127.0.0.2 themselves, so asking for it on every address fails (#67).
+      # As a host would, with HTTPS, on a name that needs no real certificate
       - name: Start it with Compose
         run: |
-          cat > "$RUNNER_TEMP/ports.yaml" <<'YAML'
-          services:
-            https:
-              ports: !override
-                - "127.0.0.1:80:80"
-                - "127.0.0.1:443:443"
-                - "127.0.0.1:443:443/udp"
-          YAML
           docker tag smorgasbook "$(docker compose config --images app)"
           docker compose up --detach --wait
           curl --insecure --fail --silent --show-error --retry 10 \
             --retry-all-errors --output /dev/null https://localhost/sign-in
         env:
-          COMPOSE_FILE: docker/compose.yaml:${{ runner.temp }}/ports.yaml
+          COMPOSE_FILE: docker/compose.yaml:.github/compose.ports.yaml
           DOMAIN: localhost
       - name: Show what holds the ports
         if: failure()
