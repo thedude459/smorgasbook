@@ -1,0 +1,8 @@
+# Added to docker/compose.yaml in the checks. Some of GitHub's machines use port
+# 443 of 127.0.0.2 themselves, so asking for it on every address fails (#67).
+services:
+  https:
+    ports: !override
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"
+      - "127.0.0.1:443:443/udp"
