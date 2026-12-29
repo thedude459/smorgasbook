@@ -65,7 +65,7 @@ updates:
         patterns: ["*"]
 
   - package-ecosystem: github-actions
-    directory: /
+    directories: ["/", "/.github/actions/*"]
     commit-message:
       prefix: "ci"
       include: scope
