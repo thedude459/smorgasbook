@@ -94,6 +94,37 @@ jobs:
       - run: npx playwright install --with-deps --only-shell "$BROWSER"
       - run: npm run test:browser
 
+  # TEMPORARY: the new job of publish.yml, on the last release.
+  trial:
+    name: trial
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      attestations: read
+      contents: read
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+      TAG: v0.2.0
+      COMPOSE_FILE: docker/compose.yaml:.github/compose.ports.yaml
+      DOMAIN: localhost
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check that this workflow built it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          gh attestation verify "oci://$IMAGE:${TAG#v}" --repo "$REPOSITORY" \
+            --signer-workflow "$REPOSITORY/.github/workflows/publish.yml"
+      - name: Check that it starts and shows its sign-in page
+        run: |
+          [ "$(docker compose config --images app)" = "$IMAGE:${TAG#v}" ]
+          docker compose up --detach --wait
+          curl --insecure --fail --silent --show-error --retry 10 \
+            --retry-all-errors --output /dev/null https://localhost/sign-in
+
   # The one name that main requires, however the parts above are split.
   docker:
     name: docker
