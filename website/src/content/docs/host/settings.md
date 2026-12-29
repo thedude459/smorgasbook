@@ -28,7 +28,20 @@ Scans are photos and PDFs of the original recipe. Without `SCAN_STORE`, recipes 
 
 Keep the bucket private: scans can show names and addresses, and the app hands them out itself, only to people who may see the recipe. Give the key access to this one bucket only: to read, write, delete and list its objects.
 
-**Changing the place later does not move scans that are already there.** Copy the files first, under the same names.
+### Which products work
+
+You are not tied to one company. Most storage products speak the language of Amazon's S3, and `s3` works with those:
+
+- **On your own computer or network:** `folder`, also on a network drive that is attached to the computer. Or a server of your own that speaks S3, such as MinIO, Garage or Versity
+- **Online:** AWS S3, Cloudflare R2, Backblaze B2, Wasabi, DigitalOcean Spaces, Hetzner, Scaleway, or Google Cloud Storage with an HMAC key
+- **On Vercel:** `vercel-blob` is the easiest, but any of the online ones works too
+- **Anything else,** such as Azure: a program such as [rclone](https://rclone.org/commands/rclone_serve_s3/) can stand in between and speak S3 for it. Its makers still call that part experimental
+
+We test every change with a folder and with Versity, and have tried rclone. The others should work, because they speak the same language. If one does not, [tell us](https://github.com/thedude459/smorgasbook/issues).
+
+### Change to another one later
+
+The files are ordinary copies of your scans, so you can take them along. Changing the setting does not move them: copy them first, for example with [rclone](https://rclone.org). In a folder, they are directly in it. In S3 and Vercel Blob, they are under `scans/`. Keep each file's name.
 
 If a setting is missing or wrong, the log names it. A wrong key or bucket shows only when someone uses a scan.
 
