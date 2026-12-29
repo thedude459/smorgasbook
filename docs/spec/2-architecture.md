@@ -145,7 +145,7 @@ The kept "original" photo is the JPEG from step 1. PDFs are kept unchanged.
 
 **Scans have records of their own**, one for each file and one for each recipe that has it. A file is written down before it is stored, so that none can be forgotten. When the cookbook is next used, or a scan, account or family is removed, the app looks for files that no recipe has. It first marks them, after which no recipe can get them again, and only then deletes them. A file added in the last hour is spared, because its recipe may still be on the way.
 
-**Moving between services** uses the download and restore in BOOK-8 and BOOK-9, one cookbook at a time. People and families are set up again. It is also the backup. The file is a web page with the recipes inside it; see [decision 3](../decisions/0003-a-cookbook-file-is-a-web-page.md).
+**Moving between services** uses the download and restore in BOOK-8 and BOOK-9, one cookbook at a time. People and families are set up again. It is also the backup. The file is a web page with the recipes inside it, in a zip file if there are scans; see decisions [3](../decisions/0003-a-cookbook-file-is-a-web-page.md) and [7](../decisions/0007-scans-in-a-zip-file.md).
 
 ## Security
 

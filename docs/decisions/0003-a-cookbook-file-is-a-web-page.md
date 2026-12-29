@@ -21,5 +21,5 @@ We considered a zip file with one data file for each recipe. It needs a library,
 ## Consequences
 
 - A file to restore can be at most 4 MB, because Vercel accepts little more. That is well over a thousand ordinary recipes. A larger cookbook still downloads, but cannot be restored until restoring in parts is built.
-- Scans will not fit in this file. In 0.3.0 the download will probably become a zip with this page and the scans in it. Files made before then must still restore.
+- Scans do not fit in this file. Since 0.3.0 they go beside it in a zip file; see [decision 7](0007-scans-in-a-zip-file.md).
 - Saving the page again from another program may drop the data. The original file has to be kept.

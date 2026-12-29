@@ -123,8 +123,8 @@ Families cook in more than one language, so recipes do too.
 | BOOK-5 | Browse by tag | Choosing a tag shows only its recipes |
 | BOOK-6 | Keep the original | The scan is shown on the recipe page |
 | BOOK-7 | Print | A recipe prints cleanly without buttons or menus |
-| BOOK-8 | Take a cookbook out | One download holds its recipes (schema.org Recipe format) and scans, readable without this app |
-| BOOK-9 | Put it back | That download restores into a cookbook on any supported database and storage |
+| BOOK-8 | Take a cookbook out | One download holds its recipes (schema.org Recipe format) and scans, readable without this app. It is a web page, or a zip file with that page if there are scans |
+| BOOK-9 | Put it back | That download restores into a cookbook on any supported database and storage. Restoring twice adds nothing twice, so one that broke off can be done again |
 | BOOK-10 | Undo a delete | A deleted recipe can be restored for 30 days |
 | BOOK-11 | Add a photo of the dish | It shows on the recipe and in the cookbook. A recipe without one looks just as finished |
 | BOOK-12 | Write ingredients and steps row by row | Each has a box of its own. Rows can be added, moved, removed with an undo, and put under headings such as "For the sauce". Enter starts the next row, and pasting a list makes a row of each line |
@@ -132,7 +132,7 @@ Families cook in more than one language, so recipes do too.
 | BOOK-14 | Mistakes are easy to find | Every problem is explained beside its own box, and nothing typed is lost |
 | BOOK-15 | Harmless text only | Invisible characters that could mislead a reader are removed on saving, also from a restored file. Accents, other alphabets and emoji stay |
 | BOOK-16 | A cookbook cannot fill up the site | It holds at most 5,000 recipes, each with at most 300 ingredients and 300 steps, also when restoring or copying. The message says which limit was reached. Recipes saved before the limits stay readable and can still be edited |
-| BOOK-17 | Scans cannot fill up the site | A recipe has at most 20, each of at most 4 MB. One person adds at most 300 a day |
+| BOOK-17 | Scans cannot fill up the site | A recipe has at most 20, each of at most 4 MB. One person adds at most 1,000 a day |
 
 ### Hosting
 

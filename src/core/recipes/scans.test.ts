@@ -127,6 +127,23 @@ describe("scans of the original (BOOK-6, IMP-9)", () => {
     await expect(read()).rejects.toEqual(failure("not-found"));
   });
 
+  it("are added only once to the same recipe, also when it is full", async () => {
+    for (let i = 0; i < 20; i += 1) {
+      await scans.add(people.ann, recipe, Buffer.from(`%PDF-1.7 ${i}`));
+    }
+    const before = await scanIds();
+    await scans.add(people.ann, recipe, Buffer.from("%PDF-1.7 3"));
+    expect(await scanIds()).toEqual(before);
+    const cookbookId = "ann-book";
+    const other = await cookbooks.addRecipe(people.ann, cookbookId, form);
+    await scans.add(
+      people.ann,
+      { cookbookId, id: other },
+      Buffer.from("%PDF-1.7 3"),
+    );
+    expect(files.size).toBe(21);
+  });
+
   it("are refused if they are something else, keeping nothing", async () => {
     await expect(
       scans.add(people.ann, recipe, Buffer.from("<html>")),
@@ -137,24 +154,26 @@ describe("scans of the original (BOOK-6, IMP-9)", () => {
 
 describe("limits on scans (BOOK-17)", () => {
   it("allows 20 with a recipe", async () => {
-    for (let i = 0; i < 20; i += 1) await scans.add(people.ann, recipe, pdf);
+    for (let i = 0; i < 20; i += 1) {
+      await scans.add(people.ann, recipe, Buffer.from(`%PDF-1.7 ${i}`));
+    }
     await expect(scans.add(people.ann, recipe, pdf)).rejects.toEqual(
       failure("limit-reached", /20/),
     );
     expect(files.size).toBe(20);
   });
 
-  it("allows each person 300 a day, also if they remove some", async () => {
+  it("allows each person 1,000 a day, also if they remove some", async () => {
     const tomorrow = new Date(now.getTime() + 24 * HOUR);
-    for (let i = 0; i < 300; i += 1) {
+    for (let i = 0; i < 1_000; i += 1) {
       await store.countUp("scans:ann", now, tomorrow);
     }
     await expect(scans.add(people.ann, recipe, pdf)).rejects.toEqual(
-      failure("limit-reached", /300/),
+      failure("limit-reached", /1,000/),
     );
     await scans.add(people.ben, recipe, pdf);
     clock = new Date(tomorrow.getTime() + 1);
-    await scans.add(people.ann, recipe, pdf);
+    await scans.add(people.ann, recipe, Buffer.from("%PDF-1.7 other"));
     expect(files.size).toBe(2);
   });
 });

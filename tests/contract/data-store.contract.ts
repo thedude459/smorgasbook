@@ -679,6 +679,7 @@ export function describeDataStore(
             id: randomUUID(),
             type: i === 0 ? "application/pdf" : "image/jpeg",
             addedAt: new Date(now.getTime() + i),
+            hash: `hash ${i}`,
           };
           await store.addScan(scan);
           expect(await store.attachScan(cookbookId, recipe.id, scan.id)).toBe(
@@ -775,6 +776,7 @@ export function describeDataStore(
             id: randomUUID(),
             type: "image/jpeg",
             addedAt: now,
+            hash: "",
           };
           await store.addScan(scan);
           const recipe = newRecipe(cookbookId, host.person.id);

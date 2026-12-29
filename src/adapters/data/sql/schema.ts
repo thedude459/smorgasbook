@@ -36,7 +36,7 @@ export interface Database {
     copied_from: string | null;
   };
   /** Every file in the scan store, also while no recipe has it. */
-  scans: { id: string; type: string; added_at: string };
+  scans: { id: string; type: string; added_at: string; hash: string };
   /** A copied recipe has the same scans as the first one. */
   recipe_scans: { recipe_id: string; scan_id: string };
   /** Files to delete, which no recipe can get again. */

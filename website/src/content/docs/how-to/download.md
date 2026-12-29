@@ -14,7 +14,11 @@ You get one file with every recipe in it. It opens in any browser, also without 
 
 To see what such a file looks like, open this [sample cookbook](/smorgasbook/sample-cookbook.html). Its recipes and people are made up.
 
-Photos and PDFs of the originals are [not in the file yet](https://github.com/thedude459/smorgasbook/issues/51), so keep those too.
+### With photos or PDFs of the originals
+
+If any recipe has [scans of the original](/smorgasbook/how-to/recipes/), you get a zip file instead. In it are the same page and a folder `scans`. Unpack it first, and then open the page, which shows the photos under each recipe.
+
+Wait until the download is complete. If it breaks off, your browser says so, and that file is of no use.
 
 Do this now and then, and before anything you cannot undo.
 
@@ -25,5 +29,7 @@ Do this now and then, and before anything you cannot undo.
 3. Choose the file and press **Restore from this file**.
 
 The recipes are added to what is there. Nothing is replaced, and a recipe that says exactly the same is not added twice.
+
+A zip file goes in as it is, without unpacking. If your Mac unpacked it by itself, compress the folder again. Keep the page open until it says how many scans were restored. If that breaks off, choose the same file again: it adds only what is missing. One person can add 1,000 scans a day, so a very large cookbook can take more than one.
 
 To try it, save the [sample cookbook](/smorgasbook/sample-cookbook.html) on your computer and restore it into your own cookbook.
