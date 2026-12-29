@@ -36,6 +36,12 @@ To keep photos and PDFs of the original recipes, the project needs a place for f
 
 An S3 bucket works too: see [every setting](/smorgasbook/host/settings/#where-scans-are-kept).
 
+#### A store for previews too
+
+If you try changes on preview deployments, give them a store of their own, connected for **Preview** only. Never share one: a preview with a copy of your database could delete the files of the real site when it cleans up.
+
+For the second store, Vercel may ask for a prefix, because the first already uses the usual names. Choose any, such as `PROD`. Then copy the store's id, which starts with `store_`, into the environment variable `SCAN_BLOB_STORE_ID`. Set it only for the environment this store is for.
+
 ### Your own domain
 
 Add it in the project's settings, under Domains. Then set `SITE_URL` to it, such as `https://recipes.example.com`, for Production, and deploy again. Invitation links use that address.

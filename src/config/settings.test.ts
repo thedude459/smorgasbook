@@ -236,6 +236,19 @@ describe("SCAN_STORE (HOST-3, HOST-6)", () => {
     });
   });
 
+  it("uses the Blob store that the host chose, if there are two", () => {
+    const vercel = {
+      VERCEL: "1",
+      DATABASE_URL: "postgres://localhost/a",
+      SCAN_STORE: "vercel-blob",
+      SCAN_BLOB_STORE_ID: " store_2 ",
+    };
+    const access = { storeId: "store_2" };
+    const chosen = { kind: "vercel-blob", access };
+    expect(scansWith(vercel)).toEqual(chosen);
+    expect(scansWith({ ...vercel, BLOB_STORE_ID: "store_1" })).toEqual(chosen);
+  });
+
   it.each([
     [{ SCAN_STORE: "disk" }, /^SCAN_STORE: must be vercel-blob, s3 or folder/],
     [{ SCAN_STORE: "folder" }, /^SCAN_FOLDER: is missing/],
@@ -265,6 +278,22 @@ describe("SCAN_STORE (HOST-3, HOST-6)", () => {
       /^S3_ACCESS_KEY_ID: is missing/,
     ],
     [{ SCAN_STORE: "vercel-blob" }, /^BLOB_READ_WRITE_TOKEN: is missing/],
+    [
+      {
+        SCAN_STORE: "vercel-blob",
+        VERCEL: "1",
+        DATABASE_URL: "postgres://localhost/a",
+      },
+      /^BLOB_STORE_ID: is missing.*SCAN_BLOB_STORE_ID/,
+    ],
+    // Such as the token by mistake
+    [
+      {
+        SCAN_STORE: "vercel-blob",
+        SCAN_BLOB_STORE_ID: "vercel_blob_rw_1_secret@",
+      },
+      /^SCAN_BLOB_STORE_ID: must be only the id/,
+    ],
     // The identity that Vercel gives does not exist elsewhere.
     [
       { SCAN_STORE: "vercel-blob", BLOB_STORE_ID: "store_1" },
