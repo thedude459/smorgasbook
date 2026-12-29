@@ -1,6 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { readCookbookFile, writeCookbookFile } from "./cookbook-file";
+import {
+  listScanFiles,
+  readCookbookFile,
+  writeCookbookFile,
+} from "./cookbook-file";
 import type { Recipe, RecipeContent } from "./recipe";
 
 const now = new Date("2026-03-01T12:00:00.000Z");
@@ -53,6 +57,9 @@ function fileWith(json: string, format = "1") {
   return `<script type="application/ld+json" id="smorgasbook-${format}">${json}</script>`;
 }
 
+const contentsOf = (file: string) =>
+  readCookbookFile(file).map(({ content }) => content);
+
 const refusal = (message: RegExp) =>
   expect.objectContaining({
     kind: "invalid-input",
@@ -62,7 +69,7 @@ const refusal = (message: RegExp) =>
 describe("a cookbook file (BOOK-8, BOOK-9)", () => {
   it("gives back every word", () => {
     const file = writeCookbookFile("Test", [recipe(full), recipe(bare)]);
-    expect(readCookbookFile(file)).toEqual([full, bare]);
+    expect(contentsOf(file)).toEqual([full, bare]);
   });
 
   it("gives back an empty cookbook", () => {
@@ -105,7 +112,7 @@ describe("a cookbook file (BOOK-8, BOOK-9)", () => {
     expect(file).toContain(
       '<li>Mix.</li>\n</ol>\n<h4 lang="sv">The &lt;sauce&gt;</h4>\n<ol lang="sv" start="2">\n<li>Stir.</li>',
     );
-    expect(readCookbookFile(file)[0]!.steps).toEqual(steps);
+    expect(contentsOf(file)[0]!.steps).toEqual(steps);
   });
 
   it("does not give away the ids of people", () => {
@@ -115,7 +122,7 @@ describe("a cookbook file (BOOK-8, BOOK-9)", () => {
 
   it("reads a file that lacks what is not written down", () => {
     const file = fileWith('{"@graph":[{"name":" Test tea ","future":1}]}');
-    expect(readCookbookFile(file)).toEqual([bare]);
+    expect(contentsOf(file)).toEqual([bare]);
   });
 
   it.each([
@@ -143,7 +150,7 @@ describe("a cookbook file (BOOK-8, BOOK-9)", () => {
       recipeIngredient: ["te\u0000a"],
     };
     const file = fileWith(JSON.stringify({ "@graph": [entry] }));
-    expect(readCookbookFile(file)).toEqual([
+    expect(contentsOf(file)).toEqual([
       { ...bare, title: "Test tea", tags: ["winter"], ingredients: ["tea"] },
     ]);
   });
@@ -165,5 +172,43 @@ describe("a cookbook file (BOOK-8, BOOK-9)", () => {
   it("can still be read, as the sample on the website is", () => {
     const file = readFileSync("website/public/sample-cookbook.html", "utf8");
     expect(readCookbookFile(file)).toHaveLength(6);
+  });
+});
+
+describe("scans beside a cookbook file (BOOK-8, BOOK-9)", () => {
+  const scan = (id: string, type: "image/jpeg" | "application/pdf") => ({
+    id,
+    type,
+    addedAt: now,
+    hash: "",
+  });
+  const recipes = [
+    { ...recipe(bare), id: "tea" },
+    {
+      ...recipe(full),
+      id: "soup",
+      scans: [scan("a", "image/jpeg"), scan("b", "application/pdf")],
+    },
+  ];
+
+  it("names each one, in the data and on the page", () => {
+    const paths = ["scans/recipe-2-1.jpg", "scans/recipe-2-2.pdf"];
+    expect(listScanFiles(recipes)).toEqual([
+      { path: paths[0], recipeId: "soup", scanId: "a" },
+      { path: paths[1], recipeId: "soup", scanId: "b" },
+    ]);
+    const file = writeCookbookFile("Test", recipes);
+    expect(readCookbookFile(file).map(({ scans }) => scans)).toEqual([
+      [],
+      paths,
+    ]);
+    expect(file).toContain(`<img src="${paths[0]}" alt="Original, 1 of 2"`);
+    expect(file).toContain(`<a href="${paths[1]}">Open the PDF`);
+  });
+
+  it("says what to do with a zip file that nothing took apart", () => {
+    expect(() => readCookbookFile("PK\x03\x04 something")).toThrow(
+      refusal(/Unpack it/),
+    );
   });
 });

@@ -206,6 +206,16 @@ const migrations: Record<string, Migration> = {
         .execute();
     },
   },
+
+  "0005_scan_hashes": {
+    async up(db: Kysely<unknown>) {
+      // A scan from before has none, and is only not recognised.
+      await db.schema
+        .alterTable("scans")
+        .addColumn("hash", "text", (c) => c.notNull().defaultTo(""))
+        .execute();
+    },
+  },
 };
 
 /**

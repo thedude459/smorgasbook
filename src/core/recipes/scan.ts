@@ -9,6 +9,8 @@ export interface Scan {
   id: string;
   type: ScanType;
   addedAt: Date;
+  /** Of the file, to know the same one again. */
+  hash: string;
 }
 
 /** The largest scan, in bytes. Vercel accepts little more than this. */

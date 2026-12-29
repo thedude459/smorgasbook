@@ -34,7 +34,7 @@ description: What Smorgasbook does today, and what is planned.
 
 ### Safekeeping
 
-- Download a cookbook as one web page that opens in any browser.
+- Download a cookbook as one web page that opens in any browser, or as a zip file with that page and the scans.
 - Restore that file into any cookbook. Recipes that are already there are not added twice.
 
 ### Privacy and security

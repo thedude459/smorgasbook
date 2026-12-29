@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { requireCookbook, requireShareLink, requireSignedIn } from "../access";
 import type { Person } from "../accounts/person";
 import { AppError } from "../errors";
@@ -10,7 +10,7 @@ import { MAX_SCANS, readScan, type ScanType } from "./scan";
 const DAY_MS = 24 * 60 * 60_000;
 
 /** The most scans one person can add in a day (BOOK-17). */
-const MAX_PER_DAY = 300;
+const MAX_PER_DAY = 1_000;
 
 /** How long a new file may be without a recipe, while it is being added. */
 const KEEP_UNUSED_MS = 60 * 60_000;
@@ -32,7 +32,8 @@ export class Scans {
   ) {}
 
   /**
-   * Adds a photo or PDF of the original to a recipe (BOOK-6).
+   * Adds a photo or PDF of the original to a recipe (BOOK-6). One that the
+   * recipe has already is not added again, so restoring twice does no harm.
    *
    * @throws AppError if the file cannot be used, there are too many, or the
    * person may not change this recipe
@@ -45,18 +46,20 @@ export class Scans {
     const person = requireSignedIn(actor);
     const { cookbookId, id: recipeId } = recipe;
     const { scans } = await this.findRecipe(person, cookbookId, recipeId);
+    const { type, file } = readScan(upload);
+    const hash = createHash("sha256").update(file).digest("hex");
+    if (scans.some((scan) => scan.hash === hash)) return;
     if (scans.length >= MAX_SCANS) {
       throw new AppError(
         "limit-reached",
         `A recipe can have ${MAX_SCANS} scans at most.`,
       );
     }
-    const { type, file } = readScan(upload);
     const now = this.now();
     await this.countUpload(person, now);
     const id = randomUUID();
     // Written down first. If anything fails after this, `clean` finds the file.
-    await this.store.addScan({ id, type, addedAt: now });
+    await this.store.addScan({ id, type, addedAt: now, hash });
     await this.files.save(id, file);
     if (!(await this.store.attachScan(cookbookId, recipeId, id))) {
       throw noSuchRecipe();
@@ -149,7 +152,7 @@ export class Scans {
     if (count > MAX_PER_DAY) {
       throw new AppError(
         "limit-reached",
-        `You can add ${MAX_PER_DAY} scans a day. Please go on tomorrow.`,
+        `You can add ${MAX_PER_DAY.toLocaleString("en")} scans a day. Please go on tomorrow.`,
       );
     }
   }

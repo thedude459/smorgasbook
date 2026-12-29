@@ -235,7 +235,12 @@ describe("what a guest can read (SHR-5 to SHR-7)", () => {
 describe("showing scans to guests (SHR-8)", () => {
   const book = "family-book";
   const link = (recipeId: string | null) => ({ cookbookId: book, recipeId });
-  const scan = { id: "scan", type: "image/jpeg", addedAt: now } as const;
+  const scan = {
+    id: "scan",
+    type: "image/jpeg",
+    addedAt: now,
+    hash: "",
+  } as const;
 
   beforeEach(async () => {
     await store.addScan(scan);

@@ -317,16 +317,21 @@ export async function restoreCookbook(
   return runForm("restore-cookbook", form, async () => {
     // Asked first, so that a stranger's file is not even read.
     const person = requireSignedIn(await getPerson());
-    const { cookbooks } = await openSite();
+    const { cookbooks, scans: keeper } = await openSite();
     const file = form.get("file");
     const text = file instanceof File ? await file.text() : "";
-    const { added, skipped } = await cookbooks.restore(
+    const { added, skipped, scans } = await cookbooks.restore(
       person,
       field(form, "cookbookId"),
       text,
     );
+    const done = `Recipes added: ${added}. Already here: ${skipped}.`;
+    if (keeper) return { done, scans };
     return {
-      done: `Recipes added: ${added}. Already here: ${skipped}.`,
+      done:
+        scans.length > 0
+          ? `${done} This site has no place for scans, so they were left out.`
+          : done,
     };
   });
 }

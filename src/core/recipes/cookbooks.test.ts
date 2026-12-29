@@ -41,6 +41,13 @@ beforeEach(async () => {
   await addFamily(store, "others", people.eve);
 });
 
+const photo = {
+  id: "scan",
+  type: "image/jpeg",
+  addedAt: now,
+  hash: "of the photo",
+} as const;
+
 function failure(kind: AppErrorKind, message = /./) {
   return expect.objectContaining({
     name: "AppError",
@@ -290,7 +297,7 @@ describe("checking what is written", () => {
 
   it("limits the number of recipes, however they arrive (BOOK-16)", async () => {
     const id = await add({ title: "Test other" });
-    const { file } = await cookbooks.download(people.ann, "ann-book");
+    const { file } = await cookbooks.download(people.ann, "ann-book", true);
     const first = (await store.findRecipe("ann-book", id))!;
     const fill = (count: number) =>
       store.addRecipes(
@@ -333,7 +340,7 @@ describe("copying recipes (SHR-3, SHR-4)", () => {
 
   it("copies with the credit, and keeps the two apart", async () => {
     const from = { cookbookId: "ann-book", id };
-    const scan = { id: "scan", type: "image/jpeg", addedAt: now } as const;
+    const scan = { ...photo, addedAt: now };
     await store.addScan(scan);
     await store.attachScan("ann-book", id, "scan");
     const copyId = await cookbooks.copyRecipe(people.ann, from, "family-book");
@@ -473,7 +480,7 @@ describe("taking a cookbook out and putting it back (BOOK-8, BOOK-9)", () => {
     (who: Person | null, book: string) => Promise<unknown>,
   ][] = [
     ["see the page", (who, book) => cookbooks.openAsOwner(who, book)],
-    ["download", (who, book) => cookbooks.download(who, book)],
+    ["download", (who, book) => cookbooks.download(who, book, true)],
     ["restore", (who, book) => cookbooks.restore(who, book, nothing)],
   ];
 
@@ -505,14 +512,18 @@ describe("taking a cookbook out and putting it back (BOOK-8, BOOK-9)", () => {
     const gone = { ...form, title: "Test gone" };
     const goneId = await cookbooks.addRecipe(people.ann, "family-book", gone);
     await cookbooks.deleteRecipe(people.ann, "family-book", goneId);
-    const { name, file } = await cookbooks.download(people.ann, "family-book");
+    const { name, file } = await cookbooks.download(
+      people.ann,
+      "family-book",
+      true,
+    );
     expect(name).toBe("Test family");
     expect(file).not.toContain("Test gone");
 
     clock = later;
     await expect(
       cookbooks.restore(people.eve, "others-book", file),
-    ).resolves.toEqual({ added: 1, skipped: 0 });
+    ).resolves.toEqual({ added: 1, skipped: 0, scans: [] });
     const { recipes } = await cookbooks.open(people.eve, "others-book");
     const original = await cookbooks.open(people.ann, "family-book");
     expect(recipes).toMatchObject([
@@ -525,16 +536,42 @@ describe("taking a cookbook out and putting it back (BOOK-8, BOOK-9)", () => {
     const id = await cookbooks.addRecipe(people.ann, "ann-book", form);
     const tea = { ...form, title: "Test tea" };
     await cookbooks.addRecipe(people.ann, "ann-book", tea);
-    const { file } = await cookbooks.download(people.ann, "ann-book");
+    const { file } = await cookbooks.download(people.ann, "ann-book", true);
     const again = await cookbooks.restore(people.ann, "ann-book", file);
-    expect(again).toEqual({ added: 0, skipped: 2 });
+    expect(again).toEqual({ added: 0, skipped: 2, scans: [] });
 
     const edited = { cookbookId: "ann-book", id, version: 1 };
     await cookbooks.editRecipe(people.ann, edited, { ...form, notes: "New" });
     const after = await cookbooks.restore(people.ann, "ann-book", file);
-    expect(after).toEqual({ added: 1, skipped: 1 });
+    expect(after).toEqual({ added: 1, skipped: 1, scans: [] });
     const kept = await cookbooks.findRecipe(people.ann, "ann-book", id);
     expect(kept.content.notes).toBe("New");
+  });
+
+  it("says where scans go, and which recipe each belongs to", async () => {
+    const id = await cookbooks.addRecipe(people.ann, "ann-book", form);
+    await store.addScan(photo);
+    await store.attachScan("ann-book", id, photo.id);
+    const download = (withScans: boolean) =>
+      cookbooks.download(people.ann, "ann-book", withScans);
+    const { file, scans } = await download(true);
+    const path = "scans/recipe-1-1.jpg";
+    expect(scans).toEqual([{ path, recipeId: id, scanId: photo.id }]);
+
+    // Both for a recipe that is here already, and for a new one
+    expect(await cookbooks.restore(people.ann, "ann-book", file)).toEqual({
+      added: 0,
+      skipped: 1,
+      scans: [{ recipeId: id, path }],
+    });
+    const other = await cookbooks.restore(people.eve, "others-book", file);
+    const { recipes } = await cookbooks.open(people.eve, "others-book");
+    expect(other.scans).toEqual([{ recipeId: recipes[0]!.id, path }]);
+    expect(recipes[0]!.scans).toEqual([]);
+
+    const without = await download(false);
+    expect(without.scans).toEqual([]);
+    expect(without.file).not.toContain(path);
   });
 
   it("refuses a file that is too large", async () => {

@@ -502,10 +502,10 @@ export class SqlDataStore implements DataStore {
       .execute();
   }
 
-  async addScan({ id, type, addedAt }: Scan): Promise<void> {
+  async addScan({ id, type, addedAt, hash }: Scan): Promise<void> {
     await this.db
       .insertInto("scans")
-      .values({ id, type, added_at: toText(addedAt) })
+      .values({ id, type, added_at: toText(addedAt), hash })
       .execute();
   }
 
@@ -728,7 +728,13 @@ export class SqlDataStore implements DataStore {
       .selectFrom("recipe_scans")
       .innerJoin("scans", "scans.id", "recipe_scans.scan_id")
       .innerJoin("recipes", "recipes.id", "recipe_scans.recipe_id")
-      .select(["recipe_id", "scans.id", "scans.type", "scans.added_at"])
+      .select([
+        "recipe_id",
+        "scans.id",
+        "scans.type",
+        "scans.added_at",
+        "scans.hash",
+      ])
       .where("recipes.cookbook_id", "=", first.cookbook_id)
       .$if(rows.length === 1, (q) => q.where("recipes.id", "=", first.id))
       .orderBy("scans.added_at")
@@ -920,10 +926,11 @@ function toRecipe(
     id: row.id,
     cookbookId: row.cookbook_id,
     content: recipeContentSchema.parse(JSON.parse(row.content)),
-    scans: scans.map(({ id, type, added_at }) => ({
+    scans: scans.map(({ id, type, added_at, hash }) => ({
       id,
       type: type as ScanType,
       addedAt: new Date(added_at),
+      hash,
     })),
     addedBy: row.added_by,
     addedAt: new Date(row.added_at),

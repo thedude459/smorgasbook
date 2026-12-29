@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { openSite } from "../../../../config/site";
 import { MAX_FILE_BYTES } from "../../../../core/recipes/cookbook-file";
+import { MAX_SCAN_BYTES } from "../../../../core/recipes/scan";
 import { BackLink } from "../../../../ui/back-link";
-import { FileField } from "../../../../ui/file-field";
-import { Form } from "../../../../ui/form";
-import { restoreCookbook } from "../../../actions";
 import { forPage, getSignedIn } from "../../../visitor";
+import { RestoreForm } from "./restore-form";
 
 export const metadata: Metadata = { title: "Download or restore" };
 
@@ -30,7 +29,7 @@ export default async function BackupPage({
         without this site. Download a new one now and then, and keep it
         somewhere safe. Anyone who has the file can read the recipes.
         {scans &&
-          " Photos and PDFs of the originals are not in it yet, so keep those too."}
+          " If there are photos or PDFs of the originals, it is a zip file with those beside it."}
       </p>
       <p>
         <a href={`/cookbooks/${cookbookId}/download`} className="button">
@@ -43,15 +42,11 @@ export default async function BackupPage({
         here now stay as they are, and one that says exactly the same is not
         added twice.
       </p>
-      <Form action={restoreCookbook} submit="Restore from this file">
-        <input type="hidden" name="cookbookId" value={cookbookId} />
-        <FileField
-          label="The downloaded file"
-          name="file"
-          accept=".html,text/html"
-          maxBytes={MAX_FILE_BYTES}
-        />
-      </Form>
+      <RestoreForm
+        cookbookId={cookbookId}
+        maxPageBytes={MAX_FILE_BYTES}
+        maxScanBytes={MAX_SCAN_BYTES}
+      />
     </>
   );
 }

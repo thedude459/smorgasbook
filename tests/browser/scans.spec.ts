@@ -1,4 +1,8 @@
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
+import { Uint8ArrayReader, Uint8ArrayWriter, ZipReader } from "@zip.js/zip.js";
 import {
   alertOn,
   chooseFromMenu,
@@ -135,3 +139,102 @@ test("the original stays with a recipe (BOOK-6, IMP-9), and guests see it only i
   await guest.context().close();
   await page.context().close();
 });
+
+test("a download has the scans, and restores them (BOOK-8, BOOK-9)", async ({
+  browser,
+}, testInfo) => {
+  const problems: string[] = [];
+  const page = await openAsNewPerson(browser, "Test Packer");
+  watchForProblems(page, problems);
+  await page.getByRole("link", { name: "Write a recipe" }).click();
+  await page.getByLabel("Title").fill("Test pea soup");
+  await page.getByRole("button", { name: "Save recipe" }).click();
+  await chooseFromMenu(page, "Add the original");
+  await page
+    .getByLabel("Photos or a PDF")
+    .setInputFiles([await drawCard(page), pdf]);
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Added: 2.");
+
+  await page.goto("/");
+  await chooseFromMenu(page, "Download or restore");
+  const link = page.getByRole("link", { name: "Download the cookbook" });
+  const download = page.waitForEvent("download");
+  await link.click();
+  expect((await download).suggestedFilename()).toMatch(/^My-cookbook-.*\.zip$/);
+  const zip = await (await download).path();
+
+  // Unpacked, it shows the photo without the app and the internet.
+  const files = await unpack(zip);
+  const names = [...files.keys()];
+  expect(names).toEqual([
+    expect.stringMatching(/^My-cookbook-.*\.html$/),
+    "scans/recipe-1-1.jpg",
+    "scans/recipe-1-2.pdf",
+  ]);
+  expect(files.get(names[2]!)).toEqual(pdf.buffer);
+  const folder = testInfo.outputPath("unpacked");
+  mkdirSync(join(folder, "scans"), { recursive: true });
+  for (const [name, content] of files) {
+    writeFileSync(join(folder, name), content);
+  }
+  const alone = await (await browser.newContext({ offline: true })).newPage();
+  await alone.goto(pathToFileURL(join(folder, names[0]!)).href);
+  await expect(alone.getByRole("img")).toHaveJSProperty("naturalHeight", 2576);
+  await alone.context().close();
+
+  // Into another cookbook
+  await page.goto("/families");
+  await page.getByLabel("Name of the family").fill("The Test Packers");
+  await page.getByRole("button", { name: "Start a family" }).click();
+  await page.getByRole("link", { name: "Open the cookbook" }).click();
+  await chooseFromMenu(page, "Download or restore");
+  const file = page.getByLabel("The downloaded file");
+  const restore = page.getByRole("button", { name: "Restore from this file" });
+  const choose = (name: string, buffer: Buffer) =>
+    file.setInputFiles({ name, mimeType: "application/zip", buffer });
+
+  await choose("other.zip", Buffer.from("PK something else"));
+  await restore.click();
+  await expect(alertOn(page)).toHaveText(/not a cookbook/);
+
+  await choose("cookbook.html", files.get(names[0]!)!);
+  await restore.click();
+  await expect(page.getByText(/scans are not in this file/)).toBeVisible();
+
+  await choose("cookbook.zip", readFileSync(zip));
+  await restore.click();
+  await expect(
+    page.getByText("Already here: 1. Scans restored: 2."),
+  ).toBeVisible();
+  // One scan is damaged, which does not keep the other out
+  const broken = readFileSync(zip);
+  broken[broken.indexOf(pdf.buffer) + 9]! ^= 1;
+  await choose("broken.zip", broken);
+  await restore.click();
+  await expect(alertOn(page)).toHaveText(/only 1 of 2 scans were restored/);
+  await choose("cookbook.zip", readFileSync(zip));
+  // Again, which changes nothing
+  await restore.click();
+  await expect(restore).toHaveText("Restore from this file");
+  await page.getByRole("link", { name: "Back to the cookbook" }).click();
+  await page.getByRole("link", { name: "Test pea soup" }).click();
+  const original = page.getByRole("img", { name: "Original, 1 of 2" });
+  await expect(original).toHaveJSProperty("naturalHeight", 2576);
+  await expect(page.getByText("Original, 2 of 2")).toBeVisible();
+
+  expect(problems).toEqual([]);
+  await page.context().close();
+});
+
+/** Unpacks with the same library as the app, by its own way of reading. */
+async function unpack(path: string): Promise<Map<string, Buffer>> {
+  const zip = new ZipReader(new Uint8ArrayReader(readFileSync(path)));
+  const files = new Map<string, Buffer>();
+  for (const entry of await zip.getEntries()) {
+    if (entry.directory) continue;
+    const content = await entry.getData(new Uint8ArrayWriter());
+    files.set(entry.filename, Buffer.from(content));
+  }
+  return files;
+}

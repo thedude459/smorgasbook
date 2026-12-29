@@ -9,8 +9,10 @@ import {
   fingerprint,
   MAX_FILE_BYTES,
   MAX_RECIPES,
+  listScanFiles,
   readCookbookFile,
   writeCookbookFile,
+  type ScanFile,
 } from "./cookbook-file";
 import type { Recipe, RecipeContent } from "./recipe";
 import {
@@ -266,14 +268,24 @@ export class Cookbooks {
       .cookbook;
   }
 
-  /** Writes the whole cookbook as one file (BOOK-8). Owners only. */
+  /**
+   * Writes the whole cookbook as one file (BOOK-8). Owners only.
+   *
+   * @param withScans - whether the scans can go beside it
+   * @returns also which scans those are, and where they go
+   */
   async download(
     actor: Person | null,
     cookbookId: string,
-  ): Promise<{ name: string; file: string }> {
+    withScans: boolean,
+  ): Promise<{ name: string; file: string; scans: ScanFile[] }> {
     const { name } = await this.openAsOwner(actor, cookbookId);
-    const recipes = await this.listByTitle(cookbookId);
-    return { name, file: writeCookbookFile(name, recipes) };
+    const all = await this.listByTitle(cookbookId);
+    const recipes = withScans
+      ? all
+      : all.map((recipe) => ({ ...recipe, scans: [] }));
+    const file = writeCookbookFile(name, recipes);
+    return { name, file, scans: listScanFiles(recipes) };
   }
 
   /**
@@ -283,31 +295,45 @@ export class Cookbooks {
    * not added again, so restoring twice does no harm. The recipes count as
    * added now, by this person, because a file cannot prove who wrote them.
    *
-   * @returns how many were added, and how many were here already
+   * @returns how many were added, how many were here already, and where the
+   * scans of all of them are, seen from the file
    * @throws AppError if the file cannot be used, adding nothing
    */
   async restore(
     actor: Person | null,
     cookbookId: string,
     file: string,
-  ): Promise<{ added: number; skipped: number }> {
+  ): Promise<{
+    added: number;
+    skipped: number;
+    scans: { recipeId: string; path: string }[];
+  }> {
     const person = requireSignedIn(actor);
     await this.openAsOwner(person, cookbookId);
     if (Buffer.byteLength(file) > MAX_FILE_BYTES) {
       throw new AppError("invalid-input", "This file is too large.");
     }
-    const contents = readCookbookFile(file);
+    const inFile = readCookbookFile(file);
     const here = await this.store.listRecipes(cookbookId);
-    const known = new Set(here.map(({ content }) => fingerprint(content)));
+    const known = new Map(
+      here.map(({ id, content }) => [fingerprint(content), id]),
+    );
+    const scans: { recipeId: string; path: string }[] = [];
     const added: Recipe[] = [];
-    for (const content of contents) {
+    for (const { content, scans: paths } of inFile) {
       const print = fingerprint(content);
-      if (known.has(print)) continue;
-      known.add(print);
-      added.push(this.newRecipe(person, cookbookId, content));
+      let recipeId = known.get(print);
+      if (!recipeId) {
+        const recipe = this.newRecipe(person, cookbookId, content);
+        added.push(recipe);
+        recipeId = recipe.id;
+        known.set(print, recipeId);
+      }
+      for (const path of paths) scans.push({ recipeId, path });
     }
     if (added.length > 0) await this.addAll(cookbookId, added);
-    return { added: added.length, skipped: contents.length - added.length };
+    const skipped = inFile.length - added.length;
+    return { added: added.length, skipped, scans };
   }
 
   /**

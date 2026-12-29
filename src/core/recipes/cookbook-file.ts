@@ -8,7 +8,8 @@ import { groupRows } from "./rows";
 /**
  * The file a cookbook is downloaded as: a web page that any browser can show,
  * with the same recipes inside in the schema.org format, for this app and
- * others to read. See `docs/decisions/0003-a-cookbook-file-is-a-web-page.md`.
+ * others to read. Scans are files beside it, which it names. See decisions 3
+ * and 7 in `docs/decisions`.
  */
 
 /**
@@ -41,18 +42,51 @@ const recipeInFileSchema = z.object({
     .max(100)
     .default([]),
   inLanguage: text,
+  associatedMedia: z.array(z.object({ contentUrl: z.string() })).default([]),
 });
 
 const fileSchema = z.object({
   "@graph": z.array(recipeInFileSchema),
 });
 
+/** A scan that belongs beside the file. */
+export interface ScanFile {
+  /** Where it goes, seen from the file. */
+  path: string;
+  recipeId: string;
+  scanId: string;
+}
+
+/** A recipe from a file, and where its scans are, seen from the file. */
+export interface RecipeInFile {
+  content: RecipeContent;
+  scans: string[];
+}
+
+/** Says where the scans go that belong beside a cookbook's file. */
+export function listScanFiles(recipes: Recipe[]): ScanFile[] {
+  return recipes.flatMap(({ id, scans }, i) =>
+    scans.map((scan, k) => ({
+      path: `scans/recipe-${i + 1}-${k + 1}.${scan.type === "image/jpeg" ? "jpg" : "pdf"}`,
+      recipeId: id,
+      scanId: scan.id,
+    })),
+  );
+}
+
 /** Writes a cookbook as a file (BOOK-8). */
 export function writeCookbookFile(name: string, recipes: Recipe[]): string {
+  const paths = Map.groupBy(listScanFiles(recipes), (scan) => scan.recipeId);
+  const pathsOf = ({ id }: Recipe) =>
+    (paths.get(id) ?? []).map(({ path }) => path);
   const data = {
     "@context": "https://schema.org",
     "@graph": recipes.map((recipe) => ({
       ...describeRecipe(recipe.content),
+      associatedMedia: pathsOf(recipe).map((contentUrl) => ({
+        "@type": "MediaObject",
+        contentUrl,
+      })),
       dateCreated: recipe.addedAt.toISOString(),
       dateModified: recipe.changedAt.toISOString(),
     })),
@@ -63,7 +97,7 @@ export function writeCookbookFile(name: string, recipes: Recipe[]): string {
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' file:">
 <meta name="viewport" content="width=device-width">
 <title>${escape(name)}</title>
 <script type="application/ld+json" id="smorgasbook-${FORMAT}">${json}</script>
@@ -72,6 +106,7 @@ export function writeCookbookFile(name: string, recipes: Recipe[]): string {
 body { max-width: 34rem; margin: 0 auto; padding: 1rem; font: 1.125rem/1.6 Georgia, serif; overflow-wrap: anywhere }
 article { margin-top: 3rem; border-top: 1px solid; break-before: page }
 .written { white-space: pre-line }
+img { display: block; max-width: 100%; margin: 1rem 0 }
 </style>
 </head>
 <body>
@@ -79,7 +114,7 @@ article { margin-top: 3rem; border-top: 1px solid; break-before: page }
 <ol>
 ${recipes.map(({ content }, i) => `<li><a href="#recipe-${i + 1}">${escape(content.title)}</a></li>`).join("\n")}
 </ol>
-${recipes.map(({ content }, i) => showRecipe(content, `recipe-${i + 1}`)).join("\n")}
+${recipes.map((recipe, i) => showRecipe(recipe.content, `recipe-${i + 1}`, pathsOf(recipe))).join("\n")}
 </body>
 </html>
 `;
@@ -91,7 +126,14 @@ ${recipes.map(({ content }, i) => showRecipe(content, `recipe-${i + 1}`)).join("
  *
  * @throws AppError of the kind `invalid-input`
  */
-export function readCookbookFile(file: string): RecipeContent[] {
+export function readCookbookFile(file: string): RecipeInFile[] {
+  // What every zip file begins with. The page takes it apart, if it can.
+  if (file.startsWith("PK\x03\x04")) {
+    throw new AppError(
+      "invalid-input",
+      "This is a zip file. Unpack it, and choose the web page that was in it.",
+    );
+  }
   const start =
     /<script type="application\/ld\+json" id="smorgasbook-(\d{1,4})">/.exec(
       file,
@@ -114,7 +156,10 @@ export function readCookbookFile(file: string): RecipeContent[] {
       `This file has more than ${MAX_RECIPES.toLocaleString("en")} recipes, the most a cookbook can hold. Nothing was restored.`,
     );
   }
-  return recipes.map(readRecipe);
+  return recipes.map((recipe) => ({
+    content: readRecipe(recipe),
+    scans: recipe.associatedMedia.map(({ contentUrl }) => contentUrl),
+  }));
 }
 
 /** Tells whether two recipes say the same. */
@@ -169,7 +214,11 @@ function readRecipe(recipe: z.infer<typeof recipeInFileSchema>): RecipeContent {
   );
 }
 
-function showRecipe(content: RecipeContent, id: string): string {
+function showRecipe(
+  content: RecipeContent,
+  id: string,
+  scans: string[],
+): string {
   const lang = content.language ? ` lang="${escape(content.language)}"` : "";
   const show = (before: string, value: string, after: string) =>
     value && before + escape(value) + after;
@@ -197,6 +246,12 @@ function showRecipe(content: RecipeContent, id: string): string {
     list("Steps", "ol", content.steps),
     show(`<h3>Notes</h3>\n<p class="written"${lang}>`, content.notes, "</p>"),
     show("<p>Tags: ", content.tags.join(", "), "</p>"),
+    scans.length > 0 && "<h3>The original</h3>",
+    ...scans.map((path, i) =>
+      path.endsWith(".jpg")
+        ? `<img src="${path}" alt="Original, ${i + 1} of ${scans.length}" loading="lazy">`
+        : `<p><a href="${path}">Open the PDF (original, ${i + 1} of ${scans.length})</a></p>`,
+    ),
     "</article>",
   ]
     .filter(Boolean)
