@@ -2,6 +2,7 @@ import type { Person } from "../accounts/person";
 import type { Family, FamilyRole } from "../families/family";
 import type { Cookbook, CookbookOwner } from "../recipes/cookbook";
 import type { Recipe, RecipeContent } from "../recipes/recipe";
+import type { Scan } from "../recipes/scan";
 import type { ShareLink } from "../sharing/share-link";
 
 /** A new account, with the personal cookbook that comes with it. */
@@ -197,7 +198,10 @@ export interface DataStore {
   findCookbook(cookbookId: string): Promise<Cookbook | null>;
   findCookbookOf(owner: CookbookOwner): Promise<Cookbook | null>;
 
-  /** Adds all the recipes or, if one of them cannot be added, none. */
+  /**
+   * Adds all the recipes or, if one of them cannot be added, none. A copy can
+   * share the scans of another recipe.
+   */
   addRecipes(recipes: Recipe[]): Promise<void>;
   /** @returns `null` if it is not in this cookbook, or was deleted. */
   findRecipe(cookbookId: string, recipeId: string): Promise<Recipe | null>;
@@ -219,6 +223,32 @@ export interface DataStore {
   /** Removes for good the recipes that were deleted before the given time. */
   clearDeletedRecipes(cookbookId: string, before: Date): Promise<void>;
 
+  /** Writes down a scan's file, before it is stored and has a recipe. */
+  addScan(scan: Scan): Promise<void>;
+  /** @returns `false` if there is no such recipe, or it was deleted. */
+  attachScan(
+    cookbookId: string,
+    recipeId: string,
+    scanId: string,
+  ): Promise<boolean>;
+  /** @returns `false` if there is no such recipe with this scan. */
+  detachScan(
+    cookbookId: string,
+    recipeId: string,
+    scanId: string,
+  ): Promise<boolean>;
+  /**
+   * Gives up the scans that no recipe has, deleted recipes included. No recipe
+   * can get them again.
+   *
+   * @param addedBefore - spares newer ones, which may be waiting for a recipe
+   * @returns the ids of files to delete, also those not yet forgotten from
+   * before. A long list comes in parts, one with each call.
+   */
+  discardUnusedScans(addedBefore: Date): Promise<string[]>;
+  /** For when the files of discarded scans are gone. */
+  forgetDiscardedScans(ids: string[]): Promise<void>;
+
   /**
    * Adds a link, unless there is one to the same recipe or cookbook.
    *
@@ -231,6 +261,16 @@ export interface DataStore {
   findShareLink(secret: string): Promise<ShareLink | null>;
   /** Lists the links to a cookbook and to recipes in it, also deleted ones. */
   listShareLinks(cookbookId: string): Promise<ShareLink[]>;
+  /**
+   * Chooses whether guests see scans through a link.
+   *
+   * @returns `false` if there is no such link.
+   */
+  setLinkShowsScans(
+    cookbookId: string,
+    recipeId: string | null,
+    showsScans: boolean,
+  ): Promise<boolean>;
   /** Does nothing if there is no such link. */
   removeShareLink(cookbookId: string, recipeId: string | null): Promise<void>;
 

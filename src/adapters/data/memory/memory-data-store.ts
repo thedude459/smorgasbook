@@ -10,6 +10,7 @@ import type {
 } from "../../../core/ports/data-store";
 import type { Cookbook, CookbookOwner } from "../../../core/recipes/cookbook";
 import type { Recipe } from "../../../core/recipes/recipe";
+import type { Scan } from "../../../core/recipes/scan";
 import type { ShareLink } from "../../../core/sharing/share-link";
 
 interface Account {
@@ -40,6 +41,8 @@ export class MemoryDataStore implements DataStore {
   private readonly sessions = new Map<string, StoredSession>();
   private readonly resets = new Map<string, PersonToken>();
   private readonly invitations = new Map<string, Invitation>();
+  private readonly scans = new Map<string, Scan>();
+  private readonly discardedScans = new Set<string>();
   /** By the id of the recipe or cookbook each one opens. */
   private readonly links = new Map<string, ShareLink>();
   private readonly counters = new Map<string, Counter>();
@@ -241,11 +244,12 @@ export class MemoryDataStore implements DataStore {
 
   async addRecipes(recipes: Recipe[]) {
     const ids = new Set(this.recipes.keys());
-    for (const { id, cookbookId } of recipes) {
+    for (const { id, cookbookId, scans } of recipes) {
       if (ids.has(id)) throw new Error(`Recipe ${id} is there already.`);
       if (!this.cookbooks.has(cookbookId)) {
         throw new Error(`There is no cookbook ${cookbookId}.`);
       }
+      for (const scan of scans) this.requireScan(scan.id);
       ids.add(id);
     }
     for (const recipe of recipes) {
@@ -310,6 +314,44 @@ export class MemoryDataStore implements DataStore {
     );
   }
 
+  async addScan(scan: Scan) {
+    this.scans.set(scan.id, structuredClone(scan));
+  }
+
+  async attachScan(cookbookId: string, recipeId: string, scanId: string) {
+    const recipe = this.recipeIn(cookbookId, recipeId);
+    if (recipe?.deletedAt !== null) return false;
+    recipe.scans.push(structuredClone(this.requireScan(scanId)));
+    return true;
+  }
+
+  async detachScan(cookbookId: string, recipeId: string, scanId: string) {
+    const recipe = this.recipeIn(cookbookId, recipeId);
+    if (recipe?.deletedAt !== null) return false;
+    const kept = recipe.scans.filter(({ id }) => id !== scanId);
+    if (kept.length === recipe.scans.length) return false;
+    recipe.scans = kept;
+    return true;
+  }
+
+  async discardUnusedScans(addedBefore: Date) {
+    const used = new Set(
+      [...this.recipes.values()].flatMap(({ scans }) =>
+        scans.map(({ id }) => id),
+      ),
+    );
+    for (const { id, addedAt } of this.scans.values()) {
+      if (used.has(id) || addedAt >= addedBefore) continue;
+      this.scans.delete(id);
+      this.discardedScans.add(id);
+    }
+    return [...this.discardedScans];
+  }
+
+  async forgetDiscardedScans(ids: string[]) {
+    for (const id of ids) this.discardedScans.delete(id);
+  }
+
   async addShareLink(link: ShareLink) {
     const opensId = link.recipeId ?? link.cookbookId;
     if (!this.links.has(opensId)) this.links.set(opensId, { ...link });
@@ -324,6 +366,18 @@ export class MemoryDataStore implements DataStore {
   async listShareLinks(cookbookId: string) {
     const links = [...this.links.values()];
     return structuredClone(links.filter((l) => l.cookbookId === cookbookId));
+  }
+
+  async setLinkShowsScans(
+    cookbookId: string,
+    recipeId: string | null,
+    showsScans: boolean,
+  ) {
+    const link = this.links.get(recipeId ?? cookbookId);
+    if (link?.cookbookId !== cookbookId || link.recipeId !== recipeId)
+      return false;
+    link.showsScans = showsScans;
+    return true;
   }
 
   async removeShareLink(cookbookId: string, recipeId: string | null) {
@@ -395,6 +449,12 @@ export class MemoryDataStore implements DataStore {
     const members = this.members.get(familyId);
     if (!members) throw new Error(`There is no family ${familyId}.`);
     return members;
+  }
+
+  private requireScan(scanId: string): Scan {
+    const scan = this.scans.get(scanId);
+    if (!scan) throw new Error(`There is no scan ${scanId}.`);
+    return scan;
   }
 
   private removeCookbookOf(owner: CookbookOwner): void {

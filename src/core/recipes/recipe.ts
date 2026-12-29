@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Scan } from "./scan";
 
 /**
  * What a person writes in a recipe, kept in their own words.
@@ -36,6 +37,8 @@ export interface Recipe {
   id: string;
   cookbookId: string;
   content: RecipeContent;
+  /** Photos and PDFs of the original, in the order they were added. */
+  scans: Scan[];
   /** A person's id. That person may since have deleted their account. */
   addedBy: string;
   addedAt: Date;

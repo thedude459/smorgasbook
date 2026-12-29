@@ -14,7 +14,7 @@ export default async function NewRecipePage({
 }: PageProps<"/cookbooks/[cookbookId]/new">) {
   const person = await getSignedIn();
   const { cookbookId } = await params;
-  const { cookbooks } = await openSite();
+  const { cookbooks, scans } = await openSite();
   const { cookbook, recipes } = await forPage(() =>
     cookbooks.open(person, cookbookId),
   );
@@ -31,6 +31,12 @@ export default async function NewRecipePage({
         {cookbook.owner.kind === "family" &&
           " Everyone in the family can read and edit it."}
       </p>
+      {scans && (
+        <p className="note">
+          Have the original card? Save the title first. Then add a photo of it,
+          and write the rest with the photo in front of you.
+        </p>
+      )}
       <Form action={addRecipe} submit="Save recipe">
         <input type="hidden" name="cookbookId" value={cookbook.id} />
         <RecipeFields suggestions={suggestions} />

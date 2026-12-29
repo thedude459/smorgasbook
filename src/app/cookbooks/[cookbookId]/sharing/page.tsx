@@ -13,7 +13,7 @@ export default async function SharingPage({
   const person = await getSignedIn();
   const { cookbookId } = await params;
   const { sharing } = await openSite();
-  const { cookbook, isOwner, isWholeShared, secret, recipes } = await forPage(
+  const { cookbook, isOwner, isWholeShared, link, recipes } = await forPage(
     () => sharing.list(person, cookbookId),
   );
   return (
@@ -24,11 +24,7 @@ export default async function SharingPage({
       <h1>Share by link</h1>
       <h2>The whole of {cookbook.name}</h2>
       {isOwner ? (
-        <ShareLinkForm
-          cookbookId={cookbookId}
-          recipeId={null}
-          secret={secret}
-        />
+        <ShareLinkForm cookbookId={cookbookId} recipeId={null} link={link} />
       ) : (
         <p>
           {isWholeShared

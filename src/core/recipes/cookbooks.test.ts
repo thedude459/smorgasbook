@@ -91,6 +91,7 @@ describe("who may open a cookbook (SHR-1, SHR-2)", () => {
           version: 1,
           deletedAt: null,
           copiedFrom: null,
+          scans: [],
         },
       ]);
     }
@@ -332,11 +333,15 @@ describe("copying recipes (SHR-3, SHR-4)", () => {
 
   it("copies with the credit, and keeps the two apart", async () => {
     const from = { cookbookId: "ann-book", id };
+    const scan = { id: "scan", type: "image/jpeg", addedAt: now } as const;
+    await store.addScan(scan);
+    await store.attachScan("ann-book", id, "scan");
     const copyId = await cookbooks.copyRecipe(people.ann, from, "family-book");
     const copy = await cookbooks.findRecipe(people.ben, "family-book", copyId);
     const original = await cookbooks.findRecipe(people.ann, "ann-book", id);
     expect(copy.content).toEqual(original.content);
     expect(copy).toMatchObject({ copiedFrom: id, addedBy: "ann", version: 1 });
+    expect(copy.scans).toEqual([scan]);
 
     const edited = { cookbookId: "family-book", id: copyId, version: 1 };
     await cookbooks.editRecipe(people.ben, edited, { ...form, title: "New" });

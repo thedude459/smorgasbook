@@ -13,11 +13,15 @@ import type {
 } from "../../../core/ports/data-store";
 import type { Cookbook, CookbookOwner } from "../../../core/recipes/cookbook";
 import { recipeContentSchema, type Recipe } from "../../../core/recipes/recipe";
+import type { Scan, ScanType } from "../../../core/recipes/scan";
 import type { ShareLink } from "../../../core/sharing/share-link";
 import type { Database } from "./schema";
 
 /** SQLite allows about 32,000 values in one statement; a recipe uses 10. */
 const RECIPES_PER_INSERT = 500;
+
+/** How many files to give up at a time, so that a request stays short. */
+const SCANS_PER_CLEANING = 100;
 
 /** Undoes a transaction, and carries the answer to give the caller. */
 class Undo<T> extends Error {
@@ -397,6 +401,11 @@ export class SqlDataStore implements DataStore {
         const rows = recipes.slice(i, i + RECIPES_PER_INSERT).map(fromRecipe);
         await tx.insertInto("recipes").values(rows).execute();
       }
+      for (const { id, scans } of recipes) {
+        if (scans.length === 0) continue;
+        const rows = scans.map((scan) => ({ recipe_id: id, scan_id: scan.id }));
+        await tx.insertInto("recipe_scans").values(rows).execute();
+      }
     });
   }
 
@@ -408,7 +417,7 @@ export class SqlDataStore implements DataStore {
       .where("id", "=", recipeId)
       .where("deleted_at", "is", null)
       .executeTakeFirst();
-    return row ? toRecipe(row) : null;
+    return row ? (await this.toRecipes([row]))[0]! : null;
   }
 
   async listRecipes(cookbookId: string): Promise<Recipe[]> {
@@ -418,7 +427,7 @@ export class SqlDataStore implements DataStore {
       .where("cookbook_id", "=", cookbookId)
       .where("deleted_at", "is", null)
       .execute();
-    return rows.map(toRecipe);
+    return this.toRecipes(rows);
   }
 
   async listDeletedRecipes(cookbookId: string): Promise<Recipe[]> {
@@ -428,7 +437,7 @@ export class SqlDataStore implements DataStore {
       .where("cookbook_id", "=", cookbookId)
       .where("deleted_at", "is not", null)
       .execute();
-    return rows.map(toRecipe);
+    return this.toRecipes(rows);
   }
 
   async countRecipes(cookbookId: string): Promise<number> {
@@ -493,6 +502,91 @@ export class SqlDataStore implements DataStore {
       .execute();
   }
 
+  async addScan({ id, type, addedAt }: Scan): Promise<void> {
+    await this.db
+      .insertInto("scans")
+      .values({ id, type, added_at: toText(addedAt) })
+      .execute();
+  }
+
+  async attachScan(cookbookId: string, recipeId: string, scanId: string) {
+    const attached = await this.db
+      .insertInto("recipe_scans")
+      .columns(["recipe_id", "scan_id"])
+      .expression((eb) =>
+        eb
+          .selectFrom("recipes")
+          .select(["id", eb.val(scanId).as("scan_id")])
+          .where("cookbook_id", "=", cookbookId)
+          .where("id", "=", recipeId)
+          .where("deleted_at", "is", null),
+      )
+      .returning("scan_id")
+      .executeTakeFirst();
+    return attached !== undefined;
+  }
+
+  async detachScan(cookbookId: string, recipeId: string, scanId: string) {
+    const detached = await this.db
+      .deleteFrom("recipe_scans")
+      .where("scan_id", "=", scanId)
+      .where("recipe_id", "in", (eb) =>
+        eb
+          .selectFrom("recipes")
+          .select("id")
+          .where("cookbook_id", "=", cookbookId)
+          .where("id", "=", recipeId)
+          .where("deleted_at", "is", null),
+      )
+      .returning("scan_id")
+      .executeTakeFirst();
+    return detached !== undefined;
+  }
+
+  discardUnusedScans(addedBefore: Date): Promise<string[]> {
+    return this.transaction(async (tx) => {
+      const unused = await tx
+        .selectFrom("scans")
+        .select("id")
+        .where("added_at", "<", toText(addedBefore))
+        .where(({ not, exists, selectFrom }) =>
+          not(
+            exists(
+              selectFrom("recipe_scans")
+                .select("scan_id")
+                .whereRef("scan_id", "=", "scans.id"),
+            ),
+          ),
+        )
+        .limit(SCANS_PER_CLEANING)
+        .execute();
+      if (unused.length > 0) {
+        const ids = unused.map(({ id }) => id);
+        // Fails, and undoes all of this, if a recipe got one just now.
+        await tx.deleteFrom("scans").where("id", "in", ids).execute();
+        await tx
+          .insertInto("discarded_scans")
+          .values(unused)
+          .onConflict((c) => c.column("id").doNothing())
+          .execute();
+      }
+      const discarded = await tx
+        .selectFrom("discarded_scans")
+        .select("id")
+        .limit(SCANS_PER_CLEANING)
+        .execute();
+      return discarded.map(({ id }) => id);
+    });
+  }
+
+  async forgetDiscardedScans(ids: string[]): Promise<void> {
+    if (ids.length === 0) return;
+    await this.db
+      .deleteFrom("discarded_scans")
+      .where("id", "in", ids)
+      .execute();
+  }
+
   async addShareLink(link: ShareLink): Promise<ShareLink> {
     const opensId = link.recipeId ?? link.cookbookId;
     return this.transaction(async (tx) => {
@@ -503,6 +597,7 @@ export class SqlDataStore implements DataStore {
           secret: link.secret,
           cookbook_id: link.cookbookId,
           recipe_id: link.recipeId,
+          shows_scans: link.showsScans ? 1 : 0,
           created_by: link.createdBy,
           created_at: toText(link.createdAt),
         })
@@ -533,6 +628,21 @@ export class SqlDataStore implements DataStore {
       .where("cookbook_id", "=", cookbookId)
       .execute();
     return rows.map(toShareLink);
+  }
+
+  async setLinkShowsScans(
+    cookbookId: string,
+    recipeId: string | null,
+    showsScans: boolean,
+  ): Promise<boolean> {
+    const changed = await this.db
+      .updateTable("share_links")
+      .set({ shows_scans: showsScans ? 1 : 0 })
+      .where("cookbook_id", "=", cookbookId)
+      .where("recipe_id", recipeId === null ? "is" : "=", recipeId)
+      .returning("secret")
+      .executeTakeFirst();
+    return changed !== undefined;
   }
 
   async removeShareLink(
@@ -606,6 +716,26 @@ export class SqlDataStore implements DataStore {
 
   close(): Promise<void> {
     return this.db.destroy();
+  }
+
+  /** Adds their scans to recipes, which are all from the same cookbook. */
+  private async toRecipes(
+    rows: Selectable<Database["recipes"]>[],
+  ): Promise<Recipe[]> {
+    const [first] = rows;
+    if (!first) return [];
+    const found = await this.db
+      .selectFrom("recipe_scans")
+      .innerJoin("scans", "scans.id", "recipe_scans.scan_id")
+      .innerJoin("recipes", "recipes.id", "recipe_scans.recipe_id")
+      .select(["recipe_id", "scans.id", "scans.type", "scans.added_at"])
+      .where("recipes.cookbook_id", "=", first.cookbook_id)
+      .$if(rows.length === 1, (q) => q.where("recipes.id", "=", first.id))
+      .orderBy("scans.added_at")
+      .orderBy("scans.id")
+      .execute();
+    const scans = Map.groupBy(found, (scan) => scan.recipe_id);
+    return rows.map((row) => toRecipe(row, scans.get(row.id) ?? []));
   }
 
   private async transaction<T>(
@@ -776,16 +906,25 @@ function toShareLink(row: Selectable<Database["share_links"]>): ShareLink {
     secret: row.secret,
     cookbookId: row.cookbook_id,
     recipeId: row.recipe_id,
+    showsScans: row.shows_scans === 1,
     createdBy: row.created_by,
     createdAt: new Date(row.created_at),
   };
 }
 
-function toRecipe(row: Selectable<Database["recipes"]>): Recipe {
+function toRecipe(
+  row: Selectable<Database["recipes"]>,
+  scans: Selectable<Database["scans"]>[],
+): Recipe {
   return {
     id: row.id,
     cookbookId: row.cookbook_id,
     content: recipeContentSchema.parse(JSON.parse(row.content)),
+    scans: scans.map(({ id, type, added_at }) => ({
+      id,
+      type: type as ScanType,
+      addedAt: new Date(added_at),
+    })),
     addedBy: row.added_by,
     addedAt: new Date(row.added_at),
     changedBy: row.changed_by,

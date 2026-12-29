@@ -3,8 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { openSite } from "../config/site";
 import { requireSignedIn } from "../core/access";
+import { AppError } from "../core/errors";
 import { recipeFormSchema, type RecipeForm } from "../core/recipes/recipe-form";
+import type { Scans } from "../core/recipes/scans";
 import type { FormState } from "../ui/form-state";
+import { cleanScansAfterwards } from "./clean-scans";
 import { field, runForm } from "./run-form";
 import {
   forgetSession,
@@ -112,6 +115,7 @@ export async function deleteOwnAccount(
     const { accounts } = await openSite();
     await accounts.deleteOwnAccount(await getPerson(), field(form, "password"));
     await forgetSession();
+    cleanScansAfterwards();
     return { goTo: "/sign-in" };
   });
 }
@@ -157,6 +161,7 @@ export async function removeAccount(
       field(form, "personId"),
       field(form, "password"),
     );
+    cleanScansAfterwards();
     revalidatePath("/people");
     return { done: "The account is removed." };
   });
@@ -232,6 +237,48 @@ export async function shareByLink(
     const recipeId = sharedRecipe(form);
     await sharing.share(await getPerson(), cookbookId, recipeId);
     revalidatePath(`/cookbooks/${cookbookId}`, "layout");
+    return {};
+  });
+}
+
+export async function showScansToGuests(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return runForm("show-scans-to-guests", form, async () => {
+    const { sharing } = await openSite();
+    const cookbookId = field(form, "cookbookId");
+    const link = { cookbookId, recipeId: sharedRecipe(form) };
+    const shows = field(form, "shows") === "yes";
+    await sharing.showScans(await getPerson(), link, shows);
+    revalidatePath(`/cookbooks/${cookbookId}`, "layout");
+    return {};
+  });
+}
+
+export async function addScan(form: FormData): Promise<FormState> {
+  return runForm("add-scan", form, async () => {
+    // Asked first, so that a stranger's file is not even read.
+    const person = requireSignedIn(await getPerson());
+    const scans = await openScans();
+    const file = form.get("file");
+    const upload = file instanceof File ? await file.bytes() : new Uint8Array();
+    await scans.add(person, recipeOf(form), upload);
+    revalidatePath(`/cookbooks/${field(form, "cookbookId")}`, "layout");
+    return {};
+  });
+}
+
+export async function removeScan(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return runForm("remove-scan", form, async () => {
+    const scans = await openScans();
+    const recipe = recipeOf(form);
+    await scans.remove(await getPerson(), recipe, field(form, "scanId"));
+    cleanScansAfterwards();
+    revalidatePath(`/cookbooks/${recipe.cookbookId}`, "layout");
     return {};
   });
 }
@@ -369,8 +416,19 @@ export async function deleteFamily(
     const { families } = await openSite();
     const familyId = field(form, "familyId");
     await families.delete(await getPerson(), familyId, field(form, "name"));
+    cleanScansAfterwards();
     return { goTo: "/families" };
   });
+}
+
+async function openScans(): Promise<Scans> {
+  const { scans } = await openSite();
+  if (scans) return scans;
+  throw new AppError("not-found", "This site does not keep scans.");
+}
+
+function recipeOf(form: FormData): { cookbookId: string; id: string } {
+  return { cookbookId: field(form, "cookbookId"), id: field(form, "recipeId") };
 }
 
 /**

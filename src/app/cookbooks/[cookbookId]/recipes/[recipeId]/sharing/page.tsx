@@ -14,17 +14,13 @@ export default async function ShareRecipePage({
   const { recipe } = await findRecipe(cookbookId, recipeId);
   const person = await getSignedIn();
   const { sharing } = await openSite();
-  const secret = await forPage(() =>
-    sharing.findSecret(person, cookbookId, recipeId),
+  const link = await forPage(() =>
+    sharing.findLink(person, cookbookId, recipeId),
   );
   return (
     <>
       <AboutRecipe heading="Share by link" recipe={recipe} />
-      <ShareLinkForm
-        cookbookId={cookbookId}
-        recipeId={recipeId}
-        secret={secret}
-      />
+      <ShareLinkForm cookbookId={cookbookId} recipeId={recipeId} link={link} />
     </>
   );
 }

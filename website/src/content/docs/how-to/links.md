@@ -21,6 +21,12 @@ Open the cookbook and press **Share**. In a family's cookbook, only an owner can
 
 Recipes you add later can be read through the same link.
 
+## Let guests see the original
+
+Photos and PDFs of the original stay hidden from guests, because old cards can carry names and addresses. Look at them first. Then press **Show the originals too** under the link. **Hide the originals** takes it back at once.
+
+This is chosen for each link. A link to a whole cookbook shows the originals of all its recipes, also those you add later.
+
 ## Print a QR code
 
 Under the link, press **Show it as a QR code to print**. A phone's camera opens the recipe from the paper. Turning the link off also stops the code.

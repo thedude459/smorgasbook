@@ -45,6 +45,7 @@ function recipe(content: RecipeContent): Recipe {
     version: 1,
     deletedAt: null,
     copiedFrom: null,
+    scans: [],
   };
 }
 

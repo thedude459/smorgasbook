@@ -7,6 +7,7 @@ const byLink = [
   "/reset/[secret]",
   "/shared/[secret]",
   "/shared/[secret]/recipes/[recipeId]",
+  "/shared/[secret]/recipes/[recipeId]/scans/[scanId]",
 ];
 
 /** What only an owner of the family may open, not its other members. */
@@ -78,10 +79,20 @@ async function startFamily(
   await expect(heading(owner)).toHaveText("Secret test soup");
   const recipeId = lastPart(owner);
 
+  await owner.goto(`/cookbooks/${cookbookId}/recipes/${recipeId}/scans`);
+  await owner.getByLabel("Photos or a PDF").setInputFiles({
+    name: "card.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.7 Secret test soup"),
+  });
+  await owner.getByRole("button", { name: "Add", exact: true }).click();
+  const scan = owner.getByRole("link", { name: "Scan 1, a PDF" });
+  const scanId = (await scan.getAttribute("href"))!.split("/").at(-1)!;
+
   await owner.goto(`/cookbooks/${cookbookId}/sharing`);
   await owner.getByRole("button", { name: "Make a link" }).click();
   await expect(owner.getByLabel("Link to pass on")).toBeVisible();
-  return { familyId, cookbookId, recipeId };
+  return { familyId, cookbookId, recipeId, scanId };
 }
 
 function lastPart(page: Page): string {

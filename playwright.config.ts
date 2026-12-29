@@ -48,7 +48,8 @@ export default defineConfig({
       {
         name: `${name}-recipes`,
         use,
-        testMatch: /recipes|families|safekeeping|outsiders|sharing/,
+        // Every other file, so that a new one cannot be forgotten
+        testIgnore: /accounts|no-database/,
         dependencies: [name],
       },
     ];

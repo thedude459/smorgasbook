@@ -11,6 +11,7 @@ import {
   recipeContentSchema,
   type Recipe,
 } from "../../src/core/recipes/recipe";
+import type { Scan } from "../../src/core/recipes/scan";
 
 const now = new Date("2026-03-01T12:00:00.000Z");
 const later = new Date("2026-03-08T12:00:00.000Z");
@@ -666,6 +667,139 @@ export function describeDataStore(
       });
     });
 
+    describe("scans (BOOK-6, SHR-3)", () => {
+      const beforeAll = new Date(0);
+
+      async function addWithScans(count: number) {
+        const { cookbookId, person } = await addHost();
+        const recipe = newRecipe(cookbookId, person.id);
+        await store.addRecipes([recipe]);
+        for (let i = 0; i < count; i += 1) {
+          const scan: Scan = {
+            id: randomUUID(),
+            type: i === 0 ? "application/pdf" : "image/jpeg",
+            addedAt: new Date(now.getTime() + i),
+          };
+          await store.addScan(scan);
+          expect(await store.attachScan(cookbookId, recipe.id, scan.id)).toBe(
+            true,
+          );
+          recipe.scans.push(scan);
+        }
+        return { cookbookId, person, recipe, scans: recipe.scans };
+      }
+
+      it("keeps them in order with their recipe, also when it is deleted", async () => {
+        const { cookbookId, person, recipe } = await addWithScans(3);
+        const plain = newRecipe(cookbookId, person.id);
+        await store.addRecipes([plain]);
+        expect(await store.findRecipe(cookbookId, recipe.id)).toEqual(recipe);
+        const all = await store.listRecipes(cookbookId);
+        expect(all).toHaveLength(2);
+        expect(all).toEqual(expect.arrayContaining([recipe, plain]));
+        await store.updateRecipe(edit(recipe));
+        await store.deleteRecipe(cookbookId, recipe.id, now);
+        const [deleted] = await store.listDeletedRecipes(cookbookId);
+        expect(deleted!.scans).toEqual(recipe.scans);
+      });
+
+      it("adds and removes them only through a recipe that is there", async () => {
+        const { cookbookId, recipe, scans } = await addWithScans(2);
+        const [first, second] = [scans[0]!, scans[1]!];
+        const spare: Scan = { ...first, id: randomUUID() };
+        await store.addScan(spare);
+        expect(await store.attachScan("other", recipe.id, spare.id)).toBe(
+          false,
+        );
+        expect(await store.attachScan(cookbookId, "other", spare.id)).toBe(
+          false,
+        );
+        expect(await store.detachScan("other", recipe.id, first.id)).toBe(
+          false,
+        );
+        expect(await store.detachScan(cookbookId, recipe.id, spare.id)).toBe(
+          false,
+        );
+        expect(await store.detachScan(cookbookId, recipe.id, first.id)).toBe(
+          true,
+        );
+        expect((await store.findRecipe(cookbookId, recipe.id))!.scans).toEqual([
+          second,
+        ]);
+        await store.deleteRecipe(cookbookId, recipe.id, now);
+        expect(await store.attachScan(cookbookId, recipe.id, spare.id)).toBe(
+          false,
+        );
+        expect(await store.detachScan(cookbookId, recipe.id, second.id)).toBe(
+          false,
+        );
+      });
+
+      it("discards a scan once no recipe has it, copies included", async () => {
+        const { cookbookId, person, recipe, scans } = await addWithScans(1);
+        const copy = { ...newRecipe(cookbookId, person.id), scans };
+        await store.addRecipes([copy]);
+        const id = scans[0]!.id;
+
+        await store.detachScan(cookbookId, recipe.id, id);
+        expect(await store.discardUnusedScans(later)).toEqual([]);
+        await store.deleteRecipe(cookbookId, copy.id, now);
+        expect(await store.discardUnusedScans(later)).toEqual([]);
+        await store.clearDeletedRecipes(cookbookId, later);
+        expect(await store.discardUnusedScans(beforeAll)).toEqual([]);
+        expect(await store.discardUnusedScans(later)).toEqual([id]);
+
+        // No recipe can get it back, whose file may be gone.
+        await expect(
+          store.addRecipes([{ ...copy, id: randomUUID() }]),
+        ).rejects.toThrow();
+        await expect(
+          store.attachScan(cookbookId, recipe.id, id),
+        ).rejects.toThrow();
+        expect(await store.countRecipes(cookbookId)).toBe(1);
+
+        // Named again until its file is gone
+        expect(await store.discardUnusedScans(later)).toEqual([id]);
+        await store.forgetDiscardedScans([id]);
+        await store.forgetDiscardedScans([]);
+        expect(await store.discardUnusedScans(later)).toEqual([]);
+      });
+
+      it("discards the scans of a family and an account that are removed", async () => {
+        const host = await addHost();
+        const { family, cookbook } = await addFamily(host);
+        const other = await addPerson(host);
+        const ids: string[] = [];
+        for (const cookbookId of [cookbook.id, other.cookbookId]) {
+          const scan: Scan = {
+            id: randomUUID(),
+            type: "image/jpeg",
+            addedAt: now,
+          };
+          await store.addScan(scan);
+          const recipe = newRecipe(cookbookId, host.person.id);
+          await store.addRecipes([{ ...recipe, scans: [scan] }]);
+          ids.push(scan.id);
+        }
+        await store.removeFamily(family.id);
+        await store.removePerson(other.person.id);
+        const discarded = await store.discardUnusedScans(later);
+        expect(discarded.sort()).toEqual(ids.sort());
+      });
+
+      it("never loses the scans of a recipe that is copied meanwhile", async () => {
+        const { cookbookId, person, recipe, scans } = await addWithScans(1);
+        await store.detachScan(cookbookId, recipe.id, scans[0]!.id);
+        const copy = { ...newRecipe(cookbookId, person.id), scans };
+        const [added, discarded] = await Promise.allSettled([
+          store.addRecipes([copy]),
+          store.discardUnusedScans(later),
+        ]);
+        const ids = discarded.status === "fulfilled" ? discarded.value : [];
+        expect(ids.length > 0).toBe(added.status === "rejected");
+      });
+    });
+
     describe("share links (SHR-5 to SHR-7)", () => {
       async function addShared() {
         const { cookbookId, person } = await addHost();
@@ -675,6 +809,7 @@ export function describeDataStore(
           secret: randomUUID(),
           cookbookId,
           recipeId,
+          showsScans: false,
           createdBy: person.id,
           createdAt: now,
         });
@@ -703,6 +838,24 @@ export function describeDataStore(
           store.addShareLink(link(recipe.id)),
         ]);
         expect(a).toEqual(b);
+      });
+
+      it("shows scans only through the link that is meant (SHR-8)", async () => {
+        const { cookbookId, recipe, link } = await addShared();
+        const [one, whole] = [link(recipe.id), link(null)];
+        await store.addShareLink(one);
+        await store.addShareLink(whole);
+        const show = store.setLinkShowsScans.bind(store);
+        expect(await show("another", recipe.id, true)).toBe(false);
+        expect(await show(cookbookId, cookbookId, true)).toBe(false);
+        expect(await show(cookbookId, recipe.id, true)).toBe(true);
+        expect(await store.findShareLink(one.secret)).toEqual({
+          ...one,
+          showsScans: true,
+        });
+        expect(await store.findShareLink(whole.secret)).toEqual(whole);
+        expect(await show(cookbookId, recipe.id, false)).toBe(true);
+        expect(await store.findShareLink(one.secret)).toEqual(one);
       });
 
       it("removes only the link that is meant", async () => {
@@ -818,6 +971,7 @@ function newRecipe(cookbookId: string, addedBy: string): Recipe {
     version: 1,
     deletedAt: null,
     copiedFrom: null,
+    scans: [],
   };
 }
 

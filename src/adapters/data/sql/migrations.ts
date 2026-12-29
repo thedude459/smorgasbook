@@ -173,6 +173,39 @@ const migrations: Record<string, Migration> = {
       }
     },
   },
+
+  "0004_scans": {
+    async up(db: Kysely<unknown>) {
+      await db.schema
+        .createTable("scans")
+        .addColumn("id", "text", (c) => c.primaryKey())
+        .addColumn("type", "text", (c) => c.notNull())
+        .addColumn("added_at", "text", (c) => c.notNull())
+        .execute();
+      await db.schema
+        .createTable("recipe_scans")
+        .addColumn("recipe_id", "text", (c) =>
+          c.notNull().references("recipes.id").onDelete("cascade"),
+        )
+        // Not "cascade": a scan that a recipe has cannot be discarded.
+        .addColumn("scan_id", "text", (c) => c.notNull().references("scans.id"))
+        .addPrimaryKeyConstraint("recipe_scans_key", ["recipe_id", "scan_id"])
+        .execute();
+      await db.schema
+        .createIndex("recipe_scans_scan_id")
+        .on("recipe_scans")
+        .column("scan_id")
+        .execute();
+      await db.schema
+        .createTable("discarded_scans")
+        .addColumn("id", "text", (c) => c.primaryKey())
+        .execute();
+      await db.schema
+        .alterTable("share_links")
+        .addColumn("shows_scans", "integer", (c) => c.notNull().defaultTo(0))
+        .execute();
+    },
+  },
 };
 
 /**
