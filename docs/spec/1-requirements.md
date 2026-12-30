@@ -207,7 +207,7 @@ Settled:
 | Start at 0.1.0 and stay in beta until 1.0.0 | Real use will teach us things, and we want room to change |
 | Meal planning joins this app after the cookbook releases | It needs the same families and recipes; two apps would mean two sign-ins and constant syncing |
 | Every family member can edit every family recipe | It is the family's cookbook |
-| The look is Swedish enamelware in lingonberry, with a plate for each person | It fits the name, and a cookbook looks lively without photos. See [Design](4-design.md) |
+| The look is a set table: a checked cloth, a plate for each person, and lingonberry for what can be pressed | It fits the name, feels warm, and a cookbook looks lively without photos. See [Design](4-design.md) |
 | The project is called Smorgasbook | A *smörgåsbord* has a little of everything, from everyone at the table |
 | Old wording is kept, with estimates beside it | The family wants its own recipe, but new cooks need help reading it |
 | Copies, not links, between cookbooks | A personal recipe can never be changed by someone else, and a family keeps its recipes when a person leaves. The cost is making a correction twice |
