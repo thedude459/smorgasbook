@@ -32,6 +32,14 @@ export const recipeContentSchema = z.object({
 /** What a person writes in a recipe. */
 export type RecipeContent = z.infer<typeof recipeContentSchema>;
 
+/** A photo of the dish (BOOK-11), always a JPEG. */
+export interface DishPhoto {
+  /** Of its file in the scan store. */
+  id: string;
+  /** The same for a small copy, for lists. */
+  smallId: string;
+}
+
 /** A recipe in a cookbook. */
 export interface Recipe {
   id: string;
@@ -39,6 +47,8 @@ export interface Recipe {
   content: RecipeContent;
   /** Photos and PDFs of the original, in the order they were added. */
   scans: Scan[];
+  /** `null` if there is none, which is just as good. */
+  photo: DishPhoto | null;
   /** A person's id. That person may since have deleted their account. */
   addedBy: string;
   addedAt: Date;

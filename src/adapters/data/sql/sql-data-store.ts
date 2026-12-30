@@ -12,7 +12,11 @@ import type {
   StoredSession,
 } from "../../../core/ports/data-store";
 import type { Cookbook, CookbookOwner } from "../../../core/recipes/cookbook";
-import { recipeContentSchema, type Recipe } from "../../../core/recipes/recipe";
+import {
+  recipeContentSchema,
+  type DishPhoto,
+  type Recipe,
+} from "../../../core/recipes/recipe";
 import type { Scan, ScanType } from "../../../core/recipes/scan";
 import type { ShareLink } from "../../../core/sharing/share-link";
 import type { Database } from "./schema";
@@ -543,6 +547,24 @@ export class SqlDataStore implements DataStore {
     return detached !== undefined;
   }
 
+  async setPhoto(
+    cookbookId: string,
+    recipeId: string,
+    photo: DishPhoto | null,
+  ) {
+    const { numUpdatedRows } = await this.db
+      .updateTable("recipes")
+      .set({
+        photo_id: photo?.id ?? null,
+        photo_small_id: photo?.smallId ?? null,
+      })
+      .where("cookbook_id", "=", cookbookId)
+      .where("id", "=", recipeId)
+      .where("deleted_at", "is", null)
+      .executeTakeFirstOrThrow();
+    return numUpdatedRows > 0n;
+  }
+
   discardUnusedScans(addedBefore: Date): Promise<string[]> {
     return this.transaction(async (tx) => {
       const unused = await tx
@@ -555,6 +577,25 @@ export class SqlDataStore implements DataStore {
               selectFrom("recipe_scans")
                 .select("scan_id")
                 .whereRef("scan_id", "=", "scans.id"),
+            ),
+          ),
+        )
+        // Apart, because a database finds each of these by its own index.
+        .where(({ not, exists, selectFrom }) =>
+          not(
+            exists(
+              selectFrom("recipes")
+                .select("photo_id")
+                .whereRef("photo_id", "=", "scans.id"),
+            ),
+          ),
+        )
+        .where(({ not, exists, selectFrom }) =>
+          not(
+            exists(
+              selectFrom("recipes")
+                .select("photo_small_id")
+                .whereRef("photo_small_id", "=", "scans.id"),
             ),
           ),
         )
@@ -939,6 +980,10 @@ function toRecipe(
     version: row.version,
     deletedAt: row.deleted_at === null ? null : new Date(row.deleted_at),
     copiedFrom: row.copied_from,
+    photo:
+      row.photo_id !== null && row.photo_small_id !== null
+        ? { id: row.photo_id, smallId: row.photo_small_id }
+        : null,
   };
 }
 
@@ -954,5 +999,7 @@ function fromRecipe(recipe: Recipe): Database["recipes"] {
     version: recipe.version,
     deleted_at: recipe.deletedAt === null ? null : toText(recipe.deletedAt),
     copied_from: recipe.copiedFrom,
+    photo_id: recipe.photo?.id ?? null,
+    photo_small_id: recipe.photo?.smallId ?? null,
   };
 }

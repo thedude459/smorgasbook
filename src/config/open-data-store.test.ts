@@ -40,6 +40,10 @@ async function expectToKeepData(settings: DatabaseSettings): Promise<void> {
 
 /** Puts the tables back as they were in the very first version. */
 const toFirstVersion = `
+  drop index recipes_photo_id;
+  drop index recipes_photo_small_id;
+  alter table recipes drop column photo_id;
+  alter table recipes drop column photo_small_id;
   drop table share_links;
   drop table recipe_scans;
   drop table scans;

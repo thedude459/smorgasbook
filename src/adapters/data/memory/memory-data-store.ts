@@ -9,7 +9,7 @@ import type {
   StoredSession,
 } from "../../../core/ports/data-store";
 import type { Cookbook, CookbookOwner } from "../../../core/recipes/cookbook";
-import type { Recipe } from "../../../core/recipes/recipe";
+import type { DishPhoto, Recipe } from "../../../core/recipes/recipe";
 import type { Scan } from "../../../core/recipes/scan";
 import type { ShareLink } from "../../../core/sharing/share-link";
 
@@ -244,12 +244,13 @@ export class MemoryDataStore implements DataStore {
 
   async addRecipes(recipes: Recipe[]) {
     const ids = new Set(this.recipes.keys());
-    for (const { id, cookbookId, scans } of recipes) {
+    for (const { id, cookbookId, scans, photo } of recipes) {
       if (ids.has(id)) throw new Error(`Recipe ${id} is there already.`);
       if (!this.cookbooks.has(cookbookId)) {
         throw new Error(`There is no cookbook ${cookbookId}.`);
       }
       for (const scan of scans) this.requireScan(scan.id);
+      this.requirePhoto(photo);
       ids.add(id);
     }
     for (const recipe of recipes) {
@@ -334,11 +335,24 @@ export class MemoryDataStore implements DataStore {
     return true;
   }
 
+  async setPhoto(
+    cookbookId: string,
+    recipeId: string,
+    photo: DishPhoto | null,
+  ) {
+    const recipe = this.recipeIn(cookbookId, recipeId);
+    if (recipe?.deletedAt !== null) return false;
+    this.requirePhoto(photo);
+    recipe.photo = structuredClone(photo);
+    return true;
+  }
+
   async discardUnusedScans(addedBefore: Date) {
     const used = new Set(
-      [...this.recipes.values()].flatMap(({ scans }) =>
-        scans.map(({ id }) => id),
-      ),
+      [...this.recipes.values()].flatMap(({ scans, photo }) => [
+        ...scans.map(({ id }) => id),
+        ...(photo ? [photo.id, photo.smallId] : []),
+      ]),
     );
     for (const { id, addedAt } of this.scans.values()) {
       if (used.has(id) || addedAt >= addedBefore) continue;
@@ -449,6 +463,12 @@ export class MemoryDataStore implements DataStore {
     const members = this.members.get(familyId);
     if (!members) throw new Error(`There is no family ${familyId}.`);
     return members;
+  }
+
+  private requirePhoto(photo: DishPhoto | null): void {
+    if (!photo) return;
+    this.requireScan(photo.id);
+    this.requireScan(photo.smallId);
   }
 
   private requireScan(scanId: string): Scan {

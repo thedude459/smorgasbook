@@ -8,7 +8,7 @@ The download must hold the scans too (BOOK-8, BOOK-9). A cookbook can have thous
 
 ## Decision
 
-**A cookbook with scans is a zip file:** the page of [decision 3](0003-a-cookbook-file-is-a-web-page.md) and a folder `scans` beside it. The page shows the photos and links to the PDFs. Its data names them as schema.org `associatedMedia`. Without scans the download stays a single page, which is easier to open.
+**A cookbook with scans is a zip file:** the page of [decision 3](0003-a-cookbook-file-is-a-web-page.md) and a folder `scans` beside it. The page shows the photos and links to the PDFs. Its data names them as schema.org `associatedMedia`. The photo of a dish goes in a folder `photos`, and is the recipe's `image`. Without scans the download stays a single page, which is easier to open.
 
 - **The server writes the zip while sending it,** one scan at a time. If a scan cannot be read, the download breaks off, because half a cookbook must not pass for a whole one. One that the storage no longer has is left out.
 - **The browser takes the zip apart when restoring.** It sends the page first, and then each scan like a new one. So the size of the zip does not matter, and the server never opens an archive. A harmful one can only trouble the browser of whoever chose it.

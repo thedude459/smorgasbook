@@ -1,7 +1,7 @@
 import type { Person } from "../accounts/person";
 import type { Family, FamilyRole } from "../families/family";
 import type { Cookbook, CookbookOwner } from "../recipes/cookbook";
-import type { Recipe, RecipeContent } from "../recipes/recipe";
+import type { DishPhoto, Recipe, RecipeContent } from "../recipes/recipe";
 import type { Scan } from "../recipes/scan";
 import type { ShareLink } from "../sharing/share-link";
 
@@ -200,7 +200,7 @@ export interface DataStore {
 
   /**
    * Adds all the recipes or, if one of them cannot be added, none. A copy can
-   * share the scans of another recipe.
+   * share the scans and photo of another recipe.
    */
   addRecipes(recipes: Recipe[]): Promise<void>;
   /** @returns `null` if it is not in this cookbook, or was deleted. */
@@ -238,7 +238,18 @@ export interface DataStore {
     scanId: string,
   ): Promise<boolean>;
   /**
-   * Gives up the scans that no recipe has, deleted recipes included. No recipe
+   * Gives a recipe a photo of the dish in place of any it had, or none. Its
+   * files are written down with `addScan` before.
+   *
+   * @returns `false` if there is no such recipe, or it was deleted.
+   */
+  setPhoto(
+    cookbookId: string,
+    recipeId: string,
+    photo: DishPhoto | null,
+  ): Promise<boolean>;
+  /**
+   * Gives up the scans and photos that no recipe has, deleted recipes included. No recipe
    * can get them again.
    *
    * @param addedBefore - spares newer ones, which may be waiting for a recipe

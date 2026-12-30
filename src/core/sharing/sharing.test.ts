@@ -46,6 +46,7 @@ async function addRecipe(cookbookId: string, title: string): Promise<void> {
       deletedAt: null,
       copiedFrom: null,
       scans: [],
+      photo: null,
     },
   ]);
 }
@@ -264,6 +265,16 @@ describe("showing scans to guests (SHR-8)", () => {
 
     await sharing.showScans(people.ben, link(soup), false);
     expect(await scansSeen(one)).toEqual([]);
+  });
+
+  it("does not hold back the photo of the dish (BOOK-11)", async () => {
+    const photo = { id: "scan", smallId: "scan" };
+    await store.setPhoto(book, soup, photo);
+    const secret = await sharing.share(people.ben, book, soup);
+    expect(await sharing.openRecipe(secret, soup)).toMatchObject({
+      photo,
+      scans: [],
+    });
   });
 
   it("starts hidden again with a new link", async () => {

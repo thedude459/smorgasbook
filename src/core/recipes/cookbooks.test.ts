@@ -99,6 +99,7 @@ describe("who may open a cookbook (SHR-1, SHR-2)", () => {
           deletedAt: null,
           copiedFrom: null,
           scans: [],
+          photo: null,
         },
       ]);
     }
@@ -343,12 +344,15 @@ describe("copying recipes (SHR-3, SHR-4)", () => {
     const scan = { ...photo, addedAt: now };
     await store.addScan(scan);
     await store.attachScan("ann-book", id, "scan");
+    const dish = { id: "scan", smallId: "scan" };
+    await store.setPhoto("ann-book", id, dish);
     const copyId = await cookbooks.copyRecipe(people.ann, from, "family-book");
     const copy = await cookbooks.findRecipe(people.ben, "family-book", copyId);
     const original = await cookbooks.findRecipe(people.ann, "ann-book", id);
     expect(copy.content).toEqual(original.content);
     expect(copy).toMatchObject({ copiedFrom: id, addedBy: "ann", version: 1 });
     expect(copy.scans).toEqual([scan]);
+    expect(copy.photo).toEqual(dish);
 
     const edited = { cookbookId: "family-book", id: copyId, version: 1 };
     await cookbooks.editRecipe(people.ben, edited, { ...form, title: "New" });
@@ -562,16 +566,28 @@ describe("taking a cookbook out and putting it back (BOOK-8, BOOK-9)", () => {
     expect(await cookbooks.restore(people.ann, "ann-book", file)).toEqual({
       added: 0,
       skipped: 1,
-      scans: [{ recipeId: id, path }],
+      scans: [{ recipeId: id, path, isPhoto: false }],
     });
     const other = await cookbooks.restore(people.eve, "others-book", file);
     const { recipes } = await cookbooks.open(people.eve, "others-book");
-    expect(other.scans).toEqual([{ recipeId: recipes[0]!.id, path }]);
+    expect(other.scans).toEqual([
+      { recipeId: recipes[0]!.id, path, isPhoto: false },
+    ]);
     expect(recipes[0]!.scans).toEqual([]);
+
+    await store.setPhoto("ann-book", id, { id: photo.id, smallId: photo.id });
+    const withPhoto = await download(true);
+    expect(
+      (await cookbooks.restore(people.ann, "ann-book", withPhoto.file)).scans,
+    ).toEqual([
+      { recipeId: id, path: "photos/recipe-1.jpg", isPhoto: true },
+      { recipeId: id, path, isPhoto: false },
+    ]);
 
     const without = await download(false);
     expect(without.scans).toEqual([]);
     expect(without.file).not.toContain(path);
+    expect(without.file).not.toContain("photos/");
   });
 
   it("refuses a file that is too large", async () => {

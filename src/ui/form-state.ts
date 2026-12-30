@@ -11,8 +11,8 @@ export interface FormState {
   typed?: Record<string, string>;
   /** What was done. */
   done?: string;
-  /** Scans to send next, after restoring the recipes they belong to. */
-  scans?: { recipeId: string; path: string }[];
+  /** Scans and photos to send next, after restoring their recipes. */
+  scans?: { recipeId: string; path: string; isPhoto: boolean }[];
   /** A one-time link to pass on. It cannot be shown again. */
   link?: string;
 }

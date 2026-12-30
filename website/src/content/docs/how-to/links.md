@@ -23,7 +23,7 @@ Recipes you add later can be read through the same link.
 
 ## Let guests see the original
 
-Photos and PDFs of the original stay hidden from guests, because old cards can carry names and addresses. Look at them first. Then press **Show the originals too** under the link. **Hide the originals** takes it back at once.
+A photo of the dish always shows. Photos and PDFs of the original stay hidden from guests, because old cards can carry names and addresses. Look at them first. Then press **Show the originals too** under the link. **Hide the originals** takes it back at once.
 
 This is chosen for each link. A link to a whole cookbook shows the originals of all its recipes, also those you add later.
 

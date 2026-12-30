@@ -48,6 +48,26 @@ export function readScan(file: Uint8Array): {
   );
 }
 
+/** The largest photo of a dish. Our pages send far smaller ones. */
+export const MAX_PHOTO_BYTES = 3_000_000;
+
+/** The largest small copy of one. */
+export const MAX_SMALL_PHOTO_BYTES = 200_000;
+
+/**
+ * Checks a photo of a dish in the same way, and drops its notes.
+ *
+ * @throws AppError of the kind `invalid-input` if it cannot be used
+ */
+export function readPhoto(file: Uint8Array, maxBytes: number): Uint8Array {
+  const picture = file.length <= maxBytes ? keepPicture(file) : null;
+  if (picture) return picture;
+  throw new AppError(
+    "invalid-input",
+    "This photo cannot be used. Please choose another one.",
+  );
+}
+
 const START = 0xd8;
 const END = 0xd9;
 const LINES = 0xda;

@@ -11,6 +11,7 @@ description: What Smorgasbook does today, and what is planned.
 - Paste a whole list, group it under headings, and move or remove rows, with an undo.
 - Tap common ingredients, fractions, servings and times instead of typing them. No AI is involved.
 - Say whose recipe it is, tell its story, and note the language it is written in.
+- Add a photo of the dish. A recipe without one looks just as finished.
 - Keep photos of the original card, or a PDF, with the recipe. On a computer, they stay in sight while you type.
 - Tick off ingredients while you cook.
 - Restore a deleted recipe for 30 days.
@@ -34,7 +35,7 @@ description: What Smorgasbook does today, and what is planned.
 
 ### Safekeeping
 
-- Download a cookbook as one web page that opens in any browser, or as a zip file with that page and the scans.
+- Download a cookbook as one web page that opens in any browser, or as a zip file with that page, the photos and the scans.
 - Restore that file into any cookbook. Recipes that are already there are not added twice.
 
 ### Privacy and security
@@ -57,7 +58,6 @@ Run it on [Vercel](/smorgasbook/host/vercel/) or in [Docker](/smorgasbook/host/d
 
 These are plans, not promises, and the order can change.
 
-- A photo of the dish
 - Reading recipes from photos and PDFs, with an AI model the host chooses
 - Search and tags
 - Help with old measures, and converting between cups and grams

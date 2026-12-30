@@ -259,3 +259,116 @@ describe("cleaning up files", () => {
     expect(files.size).toBe(0);
   });
 });
+
+describe("the photo of the dish (BOOK-11)", () => {
+  /** The smallest thing that passes for a JPEG, with a note in it. */
+  const jpeg = (content: number, note: number[] = []) =>
+    Buffer.from([
+      ...[0xff, 0xd8, ...note, 0xff, 0xda, 0, 2, content, 0xff, 0xd9],
+    ]);
+  const note = [0xff, 0xe1, 0, 3, 7];
+  const upload = { photo: jpeg(1, note), small: jpeg(2, note) };
+  const photoOf = async (of = recipe) =>
+    (await store.findRecipe(of.cookbookId, of.id))!.photo;
+
+  it("can be added, seen and removed by everyone in the family", async () => {
+    await scans.setPhoto(people.ben, recipe, upload);
+    const { id, smallId } = (await photoOf())!;
+    const read = async (file: string) => {
+      const found = await scans.open(people.ann, recipe, file);
+      expect(found.type).toBe("image/jpeg");
+      return found.read();
+    };
+    // Without the notes
+    expect(await read(id)).toEqual(jpeg(1));
+    expect(await read(smallId)).toEqual(jpeg(2));
+    expect(await scanIds()).toEqual([]);
+    await scans.removePhoto(people.ann, recipe);
+    expect(await photoOf()).toBeNull();
+    for (const file of [id, smallId]) {
+      await expect(scans.open(people.ann, recipe, file)).rejects.toEqual(
+        failure("not-found"),
+      );
+    }
+  });
+
+  it("stays closed to everyone else, whatever they do", async () => {
+    await scans.setPhoto(people.ann, recipe, upload);
+    const photo = (await photoOf())!;
+    for (const [who, kind] of [
+      [people.eve, "not-found"],
+      [null, "not-signed-in"],
+    ] as const) {
+      for (const attempt of [
+        () => scans.setPhoto(who, recipe, upload),
+        () => scans.removePhoto(who, recipe),
+        () => scans.open(who, recipe, photo.id),
+        () => scans.open(who, recipe, photo.smallId),
+      ]) {
+        await expect(attempt()).rejects.toEqual(failure(kind));
+      }
+    }
+    expect(await photoOf()).toEqual(photo);
+    expect(files.size).toBe(2);
+  });
+
+  it("shows to guests, while the original does not (SHR-8)", async () => {
+    await scans.setPhoto(people.ann, recipe, upload);
+    await scans.add(people.ann, recipe, pdf);
+    const { cookbookId, id } = recipe;
+    const sharing = new Sharing(store, () => clock);
+    const secret = await sharing.share(people.ann, cookbookId, id);
+    const { id: photo, smallId } = (await photoOf())!;
+    for (const file of [photo, smallId]) {
+      const found = await scans.openShared(secret, id, file);
+      expect(found.type).toBe("image/jpeg");
+    }
+    const [scan] = await scanIds();
+    await expect(scans.openShared(secret, id, scan!)).rejects.toEqual(
+      failure("not-found"),
+    );
+    await sharing.stop(people.ann, cookbookId, id);
+    await expect(scans.openShared(secret, id, photo)).rejects.toEqual(
+      failure("not-found"),
+    );
+  });
+
+  it("takes the place of an earlier one, unless restoring", async () => {
+    await scans.setPhoto(people.ann, recipe, upload, true);
+    const first = await photoOf();
+    expect(first).not.toBeNull();
+    await scans.setPhoto(people.ann, recipe, upload, true);
+    expect(await photoOf()).toEqual(first);
+    await scans.setPhoto(people.ann, recipe, upload);
+    expect(await photoOf()).not.toEqual(first);
+    wait();
+    await scans.clean();
+    expect(files.size).toBe(2);
+    expect(files.has((await photoOf())!.id)).toBe(true);
+  });
+
+  it("is refused if it is something else or too large", async () => {
+    const large = Buffer.alloc(3_000_001, jpeg(1));
+    for (const wrong of [
+      { ...upload, photo: pdf },
+      { ...upload, small: pdf },
+      { ...upload, photo: large },
+      { ...upload, small: large.subarray(0, 200_001) },
+    ]) {
+      await expect(scans.setPhoto(people.ann, recipe, wrong)).rejects.toEqual(
+        failure("invalid-input"),
+      );
+    }
+    expect(files.size).toBe(0);
+  });
+
+  it("cannot be given to a recipe that is deleted", async () => {
+    vi.spyOn(store, "setPhoto").mockResolvedValue(false);
+    for (const attempt of [
+      () => scans.setPhoto(people.ann, recipe, upload),
+      () => scans.removePhoto(people.ann, recipe),
+    ]) {
+      await expect(attempt()).rejects.toEqual(failure("not-found"));
+    }
+  });
+});

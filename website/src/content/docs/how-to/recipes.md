@@ -29,6 +29,15 @@ Nothing is saved until every box is right. The page says what to change beside t
 
 A recipe can have 300 ingredients and 300 steps, counting headings. A cookbook can have 5,000 recipes, counting deleted ones that you can still bring back.
 
+## Add a photo of the dish
+
+1. Open the recipe, then the **⋯** menu and **Add a photo of the dish**. If you do not see it, the site has no place for files yet, which is up to the person who runs it.
+2. Choose a photo, or take one with your phone, and press **Add**.
+
+It shows on the recipe and small in the cookbook. A recipe has one photo, and is fine without. Guests with a link to the recipe see it too. It is made smaller, and what the phone wrote in it, such as where it was taken, is removed.
+
+To change or remove it, go to the same place.
+
 ## Keep the original
 
 Photos of the card, or a PDF, can stay with the recipe.
@@ -41,7 +50,7 @@ Starting from a card? Write a recipe with only its title, save it, and add the p
 
 - A photo is made smaller, but stays large enough to read. What the phone wrote in it, such as where it was taken, is removed.
 - A PDF is kept as it is, so check what it says about you. It can have 4 MB, and opens as a download.
-- A recipe can have 20 scans, and you can add 300 a day.
+- A recipe can have 20 scans, and you can add 1,000 files a day, counting photos of dishes.
 - A copy of the recipe in another cookbook has the scans too. Removing one there does not remove it here.
 
 To remove a scan, go to the same place. This cannot be undone, so keep the card itself.
@@ -68,4 +77,4 @@ You can bring it back for 30 days. Open the cookbook, then the **⋯** menu and 
 
 ## Print a recipe
 
-Open it and press **Print**. Buttons and menus stay off the paper. To keep a file instead, choose to save as PDF in the window that opens.
+Open it and press **Print**. Buttons, menus and photos stay off the paper. To keep a file instead, choose to save as PDF in the window that opens.

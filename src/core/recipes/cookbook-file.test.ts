@@ -50,6 +50,7 @@ function recipe(content: RecipeContent): Recipe {
     deletedAt: null,
     copiedFrom: null,
     scans: [],
+    photo: null,
   };
 }
 
@@ -204,6 +205,24 @@ describe("scans beside a cookbook file (BOOK-8, BOOK-9)", () => {
     ]);
     expect(file).toContain(`<img src="${paths[0]}" alt="Original, 1 of 2"`);
     expect(file).toContain(`<a href="${paths[1]}">Open the PDF`);
+  });
+
+  it("names the photo of the dish apart from them (BOOK-11)", () => {
+    const photo = { id: "photo", smallId: "small" };
+    const file = [recipes[0]!, { ...recipes[1]!, photo }];
+    const path = "photos/recipe-2.jpg";
+    expect(listScanFiles(file)).toHaveLength(3);
+    expect(listScanFiles(file)[0]).toEqual({
+      path,
+      recipeId: "soup",
+      scanId: "photo",
+    });
+    const written = writeCookbookFile("Test", file);
+    expect(readCookbookFile(written).map((found) => found.photo)).toEqual([
+      null,
+      path,
+    ]);
+    expect(written).toContain(`<img src="${path}" alt="The dish"`);
   });
 
   it("says what to do with a zip file that nothing took apart", () => {

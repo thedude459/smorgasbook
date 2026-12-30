@@ -216,6 +216,23 @@ const migrations: Record<string, Migration> = {
         .execute();
     },
   },
+
+  "0006_dish_photos": {
+    async up(db: Kysely<unknown>) {
+      for (const column of ["photo_id", "photo_small_id"]) {
+        // Not "cascade": a photo that a recipe has cannot be discarded.
+        await db.schema
+          .alterTable("recipes")
+          .addColumn(column, "text", (c) => c.references("scans.id"))
+          .execute();
+        await db.schema
+          .createIndex(`recipes_${column}`)
+          .on("recipes")
+          .column(column)
+          .execute();
+      }
+    },
+  },
 };
 
 /**

@@ -5,6 +5,7 @@ import { BackLink } from "../../../../../ui/back-link";
 import { Menu } from "../../../../../ui/menu";
 import { PrintButton } from "../../../../../ui/print-button";
 import { forPage, getSignedIn } from "../../../../visitor";
+import { DishPicture } from "../../../dish-picture";
 import { Originals } from "../../../originals";
 import { RecipeArticle } from "../../../recipe-article";
 import { findRecipe } from "./find-recipe";
@@ -37,6 +38,7 @@ export default async function RecipePage({ params }: Props) {
       </BackLink>
       <RecipeArticle
         content={content}
+        picture={scans && <DishPicture path={path} recipe={recipe} />}
         actions={
           <div className="actions toolbar">
             <Link href={`${path}/edit`} className="button">
@@ -51,6 +53,15 @@ export default async function RecipePage({ params }: Props) {
             </Link>
             <PrintButton>Print</PrintButton>
             <Menu>
+              {scans && (
+                <li>
+                  <Link href={`${path}/photo`} prefetch={false}>
+                    {recipe.photo
+                      ? "Change or remove the photo"
+                      : "Add a photo of the dish"}
+                  </Link>
+                </li>
+              )}
               {scans && (
                 <li>
                   <Link href={`${path}/scans`} prefetch={false}>

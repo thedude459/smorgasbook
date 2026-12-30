@@ -789,6 +789,48 @@ export function describeDataStore(
         expect(discarded.sort()).toEqual(ids.sort());
       });
 
+      it("keeps the photo of a dish as long as a recipe has it (BOOK-11)", async () => {
+        const { cookbookId, person, recipe } = await addWithScans(0);
+        const addFile = async () => {
+          const id = randomUUID();
+          await store.addScan({
+            id,
+            type: "image/jpeg",
+            addedAt: now,
+            hash: "",
+          });
+          return id;
+        };
+        const photo = { id: await addFile(), smallId: await addFile() };
+        const set = store.setPhoto.bind(store);
+        expect(await set("other", recipe.id, photo)).toBe(false);
+        expect(await set(cookbookId, "other", photo)).toBe(false);
+        expect(await set(cookbookId, recipe.id, photo)).toBe(true);
+        const stored = { ...recipe, photo };
+        expect(await store.findRecipe(cookbookId, recipe.id)).toEqual(stored);
+        await store.updateRecipe(edit(recipe));
+
+        // A copy has the same files.
+        const copy = { ...newRecipe(cookbookId, person.id), photo };
+        await store.addRecipes([copy]);
+        expect(await set(cookbookId, recipe.id, null)).toBe(true);
+        expect(
+          (await store.findRecipe(cookbookId, recipe.id))!.photo,
+        ).toBeNull();
+        expect(await store.findRecipe(cookbookId, copy.id)).toEqual(copy);
+        await store.deleteRecipe(cookbookId, copy.id, now);
+        expect(await set(cookbookId, copy.id, null)).toBe(false);
+        expect(await store.discardUnusedScans(later)).toEqual([]);
+
+        await store.clearDeletedRecipes(cookbookId, later);
+        const discarded = await store.discardUnusedScans(later);
+        expect(discarded.sort()).toEqual([photo.id, photo.smallId].sort());
+        await expect(set(cookbookId, recipe.id, photo)).rejects.toThrow();
+        await expect(
+          store.addRecipes([{ ...copy, id: randomUUID() }]),
+        ).rejects.toThrow();
+      });
+
       it("never loses the scans of a recipe that is copied meanwhile", async () => {
         const { cookbookId, person, recipe, scans } = await addWithScans(1);
         await store.detachScan(cookbookId, recipe.id, scans[0]!.id);
@@ -974,6 +1016,7 @@ function newRecipe(cookbookId: string, addedBy: string): Recipe {
     deletedAt: null,
     copiedFrom: null,
     scans: [],
+    photo: null,
   };
 }
 

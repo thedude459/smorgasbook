@@ -1,7 +1,7 @@
 import { sendScan } from "../../../../../../send-scan";
 import { getSignedIn } from "../../../../../../visitor";
 
-/** Sends one scan of a recipe (BOOK-6). */
+/** Sends one scan of a recipe (BOOK-6), or the photo of the dish (BOOK-11). */
 export async function GET(
   request: Request,
   {

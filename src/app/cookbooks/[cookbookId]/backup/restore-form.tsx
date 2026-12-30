@@ -4,8 +4,11 @@ import { useState } from "react";
 import { Form } from "../../../../ui/form";
 import type { FormState } from "../../../../ui/form-state";
 import { useHasScripts } from "../../../../ui/use-has-scripts";
-import { addScan, restoreCookbook } from "../../../actions";
+import { addScan, restoreCookbook, savePhoto } from "../../../actions";
+import { preparePhoto } from "../../prepare-picture";
 import type { OpenZip } from "./open-zip";
+
+type FileToRestore = NonNullable<FormState["scans"]>[number];
 
 const isZip = (file: File) => /\.zip$/i.test(file.name);
 
@@ -43,27 +46,29 @@ export function RestoreForm({
     if (result.error || scans.length === 0) return result;
     if (!zip) {
       return {
-        done: `${result.done} The scans are not in this file. To add them, choose the zip file it came in.`,
+        done: `${result.done} The photos and PDFs are not in this file. To add them, choose the zip file it came in.`,
       };
     }
     const problem = await sendScans(form, zip, scans);
     setProgress("");
     if (problem) return { error: `${result.done} ${problem}` };
-    return { done: `${result.done} Scans restored: ${scans.length}.` };
+    return {
+      done: `${result.done} Photos and PDFs restored: ${scans.length}.`,
+    };
   }
 
   /** @returns what to tell the person if some could not be restored */
   async function sendScans(
     form: FormData,
     zip: OpenZip,
-    scans: { recipeId: string; path: string }[],
+    scans: FileToRestore[],
   ): Promise<string | null> {
     let sent = 0;
     let failedInARow = 0;
     let reason = "";
-    for (const [i, { recipeId, path }] of scans.entries()) {
-      setProgress(`Scan ${i + 1} of ${scans.length}…`);
-      const problem = await sendScan(form, zip, recipeId, path);
+    for (const [i, scan] of scans.entries()) {
+      setProgress(`Photo or PDF ${i + 1} of ${scans.length}…`);
+      const problem = await sendScan(form, zip, scan);
       if (!problem) {
         sent += 1;
         failedInARow = 0;
@@ -76,7 +81,7 @@ export function RestoreForm({
       if (failedInARow === 3) break;
     }
     if (sent === scans.length) return null;
-    return `But only ${sent} of ${scans.length} scans were restored. ${reason} You can choose the same file again later, to add what is missing.`;
+    return `But only ${sent} of ${scans.length} photos and PDFs were restored. ${reason} You can choose the same file again later, to add what is missing.`;
   }
 
   return (
@@ -112,25 +117,37 @@ export function RestoreForm({
 async function sendScan(
   form: FormData,
   zip: OpenZip,
-  recipeId: string,
-  path: string,
+  { recipeId, path, isPhoto }: FileToRestore,
 ): Promise<string | null> {
   const scan = await zip.readScan(path);
-  if (!scan) return "A scan is missing from the file, or damaged.";
+  if (!scan) return "One is missing from the file, or damaged.";
   try {
-    return (await addScan(withScan(form, recipeId, scan))).error ?? null;
+    const common = withRecipe(form, recipeId);
+    if (isPhoto) return await sendPhoto(common, scan);
+    common.set("file", scan);
+    return (await addScan(common)).error ?? null;
   } catch {
     // The server never throws here, so it was not reached.
     return "The connection was lost.";
   }
 }
 
-function withScan(common: FormData, recipeId: string, scan: Blob): FormData {
+async function sendPhoto(form: FormData, photo: Blob): Promise<string | null> {
+  const ready = await preparePhoto(photo);
+  if (typeof ready === "string") return ready;
+  // It was made ready before, and would lose a little each time.
+  form.set("photo", photo);
+  form.set("small", ready.small);
+  // Leaves a recipe alone that has one by now.
+  form.set("restoring", "yes");
+  return (await savePhoto({}, form)).error ?? null;
+}
+
+function withRecipe(common: FormData, recipeId: string): FormData {
   const form = new FormData();
   for (const name of ["csrf_token", "cookbookId"]) {
     form.set(name, common.get(name)!);
   }
   form.set("recipeId", recipeId);
-  form.set("file", scan);
   return form;
 }
