@@ -27,8 +27,8 @@ test("a guest reads what a link opens, until it is turned off (SHR-5 to SHR-7)",
   const page = await openAsNewPerson(browser, "Test Sharer");
   for (const title of ["Test plum cake", "Test hidden stew"]) {
     await page.goto("/");
-    await page.getByRole("link", { name: "Write a recipe" }).click();
-    await page.getByLabel("Title").fill(title);
+    await page.getByRole("link", { name: "Add a recipe" }).click();
+    await page.getByLabel("What is it called?").fill(title);
     await row(page, "Ingredient 1").fill("plums");
     await page.getByRole("button", { name: "Save recipe" }).click();
     await expect(heading(page)).toHaveText(title);

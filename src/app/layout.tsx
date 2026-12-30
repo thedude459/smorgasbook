@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import type { Person } from "../core/accounts/person";
+import "@fontsource/caprasimo";
 import "@fontsource-variable/familjen-grotesk";
 import "./globals.css";
 import { FormTokenProvider } from "../ui/form-token";

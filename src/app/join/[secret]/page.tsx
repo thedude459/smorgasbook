@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { NewAccountFields } from "../../../ui/field";
 import { Form } from "../../../ui/form";
+import { JarLabel, Table } from "../../../ui/table";
 import { join, joinFamily } from "../../actions";
 import { getPerson } from "../../visitor";
 import { withSite } from "../../with-site";
@@ -40,7 +41,7 @@ export default async function JoinPage({
     if (person) {
       return (
         <>
-          <h1>Join {family?.name}</h1>
+          <Invitation to={family?.name} />
           <p>
             You can then read and edit the recipes in this family’s cookbook.
             They cannot open your own cookbook.
@@ -53,11 +54,11 @@ export default async function JoinPage({
     }
     return (
       <>
-        <h1>You are invited to {family?.name ?? "Smorgasbook"}</h1>
+        <Invitation to={family?.name} />
         <p>
           {family
-            ? "The family keeps its recipes in Smorgasbook. Create an account to read and add to them. You also get a cookbook of your own."
-            : "It is a home for family recipes. Create an account to get a cookbook of your own."}
+            ? "You are invited to a family that keeps its recipes in Smorgasbook. Create an account to read and add to them. You also get a cookbook of your own."
+            : "You are invited to a home for family recipes. Create an account to get a cookbook of your own."}
         </p>
         {family && (
           <p>
@@ -77,4 +78,16 @@ export default async function JoinPage({
       </>
     );
   });
+}
+
+/** An empty plate for the person who opened the invitation. */
+function Invitation({ to = "Smorgasbook" }: { to?: string }) {
+  return (
+    <Table>
+      <span className="plate free" aria-hidden="true">
+        You
+      </span>
+      <JarLabel title="There is a place for you">at the table of {to}</JarLabel>
+    </Table>
+  );
 }

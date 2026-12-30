@@ -39,8 +39,8 @@ test("the original stays with a recipe (BOOK-6, IMP-9), and guests see it only i
   const problems: string[] = [];
   const page = await openAsNewPerson(browser, "Test Scanner");
   watchForProblems(page, problems);
-  await page.getByRole("link", { name: "Write a recipe" }).click();
-  await page.getByLabel("Title").fill("Test plum cake");
+  await page.getByRole("link", { name: "Add a recipe" }).click();
+  await page.getByLabel("What is it called?").fill("Test plum cake");
   await page.getByRole("button", { name: "Save recipe" }).click();
   await expect(heading(page)).toHaveText("Test plum cake");
   const recipe = page.url();
@@ -146,8 +146,8 @@ test("a download has the scans, and restores them (BOOK-8, BOOK-9)", async ({
   const problems: string[] = [];
   const page = await openAsNewPerson(browser, "Test Packer");
   watchForProblems(page, problems);
-  await page.getByRole("link", { name: "Write a recipe" }).click();
-  await page.getByLabel("Title").fill("Test pea soup");
+  await page.getByRole("link", { name: "Add a recipe" }).click();
+  await page.getByLabel("What is it called?").fill("Test pea soup");
   await page.getByRole("button", { name: "Save recipe" }).click();
   await chooseFromMenu(page, "Add the original");
   await page
@@ -251,8 +251,8 @@ test("a photo of the dish shows on the recipe and in the cookbook, for guests to
   watchForProblems(page, problems);
   for (const title of ["Test plain bread", "Test plum cake"]) {
     await page.goto("/");
-    await page.getByRole("link", { name: "Write a recipe" }).click();
-    await page.getByLabel("Title").fill(title);
+    await page.getByRole("link", { name: "Add a recipe" }).click();
+    await page.getByLabel("What is it called?").fill(title);
     await page.getByRole("button", { name: "Save recipe" }).click();
     await expect(heading(page)).toHaveText(title);
   }

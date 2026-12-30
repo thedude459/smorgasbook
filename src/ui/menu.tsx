@@ -12,7 +12,7 @@ export function Menu({ children }: { children: ReactNode }) {
     <>
       <button
         type="button"
-        className="quiet dots"
+        className="soft dots"
         popoverTarget={id}
         aria-label="More"
       >

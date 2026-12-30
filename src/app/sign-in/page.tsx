@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { EmailField, PasswordField } from "../../ui/field";
 import { Form } from "../../ui/form";
 import { Logo } from "../../ui/logo";
+import { JarLabel, Table } from "../../ui/table";
 import { signIn } from "../actions";
 import { isNewSite } from "../is-new-site";
 import { getPerson } from "../visitor";
@@ -18,9 +19,13 @@ export default async function SignInPage({
   const { invitation } = await searchParams;
   return (
     <>
-      <Logo />
-      <h1>Smorgasbook</h1>
-      <p>A little of everything, from everyone at the table.</p>
+      <Table>
+        <Logo />
+        <JarLabel title="Smorgasbook">
+          A little of everything, from everyone at the table.
+        </JarLabel>
+      </Table>
+      <h2>Welcome</h2>
       <Form action={signIn} submit="Sign in">
         {typeof invitation === "string" && (
           <input type="hidden" name="invitation" value={invitation} />

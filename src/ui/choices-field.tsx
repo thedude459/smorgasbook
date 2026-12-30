@@ -2,13 +2,19 @@
 
 import { useRef, useState, type ComponentProps } from "react";
 import { Field } from "./field";
+import { Plate } from "./plate";
 import { useHasScripts } from "./use-has-scripts";
 
 /** A box to type in, with common answers one tap away. */
 export function ChoicesField({
   choices,
+  arePeople = false,
   ...field
-}: ComponentProps<typeof Field> & { choices: string[] }) {
+}: ComponentProps<typeof Field> & {
+  choices: string[];
+  /** To show the plate of each. */
+  arePeople?: boolean;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [typed, setTyped] = useState(String(field.defaultValue ?? ""));
   const hasScripts = useHasScripts();
@@ -36,6 +42,7 @@ export function ChoicesField({
                 setTyped(choice);
               }}
             >
+              {arePeople && <Plate name={choice} />}
               {choice}
             </button>
           ))}
