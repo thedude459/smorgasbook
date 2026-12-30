@@ -30,7 +30,7 @@ If a setting is wrong, the page and the log name the one to fix.
 
 To keep photos and PDFs of the original recipes, the project needs a place for files:
 
-1. In the project, open Storage, create a **Blob** store and choose **private** access. This cannot be changed later. Choose the region of the database.
+1. In the project, open Storage, create a **Blob** store and choose **private** access. This cannot be changed later, and the app keeps nothing in a public one. Choose the region of the database.
 2. Connect it to the project, for **Production** only.
 3. Add the environment variable `SCAN_STORE` with the value `vercel-blob`, also for Production, and deploy again.
 

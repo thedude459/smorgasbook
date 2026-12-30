@@ -2,7 +2,15 @@ import { randomUUID } from "node:crypto";
 import { mkdtemp, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { openFolder } from "../../src/adapters/scans/folder/open-folder";
 import { openS3 } from "../../src/adapters/scans/s3/open-s3";
 import { openVercelBlob } from "../../src/adapters/scans/vercel-blob/open-vercel-blob";
@@ -115,5 +123,35 @@ describe("a stand-in for Vercel Blob", () => {
     await expect(store.save(randomUUID(), file)).rejects.toMatchObject(
       unavailable,
     );
+  });
+});
+
+describe("a Vercel Blob store that was made as public", () => {
+  const refused = {
+    ...unavailable,
+    message: expect.stringMatching(/connect one with private access/) as string,
+  };
+  const store = openVercelBlob({ token: standInToken });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps nothing there, even if Vercel would", async () => {
+    const files = new Map<string, Uint8Array>();
+    vi.stubGlobal("fetch", makeVercelBlobStandIn("public", files));
+    await expect(store.save(randomUUID(), file)).rejects.toMatchObject(refused);
+    expect(files.size).toBe(0);
+  });
+
+  it("says what is wrong when Vercel refuses", async () => {
+    const message = "Cannot use private access on a public store.";
+    vi.stubGlobal("fetch", async () =>
+      Response.json(
+        { error: { code: "bad_request", message } },
+        { status: 400 },
+      ),
+    );
+    await expect(store.save(randomUUID(), file)).rejects.toMatchObject(refused);
   });
 });
