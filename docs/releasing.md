@@ -19,9 +19,10 @@ The changelog lists every change, in the words of our pull requests. The notes s
 1. Copy [the template](releases/template.md) to `docs/releases/X.Y.Z.md`, with the version from the release pull request. [0.2.0](releases/0.2.0.md) is an example.
 2. Fill it in. To find what a host must do, compare with the last release: `git diff vA.B.C origin/main -- src/config docker src/adapters/data/sql/migrations.ts`. After a new migration, an older version refuses to open the database.
 3. Take known problems from the open issues, but never a security problem that is not public yet.
-4. Merge it with a title such as `docs: write the notes for 0.3.0`.
+4. For a new minor version, also [keep a database](#keep-a-database-of-the-release) of it.
+5. Merge it with a title such as `docs: write the notes for 0.3.0`.
 
-The release pull request fails `checks` until that file is on `main`. If its version changes, rename the file.
+The release pull request fails `checks` until these are on `main`. If its version changes, rename them.
 
 Publish puts the notes at the top of the GitHub release, then everyone who had a pull request merged since the last release and who is new, then [how to update and check the image](releases/after.md), then the changelog. To correct them later, merge the change to the file, then run this on `main`, signed in with `gh`. It replaces the notes, so repeating it is safe:
 
@@ -29,13 +30,28 @@ Publish puts the notes at the top of the GitHub release, then everyone who had a
 docs/releases/add.sh vX.Y.Z
 ```
 
+## Keep a database of the release
+
+[`tests/upgrades/`](../tests/upgrades) has a small made-up site from every minor release, for SQLite and Postgres, and what was in it. Every pull request upgrades them all, and fails if anything is lost or the tables differ from those of a new site.
+
+Do this last, when nothing that is still to be merged changes the database. It needs `pg_dump`, not older than the Postgres server:
+
+1. If the release keeps something new, add it to [`filled-site.ts`](../tests/upgrades/filled-site.ts).
+2. On an up-to-date `main`, with the version you are about to release:
+
+   ```bash
+   SAVE_RELEASE=0.3 TEST_POSTGRES_URL=postgres://postgres:postgres@localhost:5432/postgres npx vitest run tests/upgrades
+   ```
+
+Never change a folder after its release: the databases that people have do not change either.
+
 ## Before and after
 
 Before merging the release pull request:
 
 - [ ] Every check on it has passed
 - [ ] The notes say what to do before updating, or that there is nothing to do
-- [ ] A copy with recipes in it, made with the last release, still works on the new one
+- [ ] The kept database has every migration of this release
 - [ ] The website describes this release: its pages, settings and screenshots
 
 After Publish and Website have finished:

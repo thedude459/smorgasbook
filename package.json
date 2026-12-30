@@ -58,6 +58,9 @@
   "knip": {
     "ignore": [
       "website/**"
+    ],
+    "ignoreBinaries": [
+      "pg_dump"
     ]
   },
   "overrides": {

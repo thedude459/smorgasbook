@@ -233,7 +233,7 @@ Versions follow [semantic versioning](https://semver.org). The first release is 
 Beta means settings, ports, web addresses and screens may change. **It never means losing recipes:**
 
 - A database upgrade runs by itself and keeps every recipe, or stops and changes nothing. Its steps live with the adapter and are safe to run twice.
-- Each release is tested by upgrading a filled cookbook from the previous minor release, on every supported database.
+- Every change is tested by upgrading a filled site from each earlier minor release, on every supported database. `tests/upgrades/` keeps one of each, made by that release.
 - A download from any earlier release can always be restored in a newer one.
 - Every breaking change comes with steps to follow, and the notes remind hosts to download their cookbooks first.
 - Share links keep working. If that is ever impossible, the notes say so first.

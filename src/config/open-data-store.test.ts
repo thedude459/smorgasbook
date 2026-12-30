@@ -38,43 +38,6 @@ async function expectToKeepData(settings: DatabaseSettings): Promise<void> {
   await reopened.close();
 }
 
-/** Puts the tables back as they were in the very first version. */
-const toFirstVersion = `
-  drop index recipes_photo_id;
-  drop index recipes_photo_small_id;
-  alter table recipes drop column photo_id;
-  alter table recipes drop column photo_small_id;
-  drop table share_links;
-  drop table recipe_scans;
-  drop table scans;
-  drop table discarded_scans;
-  alter table sessions drop column ends_at;
-  delete from kysely_migration where name > '0002'`;
-
-/** Upgrades a database in which someone was signed in. */
-async function expectToKeepSession(
-  settings: DatabaseSettings,
-  downgrade: () => void | Promise<unknown>,
-): Promise<void> {
-  const session = {
-    tokenHash: "hash",
-    personId: "host",
-    expiresAt: new Date("2026-05-30T12:00:00.000Z"),
-  };
-  const before = await openDataStore(settings);
-  await before.createHost(host);
-  await before.addSession({ ...session, endsAt: new Date(0) });
-  await before.close();
-  await downgrade();
-
-  const upgraded = await openDataStore(settings);
-  expect(await upgraded.findSession("hash", host.person.createdAt)).toEqual({
-    person: host.person,
-    session: { ...session, endsAt: session.expiresAt },
-  });
-  await upgraded.close();
-}
-
 describe("a SQLite file", () => {
   let folder: string;
 
@@ -86,15 +49,6 @@ describe("a SQLite file", () => {
 
   it("keeps its data when opened again (HOST-2)", async () => {
     await expectToKeepData({ kind: "sqlite", path: join(folder, "a.db") });
-  });
-
-  it("keeps people signed in after an upgrade", async () => {
-    const path = join(folder, "a.db");
-    await expectToKeepSession({ kind: "sqlite", path }, () => {
-      const file = new SqliteFile(path);
-      file.exec(toFirstVersion);
-      file.close();
-    });
   });
 
   it("names the setting when the folder is missing (HOST-6)", async () => {
@@ -145,17 +99,6 @@ describe("a SQLite file", () => {
 });
 
 describe.skipIf(!testPostgresUrl)("a Postgres database", () => {
-  it("keeps people signed in after an upgrade", async () => {
-    const { url, drop } = await createTestDatabase();
-    await expectToKeepSession({ kind: "postgres", url }, async () => {
-      const client = new Client({ connectionString: url });
-      await client.connect();
-      await client.query(toFirstVersion);
-      await client.end();
-    });
-    await drop();
-  });
-
   it("keeps its data when opened again (HOST-2)", async () => {
     const { url, drop } = await createTestDatabase();
     await expectToKeepData({ kind: "postgres", url });

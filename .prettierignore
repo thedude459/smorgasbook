@@ -11,3 +11,5 @@ coverage/
 website/.astro/
 website/dist/
 website/package-lock.json
+# Written by tests/upgrades/upgrades.test.ts
+tests/upgrades/*/
