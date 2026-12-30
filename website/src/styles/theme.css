@@ -1,6 +1,12 @@
 /* The app's look (docs/spec/4-design.md), in Starlight's variables. */
 :root {
   --sl-font: "Familjen Grotesk Variable";
+  --display: "Caprasimo", "Familjen Grotesk Variable", sans-serif;
+  --card: #301b22;
+  --line: #573841;
+  --berry: #ffa3b0;
+  --cloth: #33231b;
+  --check: rgb(255 200 84 / 9%);
   --sl-color-white: #ffffff;
   --sl-color-gray-1: #f8ecee;
   --sl-color-gray-2: #e3cdd2;
@@ -15,28 +21,122 @@
 }
 
 :root[data-theme="light"] {
+  --card: #ffffff;
+  --line: #e9d9c4;
+  --berry: #a3192f;
+  --cloth: #fff8e6;
+  --check: rgb(255 200 84 / 36%);
   --sl-color-white: #35141c;
   --sl-color-gray-1: #35141c;
   --sl-color-gray-2: #4d2a33;
   --sl-color-gray-3: #71515a;
   --sl-color-gray-4: #8a6870;
-  --sl-color-gray-5: #e0cbd0;
-  --sl-color-gray-6: #fbeef0;
-  --sl-color-gray-7: #fdf7f8;
-  --sl-color-black: #ffffff;
+  --sl-color-gray-5: #e9d9c4;
+  --sl-color-gray-6: #fff3d6;
+  --sl-color-gray-7: #fff9ec;
+  --sl-color-black: #fffefa;
   --sl-color-accent-low: #fbeef0;
   --sl-color-accent: #a3192f;
   --sl-color-accent-high: #7d1023;
 }
 
 header.header {
-  border-bottom: 3px solid #a3192f;
+  border-bottom: 0;
+}
+
+/* The title font has one weight, which is bold already. */
+.site-title,
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  text-wrap: balance;
 }
 
 /* Screenshots of a phone */
 .sl-markdown-content img,
 .hero img {
   max-width: min(100%, 20rem);
-  border: 1px solid var(--sl-color-gray-5);
+  border: 1px solid var(--line);
   border-radius: 1rem;
+}
+
+/* The front page: a jar label on a tablecloth, as in the app */
+main:has(.hero) {
+  overflow-x: clip;
+}
+
+.hero {
+  position: relative;
+  padding-block: clamp(2rem, 6vw, 4.5rem);
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  /* As wide as the screen */
+  inset: -1.5rem calc(50% - 50vw) 0;
+  background:
+    linear-gradient(90deg, var(--check) 50%, transparent 0) center / 2.5rem,
+    linear-gradient(var(--check) 50%, transparent 0) center / 100% 2.5rem
+      var(--cloth);
+}
+
+/* The words come first, also on a phone. */
+.hero > img {
+  order: 1;
+}
+
+.hero > .stack {
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  border: 2px solid var(--berry);
+  border-radius: 0.625rem;
+  outline: 0.25rem solid var(--card);
+  background: var(--card);
+  box-shadow:
+    inset 0 0 0 0.25rem var(--card),
+    inset 0 0 0 calc(0.25rem + 1px) var(--berry);
+}
+
+.hero h1 {
+  font-size: clamp(2.25rem, 5vw, 3.5rem);
+}
+
+/* A picture with its text, on alternating sides where there is room */
+.beside {
+  display: grid;
+  gap: 1.5rem;
+  margin-block: 3rem;
+}
+
+.beside > * {
+  margin-top: 0 !important;
+}
+
+.beside img {
+  margin-inline: auto;
+  /* Only the top of the page, which is what the text is about */
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: top;
+}
+
+@media (min-width: 50rem) {
+  .hero {
+    align-items: center;
+  }
+
+  .beside {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 4rem;
+    margin-block: 4.5rem;
+  }
+
+  .beside:nth-of-type(even) > p {
+    order: 1;
+  }
 }

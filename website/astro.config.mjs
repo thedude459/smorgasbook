@@ -3,9 +3,10 @@ import { defineConfig } from "astro/config";
 import starlightLinksValidator from "starlight-links-validator";
 
 const repository = "https://github.com/thedude459/smorgasbook";
+const site = "https://thedude459.github.io";
 
 export default defineConfig({
-  site: "https://thedude459.github.io",
+  site,
   base: "/smorgasbook",
   integrations: [
     starlight({
@@ -15,8 +16,22 @@ export default defineConfig({
       logo: { src: "./src/assets/logo.svg", alt: "" },
       customCss: [
         "@fontsource-variable/familjen-grotesk",
+        "@fontsource/caprasimo",
         "./src/styles/theme.css",
       ],
+      // For whoever gets a link to a page. It needs a whole address.
+      head: [
+        ["og:image", `${site}/smorgasbook/link.png`],
+        ["og:image:width", "1280"],
+        ["og:image:height", "640"],
+        [
+          "og:image:alt",
+          "Smorgasbook, old recipes and new traditions, on a table with plates",
+        ],
+      ].map(([property, content]) => ({
+        tag: "meta",
+        attrs: { property, content },
+      })),
       social: [{ icon: "github", label: "GitHub", href: repository }],
       // Long commands wrap, so that nothing has to scroll sideways on a phone.
       expressiveCode: { defaultProps: { wrap: true } },

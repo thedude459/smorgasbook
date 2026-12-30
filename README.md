@@ -9,6 +9,8 @@
 
 **[Website: features, how-to and hosting guides](https://thedude459.github.io/smorgasbook/)**
 
+<img src="website/src/assets/cookbook.png" width="400" alt="A family's cookbook, with a plate for each person whose recipes are in it">
+
 > **Beta.** Any 0.x release may bring breaking changes, but never lost recipes.
 
 ## Features
@@ -17,11 +19,13 @@
 |---|---|
 | **Accounts** | One-time invitations, passwords hashed with scrypt, sessions that can be ended at once. No email service needed |
 | **Families** | Shared cookbooks with owners and members |
-| **Recipes** | Write, edit, copy, delete and restore. An edit never overwrites someone else's |
-| **Export and restore** | A cookbook as one HTML file, with [schema.org](https://schema.org/Recipe) data inside |
+| **Recipes** | Write, edit, copy, print, delete and restore. An edit never overwrites someone else's |
+| **Scans and photos** | Photos and PDFs of the original card, and a photo of the dish, in a folder, S3 or Vercel Blob. Location and other metadata are removed from photos |
+| **Share links** | Guests read a recipe or a cookbook without an account, until the link is turned off |
+| **Export and restore** | A cookbook as one HTML file with [schema.org](https://schema.org/Recipe) data inside, or a zip file with its photos and scans |
 | **Hosting** | Vercel or Docker, Postgres or SQLite, chosen by settings |
 
-Planned: share links for guests, scans and photos, importing from photos and PDFs with an AI model of your choice, search, and unit conversions. The [milestones](https://github.com/thedude459/smorgasbook/milestones) say what comes when.
+Planned: importing from photos and PDFs with an AI model of your choice, search, and unit conversions. The [milestones](https://github.com/thedude459/smorgasbook/milestones) say what comes when.
 
 ## Quick start
 

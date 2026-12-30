@@ -5,7 +5,7 @@ description: Let someone without an account read a recipe or a whole cookbook.
 
 A link lets anyone who has it read, without an account. They cannot change anything, and they do not see who added a recipe.
 
-![What a guest sees: the recipe in larger text, with a button to print it](../../../assets/guest.png)
+![What a guest sees: the recipe and its story in larger text, with a button to print it](../../../assets/guest.png)
 
 ## Share one recipe
 
