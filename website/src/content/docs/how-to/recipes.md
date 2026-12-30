@@ -11,9 +11,13 @@ description: Write, edit, cook from, copy, delete and restore recipes.
 4. Write the ingredients and the steps, each in a box of its own, just as the family says them. Press Enter for the next one.
 5. Press **Save recipe**.
 
+![The form of a recipe, which asks what it is called, whose it is, and what the story is](../../../assets/write.png)
+
 **More details** has room for servings, times, notes, and the language it is written in.
 
 In an empty cookbook, you can also start from **What goes in first?**, with the dish everybody asks for, an old card, or something new.
+
+![An empty cookbook, with three ways to start under "What goes in first?"](../../../assets/start.png)
 
 ### Quicker ways to write
 
@@ -21,8 +25,6 @@ In an empty cookbook, you can also start from **What goes in first?**, with the 
 - **Tap a suggestion.** Type "but" and tap **butter**. Suggestions come from common ingredients and from the cookbook you are writing in. You can always type something else.
 - **Add a heading**, such as "For the sauce", with **+ Add heading**.
 - **Move or remove a line** with the **⋯** button beside it. **Undo** brings back what you just removed.
-
-![The form of a recipe, with its title, whose it is, and ingredients under a heading](../../../assets/write.png)
 
 ### If something is not right
 

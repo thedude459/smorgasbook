@@ -10,7 +10,8 @@ description: What Smorgasbook does today, and what is planned.
 - Write ingredients and steps row by row, in the family's own words. Only a name is needed.
 - Paste a whole list, group it under headings, and move or remove rows, with an undo.
 - Tap common ingredients, fractions, servings and times instead of typing them. No AI is involved.
-- Say whose recipe it is, tell its story, and note the language it is written in.
+- Say whose recipe it is and tell its story, which is the first thing anyone reads. Note the language it is written in.
+- Start an empty cookbook with the dish everybody asks for, an old card, or a new tradition.
 - Add a photo of the dish. A recipe without one looks just as finished.
 - Keep photos of the original card, or a PDF, with the recipe. On a computer, they stay in sight while you type.
 - Tap a person's plate to see only their recipes.
@@ -18,7 +19,7 @@ description: What Smorgasbook does today, and what is planned.
 - Restore a deleted recipe for 30 days.
 - Two people can edit without overwriting each other. Whoever saves second is told, and nothing is lost.
 
-![A recipe on a phone, with its story, times, and a list of ingredients to tick off](../../assets/recipe.png)
+![A recipe on a phone, which opens with its story and whose it is, above the servings and times](../../assets/recipe.png)
 
 ### Families
 

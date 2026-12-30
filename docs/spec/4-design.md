@@ -62,3 +62,7 @@ Colour is never the only sign of anything. Text has a contrast of at least 4.5 t
 ## Words
 
 Write as you would speak to a relative: "Add a recipe", not "Create new entry". Say what happened and what to do next. A button says what it does, and a page says when something cannot be undone.
+
+## The website
+
+The [website](../../website/) has the same colours and fonts, in `website/src/styles/theme.css`, and its front page has the tablecloth and the label. When a page of the app changes, take its picture in `website/src/assets/` again, with the recipes from `website/public/sample-cookbook.html` and nobody's own. `website/public/link.png` shows when someone sends a link to the website. The maintainer uploads the same picture for the repository, under Settings, General, Social preview.
