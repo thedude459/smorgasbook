@@ -181,3 +181,42 @@ describe("leaving and deleting", () => {
     expect(await store.findFamily("others")).not.toBeNull();
   });
 });
+
+describe("the limit on families (FAM-7)", () => {
+  const start = (who: Person) => families.start(who, "One more");
+
+  beforeEach(async () => {
+    // Ann has one already.
+    for (let i = 1; i < 20; i += 1) await start(people.ann);
+  });
+
+  it("allows one person to own 20", async () => {
+    await expect(start(people.ann)).rejects.toEqual(
+      failure("limit-reached", /own 20 or more/),
+    );
+    expect(await store.listFamiliesOf("ann")).toHaveLength(20);
+    await start(people.ben);
+  });
+
+  it("makes room when one is deleted, or handed over", async () => {
+    await families.delete(people.ann, "family", "Test family");
+    const id = await start(people.ann);
+    await expect(start(people.ann)).rejects.toEqual(failure("limit-reached"));
+    const { secret } = await families.invite(people.ann, id);
+    await families.join(people.eve, secret);
+    const change = { personId: "eve", role: "owner" } as const;
+    await families.setRole(people.ann, id, change);
+    await families.leave(people.ann, id);
+    await start(people.ann);
+  });
+
+  it("does not count families of others", async () => {
+    for (const { family } of await store.listFamiliesOf("ann")) {
+      if (family.id === "family") continue;
+      const { secret } = await families.invite(people.ann, family.id);
+      await families.join(people.ben, secret);
+    }
+    expect(await store.listFamiliesOf("ben")).toHaveLength(20);
+    await start(people.ben);
+  });
+});

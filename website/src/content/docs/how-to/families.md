@@ -10,7 +10,7 @@ A family shares one cookbook. Everyone in it can read, write and edit its recipe
 1. Open **Families**.
 2. Type a name under **Start a family**, and press the button.
 
-You are now its owner. You can be in several families.
+You are now its owner. You can be in several families, and own up to 20.
 
 ## Invite someone
 
