@@ -16,9 +16,12 @@ const languageNames = new Intl.DisplayNames("en", { type: "language" });
 export function RecipeFields({
   recipe,
   suggestions,
+  isTradition = false,
 }: {
   recipe?: RecipeForm;
   suggestions: Suggestions;
+  /** For a recipe that is new to the family. */
+  isTradition?: boolean;
 }) {
   const text = (name: keyof RecipeForm) => ({
     name,
@@ -40,7 +43,11 @@ export function RecipeFields({
         label="What is the story?"
         {...text("description")}
         maxLength={20_000}
-        hint="When do you have it? Who always asks for more?"
+        hint={
+          isTradition
+            ? "When did you first make it? What makes it worth making again?"
+            : "When do you have it? Who always asks for more?"
+        }
       />
       <RowsField
         label="What goes in?"

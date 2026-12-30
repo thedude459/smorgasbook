@@ -12,7 +12,7 @@ The look comes from a set table: enamel plates with a coloured rim, a label as o
 
 A checked cloth lies across the page where people arrive: a cookbook, a recipe, signing in and an invitation. Nowhere else, so that it stays special and forms stay calm. What lies on it is always on a label, a card or a plate, or in bold letters that read well on every check.
 
-- A **cookbook** has its name on the label, and the plates of the six people with the most recipes.
+- A **cookbook** has its name on the label, and the plates of the six people with the most recipes. A plate opens their recipes. An empty cookbook has three empty plates, and asks what goes in first.
 - A **recipe** has a card with how its story starts, and whose it is. The story comes before anything else, because it is why the recipe was kept. Only a first line of at most 200 characters is shown large; the rest follows as text under the buttons.
 - An **invitation** has an empty plate for the person who opens it.
 

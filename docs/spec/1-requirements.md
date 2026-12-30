@@ -134,6 +134,8 @@ Families cook in more than one language, so recipes do too.
 | BOOK-15 | Harmless text only | Invisible characters that could mislead a reader are removed on saving, also from a restored file. Accents, other alphabets and emoji stay |
 | BOOK-16 | A cookbook cannot fill up the site | It holds at most 5,000 recipes, each with at most 300 ingredients and 300 steps, also when restoring or copying. The message says which limit was reached. Recipes saved before the limits stay readable and can still be edited |
 | BOOK-17 | Scans cannot fill up the site | A recipe has at most 20, each of at most 4 MB. One person adds at most 1,000 a day, counting photos of dishes |
+| BOOK-18 | See what someone cooks | Tapping a person's plate in a cookbook shows only their recipes, for guests too. More than six people are one tap further. The address does not contain the name |
+| BOOK-19 | An empty cookbook is an invitation | It offers three ways to start: the dish everybody asks for, an old card, and a new tradition |
 
 ### Hosting
 

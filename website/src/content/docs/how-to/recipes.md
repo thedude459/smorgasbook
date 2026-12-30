@@ -13,6 +13,8 @@ description: Write, edit, cook from, copy, delete and restore recipes.
 
 **More details** has room for servings, times, notes, and the language it is written in.
 
+In an empty cookbook, you can also start from **What goes in first?**, with the dish everybody asks for, an old card, or something new.
+
 ### Quicker ways to write
 
 - **Paste a whole list.** Each line gets its own box.
@@ -55,6 +57,10 @@ Starting from a card? Add a recipe with only its name, save it, and add the phot
 - A copy of the recipe in another cookbook has the scans too. Removing one there does not remove it here.
 
 To remove a scan, go to the same place. This cannot be undone, so keep the card itself.
+
+## See what someone cooks
+
+Tap a plate at the top of a cookbook to see only the recipes from that person. **All recipes** takes you back. If there are more than six people, a button under the plates shows all of them.
 
 ## Cook from it
 

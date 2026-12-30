@@ -4,10 +4,10 @@ import { getSignedIn } from "./visitor";
 
 export default async function HomePage() {
   const person = await getSignedIn();
-  const { cookbooks } = await openSite();
+  const { cookbooks, scans } = await openSite();
   const [own, all] = await Promise.all([
     cookbooks.openOwn(person),
     cookbooks.list(person),
   ]);
-  return <RecipeList {...own} all={all} />;
+  return <RecipeList {...own} all={all} keepsScans={scans !== null} />;
 }

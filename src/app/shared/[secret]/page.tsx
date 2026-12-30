@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { looksLikeSecret } from "../../../core/accounts/secrets";
+import { findPersonOf } from "../../../core/recipes/people";
 import { PrintButton } from "../../../ui/print-button";
 import { DishPicture } from "../../cookbooks/dish-picture";
 import { Originals } from "../../cookbooks/originals";
 import { RecipeArticle } from "../../cookbooks/recipe-article";
-import { Recipes, SetTable } from "../../cookbooks/recipe-list";
+import { Recipes } from "../../cookbooks/recipes";
+import { PersonRecipes, SetTable } from "../../cookbooks/set-table";
 import { forPage } from "../../visitor";
 import { withSite } from "../../with-site";
 
@@ -13,6 +15,7 @@ export const metadata: Metadata = { title: "Shared with you" };
 
 export default async function SharedPage({
   params,
+  searchParams,
 }: PageProps<"/shared/[secret]">) {
   const { secret } = await params;
   // Before opening the site, which would wake the database.
@@ -35,14 +38,18 @@ export default async function SharedPage({
       );
     }
     const { name, recipes } = shared;
+    const path = `/shared/${secret}`;
+    const asked = (await searchParams).from;
+    const from = typeof asked === "string" ? asked : "";
+    const person = findPersonOf(recipes, from);
+    if (person) return <PersonRecipes {...{ person, path }} cookbook={name} />;
     return (
       <>
         <SetTable
-          name={name}
-          recipes={recipes}
+          {...{ name, recipes, path, from }}
           note=", shared with you to read"
         />
-        <Recipes path={`/shared/${secret}`} recipes={recipes} />
+        <Recipes path={path} recipes={recipes} />
       </>
     );
   });

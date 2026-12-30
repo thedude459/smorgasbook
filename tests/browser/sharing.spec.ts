@@ -25,10 +25,12 @@ test("a guest reads what a link opens, until it is turned off (SHR-5 to SHR-7)",
   browser,
 }) => {
   const page = await openAsNewPerson(browser, "Test Sharer");
-  for (const title of ["Test plum cake", "Test hidden stew"]) {
+  const people = { "Test plum cake": "Aunt Test", "Test hidden stew": "" };
+  for (const [title, person] of Object.entries(people)) {
     await page.goto("/");
     await page.getByRole("link", { name: "Add a recipe" }).click();
     await page.getByLabel("What is it called?").fill(title);
+    await page.getByLabel("Whose recipe is it?").fill(person);
     await row(page, "Ingredient 1").fill("plums");
     await page.getByRole("button", { name: "Save recipe" }).click();
     await expect(heading(page)).toHaveText(title);
@@ -92,6 +94,11 @@ test("a guest reads what a link opens, until it is turned off (SHR-5 to SHR-7)",
   expect(toCookbook).not.toBe(toRecipe);
   await guest.goto(toCookbook);
   await expectGoodPage(guest, "My cookbook");
+  await guest.getByRole("link", { name: "Aunt Test", exact: true }).click();
+  await expectGoodPage(guest, "Aunt Test");
+  await expect(guest.getByText("1 recipe in My cookbook")).toBeVisible();
+  await expect(guest.getByText("Test hidden stew")).toHaveCount(0);
+  await guest.getByRole("link", { name: "All recipes" }).click();
   await guest.getByRole("link", { name: "Test hidden stew" }).click();
   await expectGoodPage(guest, "Test hidden stew");
   const inCookbook = guest.url();
