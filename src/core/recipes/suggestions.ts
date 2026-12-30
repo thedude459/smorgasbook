@@ -27,11 +27,12 @@ const AMOUNT =
  * checked the person may open. One family's words never reach another.
  */
 export function suggestFrom(contents: RecipeContent[]): Suggestions {
+  const people = contents.map(({ fromPerson }) => fromPerson).filter(Boolean);
   const ingredients = contents.flatMap(({ ingredients: lines }) =>
     groupRows(lines).flatMap((section) => section.lines.map(nameIngredient)),
   );
   return {
-    people: listPeople(contents).slice(0, MOST.people),
+    people: byUse(people).slice(0, MOST.people),
     ingredients: [
       ...new Set([...byUse(ingredients.filter(isWord)), ...commonIngredients]),
     ].slice(0, MOST.ingredients),
@@ -46,14 +47,6 @@ function nameIngredient(line: string): string {
     .trim();
   // Anything longer is a sentence.
   return name.split(/\s+/).length <= 3 ? name : "";
-}
-
-/** Lists everyone the recipes come from, those with the most recipes first. */
-export function listPeople(
-  recipes: Pick<RecipeContent, "fromPerson">[],
-): string[] {
-  const names = recipes.map(({ fromPerson }) => fromPerson.trim());
-  return byUse(names.filter(Boolean));
 }
 
 /** Leaves out what is too short to be worth a tap. */

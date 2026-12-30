@@ -11,9 +11,11 @@ export const metadata: Metadata = { title: "Add a recipe" };
 
 export default async function NewRecipePage({
   params,
+  searchParams,
 }: PageProps<"/cookbooks/[cookbookId]/new">) {
   const person = await getSignedIn();
   const { cookbookId } = await params;
+  const isTradition = (await searchParams).start === "tradition";
   const { cookbooks, scans } = await openSite();
   const { cookbook, recipes } = await forPage(() =>
     cookbooks.open(person, cookbookId),
@@ -39,7 +41,7 @@ export default async function NewRecipePage({
       )}
       <Form action={addRecipe} submit="Save recipe">
         <input type="hidden" name="cookbookId" value={cookbook.id} />
-        <RecipeFields suggestions={suggestions} />
+        <RecipeFields suggestions={suggestions} isTradition={isTradition} />
       </Form>
     </>
   );

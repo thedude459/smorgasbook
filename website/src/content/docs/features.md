@@ -13,6 +13,7 @@ description: What Smorgasbook does today, and what is planned.
 - Say whose recipe it is, tell its story, and note the language it is written in.
 - Add a photo of the dish. A recipe without one looks just as finished.
 - Keep photos of the original card, or a PDF, with the recipe. On a computer, they stay in sight while you type.
+- Tap a person's plate to see only their recipes.
 - Tick off ingredients while you cook.
 - Restore a deleted recipe for 30 days.
 - Two people can edit without overwriting each other. Whoever saves second is told, and nothing is lost.

@@ -24,6 +24,12 @@ test("someone writes and edits a recipe (BOOK-1 to 3, LANG-1)", async ({
   await expectGoodPage(page, "My cookbook");
   await expect(page.getByText("no recipes here yet")).toBeVisible();
 
+  await page.getByRole("link", { name: /start of a tradition/ }).click();
+  await expect(
+    page.getByLabel("What is the story?"),
+  ).toHaveAccessibleDescription(/worth making again/);
+  await page.getByRole("link", { name: "Back to the cookbook" }).click();
+
   await page.getByRole("link", { name: "Add a recipe" }).click();
   await expectGoodPage(page, "Add a recipe");
   await page.getByLabel("Whose recipe is it?").fill("Grandma Test");
@@ -329,5 +335,41 @@ test("the menu opens and closes with only a keyboard (QUA-2)", async ({
   await page.keyboard.press("Escape");
   await expect(deleted).toBeHidden();
   await expect(more).toBeFocused();
+  await page.context().close();
+});
+
+test("someone sees what each person cooks (BOOK-18)", async ({ browser }) => {
+  const page = await openAsNewPerson(browser, "Test Gatherer");
+  await chooseFromMenu(page, "Download or restore");
+  const recipes = [..."ABCDEFGH"].map((letter) => ({
+    name: `Test soup ${letter}`,
+    author: { name: `Cook ${letter}` },
+  }));
+  recipes.push({ name: "Test stew", author: { name: "cook h" } });
+  await page.getByLabel("The downloaded file").setInputFiles({
+    name: "cookbook.html",
+    mimeType: "text/html",
+    buffer: Buffer.from(
+      `<script type="application/ld+json" id="smorgasbook-1">${JSON.stringify({ "@graph": recipes })}</script>`,
+    ),
+  });
+  await page.getByRole("button", { name: "Restore from this file" }).click();
+  await expect(page.getByText("Recipes added: 9.")).toBeVisible();
+  await page.getByRole("link", { name: "Back to the cookbook" }).click();
+
+  const plates = page.getByRole("list", { name: "People" }).getByRole("link");
+  await expect(plates).toHaveCount(6);
+  await expect(plates.first()).toHaveText(/Cook H$/);
+  await page.getByRole("link", { name: "Show all 8 people" }).click();
+  await expect(plates).toHaveCount(8);
+  await expectGoodPage(page, "My cookbook");
+
+  await plates.first().click();
+  await expectGoodPage(page, "Cook H");
+  await expect(page.getByText("2 recipes in My cookbook")).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Test s/ })).toHaveCount(2);
+  // Addresses end up in logs, so names stay out of them.
+  expect(page.url()).toMatch(/\?from=[\w-]+$/);
+  expect(page.url()).not.toMatch(/cook h|Cook%20H/i);
   await page.context().close();
 });
