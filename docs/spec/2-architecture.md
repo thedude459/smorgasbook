@@ -28,7 +28,7 @@ flowchart LR
 | Port | What the app asks of it |
 |---|---|
 | **Data store** | Keep people, families, cookbooks, recipes, links and sessions; list a cookbook's recipes and tags; check whether a scan is still used |
-| **Scan store** | Save, read and delete files under an id. It knows nothing about recipes, so the app checks access before it asks |
+| **Scan store** | Save, read, delete and list files under an id. It knows nothing about recipes, so the app checks access before it asks |
 | **Recipe reader** | Turn page images into recipes in our fixed structure |
 
 Rules that keep them open to new services:
@@ -146,6 +146,8 @@ The kept "original" photo is the JPEG from step 1. PDFs are kept unchanged.
 **Scans have records of their own**, one for each file and one for each recipe that has it. A file is written down before it is stored, so that none can be forgotten. When the cookbook is next used, or a scan, account or family is removed, the app looks for files that no recipe has. It first marks them, after which no recipe can get them again, and only then deletes them. A file added in the last hour is spared, because its recipe may still be on the way.
 
 **The photo of a dish** (BOOK-11) uses the same storage, cleaning and access rule. The browser sends two JPEGs: one of at most 1600 px for the recipe, and one of at most 320 px for lists, so that a long cookbook stays quick on a phone. The server does not resize pictures. Guests see the photo through any link that covers the recipe, because it shows the dish and not an old card.
+
+**Moving a site's scans** is done by `scripts/copy-scans.ts` on the host's own computer (HOST-9). It uses the same adapters and settings as the app, so it works with every storage the app does. It is not a page in the app, because the host may not see other people's scans there, and a whole site is more than one request can carry.
 
 **Moving between services** uses the download and restore in BOOK-8 and BOOK-9, one cookbook at a time. People and families are set up again. It is also the backup. The file is a web page with the recipes inside it, in a zip file if there are scans; see decisions [3](../decisions/0003-a-cookbook-file-is-a-web-page.md) and [7](../decisions/0007-scans-in-a-zip-file.md).
 

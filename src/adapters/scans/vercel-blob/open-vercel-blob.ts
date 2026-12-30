@@ -1,6 +1,6 @@
-import { del, get, put } from "@vercel/blob";
+import { del, get, list, put } from "@vercel/blob";
 import type { ScanStore } from "../../../core/ports/scan-store";
-import { guardScans } from "../guard-scans";
+import { guardScans } from "../guard-scans.ts";
 
 /**
  * How to get in: with the identity that Vercel gives to the project, or with
@@ -13,7 +13,8 @@ type BlobOptions = { storeId: string } | { token: string };
  * be changed later. Every request here asks for private access.
  */
 export function openVercelBlob(options: BlobOptions): ScanStore {
-  const nameOf = (id: string) => `scans/${id}`;
+  const prefix = "scans/";
+  const nameOf = (id: string) => `${prefix}${id}`;
   const request = () => ({
     ...options,
     abortSignal: AbortSignal.timeout(20_000),
@@ -42,6 +43,17 @@ export function openVercelBlob(options: BlobOptions): ScanStore {
 
     async delete(ids) {
       if (ids.length > 0) await del(ids.map(nameOf), request());
+    },
+
+    async list() {
+      const ids: string[] = [];
+      let cursor: string | undefined;
+      do {
+        const page = await list({ ...request(), prefix, cursor });
+        ids.push(...page.blobs.map((b) => b.pathname.slice(prefix.length)));
+        cursor = page.hasMore ? page.cursor : undefined;
+      } while (cursor);
+      return ids;
     },
   });
 }

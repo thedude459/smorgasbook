@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdtemp, readdir, rm, stat } from "node:fs/promises";
+import { mkdtemp, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -39,6 +39,14 @@ describe("a folder", () => {
     expect(names.filter((name) => name.endsWith(".unfinished"))).toEqual([]);
   });
 
+  it("does not list what is not a scan", async () => {
+    await writeFile(join(folder, "notes.txt"), "");
+    await writeFile(join(folder, `${randomUUID()}.unfinished`), "");
+    for (const id of await openFolder(folder).list()) {
+      expect(id).toMatch(/^[0-9a-f-]{36}$/);
+    }
+  });
+
   it("does not take a broken disk for a missing scan", async () => {
     // A file where the folder should be
     const id = randomUUID();
@@ -65,6 +73,16 @@ describe.skipIf(!testS3Url)("with TEST_S3_URL", () => {
     expect((await fetch(address)).status).toBe(403);
   });
 
+  it("lists more files than the service names at a time", async () => {
+    const many = await createTestBucket();
+    const store = openS3(many);
+    const ids = Array.from({ length: 1_010 }, () => randomUUID());
+    while (ids.length > 0) {
+      await Promise.all(ids.splice(-50).map((id) => store.save(id, file)));
+    }
+    expect(await store.list()).toHaveLength(1_010);
+  }, 30_000);
+
   it("does not take a wrong key or bucket for a missing scan", async () => {
     const wrongKey = { ...options.keys, secretAccessKey: "wrong" };
     for (const wrong of [{ keys: wrongKey }, { bucket: "no-such-bucket" }]) {
@@ -73,6 +91,7 @@ describe.skipIf(!testS3Url)("with TEST_S3_URL", () => {
       await expect(store.save(randomUUID(), file)).rejects.toMatchObject(
         unavailable,
       );
+      await expect(store.list()).rejects.toMatchObject(unavailable);
     }
   });
 });

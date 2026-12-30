@@ -18,4 +18,7 @@ export interface ScanStore {
 
   /** Deletes files for good. Leaves out those that are already gone. */
   delete(ids: readonly string[]): Promise<void>;
+
+  /** @returns the ids of all files, in any order. Leaves out other files. */
+  list(): Promise<string[]>;
 }

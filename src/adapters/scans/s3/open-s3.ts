@@ -2,11 +2,12 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   NoSuchKey,
+  paginateListObjectsV2,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
 import type { ScanStore } from "../../../core/ports/scan-store";
-import { guardScans } from "../guard-scans";
+import { guardScans } from "../guard-scans.ts";
 
 /** Where the files are kept, and how to get in. */
 interface S3Options {
@@ -35,7 +36,8 @@ export function openS3(options: S3Options): ScanStore {
       throwOnRequestTimeout: true,
     },
   });
-  const nameOf = (id: string) => `scans/${id}`;
+  const Prefix = "scans/";
+  const nameOf = (id: string) => `${Prefix}${id}`;
 
   return guardScans({
     async save(id, Body) {
@@ -62,6 +64,17 @@ export function openS3(options: S3Options): ScanStore {
           client.send(new DeleteObjectCommand({ Bucket, Key: nameOf(id) })),
         ),
       );
+    },
+
+    async list() {
+      const ids: string[] = [];
+      for await (const { Contents = [] } of paginateListObjectsV2(
+        { client },
+        { Bucket, Prefix },
+      )) {
+        ids.push(...Contents.map(({ Key = "" }) => Key.slice(Prefix.length)));
+      }
+      return ids;
     },
   });
 }

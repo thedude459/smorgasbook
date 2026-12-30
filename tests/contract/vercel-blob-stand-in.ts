@@ -30,6 +30,7 @@ export function makeVercelBlobStandIn(): typeof fetch {
     }
 
     if (!url.href.startsWith(API)) return refuse(400, "bad_request");
+    if (request.method === "GET") return list(files, url.searchParams);
     if (request.method === "PUT") {
       const { headers } = request;
       if (headers.get("x-vercel-blob-access") !== "private") {
@@ -53,4 +54,16 @@ export function makeVercelBlobStandIn(): typeof fetch {
 
 function refuse(status: number, code: string): Response {
   return Response.json({ error: { code, message: code } }, { status });
+}
+
+/** Two at a time, so that a list of any length needs several requests. */
+function list(files: Map<string, unknown>, asked: URLSearchParams): Response {
+  const start = Number(asked.get("cursor") ?? 0);
+  const prefix = asked.get("prefix")!;
+  const names = [...files.keys()].filter((name) => name.startsWith(prefix));
+  return Response.json({
+    blobs: names.slice(start, start + 2).map((pathname) => ({ pathname })),
+    hasMore: start + 2 < names.length,
+    cursor: String(start + 2),
+  });
 }

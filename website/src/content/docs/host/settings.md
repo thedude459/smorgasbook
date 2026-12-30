@@ -42,7 +42,7 @@ We test every change with a folder and with Versity, and have tried rclone. The 
 
 ### Change to another one later
 
-The files are ordinary copies of your scans, so you can take them along. Changing the setting does not move them: copy them first, for example with [rclone](https://rclone.org). In a folder, they are directly in it. In S3 and Vercel Blob, they are under `scans/`. Keep each file's name.
+The files are ordinary copies of your scans, so you can take them along. Changing the setting does not move them: [copy them](/smorgasbook/host/scans/#move-to-another-storage-product). In a folder, they are directly in it. In S3 and Vercel Blob, they are under `scans/`. Keep each file's name.
 
 If a setting is missing or wrong, the log names it. A wrong key or bucket shows only when someone uses a scan.
 

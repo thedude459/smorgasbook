@@ -41,6 +41,7 @@ export default defineConfig({
             { label: "On Vercel", link: "/host/vercel/" },
             { label: "In Docker", link: "/host/docker/" },
             { label: "Settings", link: "/host/settings/" },
+            { label: "Back up or move scans", link: "/host/scans/" },
             { label: "Look after people", link: "/host/people/" },
           ],
         },

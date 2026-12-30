@@ -89,6 +89,7 @@ smorgasbook/
 │   │   ├── scans/      vercel-blob/, s3/, folder/
 │   │   └── reader/     anthropic/, openai-compatible/
 │   └── config/         Reads and checks settings, then picks the adapters
+├── scripts/            Commands a host runs on their own computer
 ├── tests/
 │   ├── contract/       The shared suite for each port
 │   └── browser/        Playwright

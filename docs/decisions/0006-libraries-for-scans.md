@@ -21,7 +21,7 @@ The AWS library is the largest of these: over 20 MB to install, of which about 2
 These are libraries, not vendors that we depend on:
 
 - **S3 is the common language,** not only Amazon's product. Whoever speaks it works with the same adapter, so we do not add one for each company. Vercel Blob has its own adapter only because it does not speak S3 and is the easiest choice on Vercel.
-- **`core/` sees only our own port:** save, read and delete. No name from a library leaves its adapter, so replacing one changes one file, and the shared tests say whether it still works.
+- **`core/` sees only our own port:** save, read, delete and list. No name from a library leaves its adapter, so replacing one changes one file, and the shared tests say whether it still works.
 - **Nothing special is used** that would keep a family there. Files keep our own ids, and can be copied to any other place.
 - **A folder needs no library and no company** (HOST-7).
 

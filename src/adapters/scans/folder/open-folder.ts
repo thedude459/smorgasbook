@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { readFile, rename, rm, writeFile } from "node:fs/promises";
+import { readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ScanStore } from "../../../core/ports/scan-store";
-import { guardScans } from "../guard-scans";
+import { guardScans } from "../guard-scans.ts";
 
 /**
  * Keeps scans as files that only the app's own user can open.
@@ -36,5 +36,7 @@ export function openFolder(folder: string): ScanStore {
     async delete(ids) {
       for (const id of ids) await rm(join(folder, id), { force: true });
     },
+
+    list: () => readdir(folder),
   });
 }

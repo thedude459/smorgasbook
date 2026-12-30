@@ -57,7 +57,7 @@ const config = [
   mayNotUse("config", ["app", "ui"]),
   mayNotUse("app", ["adapters"]),
   {
-    files: ["src/**/*.{ts,tsx}", "tests/**/*.ts"],
+    files: ["src/**/*.{ts,tsx}", "tests/**/*.ts", "scripts/**/*.ts"],
     languageOptions: { parserOptions: { projectService: true } },
     rules: {
       // Small enough to read in one go
