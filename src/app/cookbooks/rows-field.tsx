@@ -16,7 +16,7 @@ import { RowBox } from "./row-box";
 
 /** What a list is called, and one thing in it. */
 interface Names {
-  /** Such as "Ingredients". */
+  /** Such as "What goes in?". */
   label: string;
   /** Such as "Ingredient". */
   one: string;

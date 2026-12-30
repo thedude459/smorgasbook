@@ -1,16 +1,32 @@
 /* The look is explained in docs/spec/4-design.md. */
 :root {
   color-scheme: light dark;
-  --page: light-dark(#ffffff, #221318);
+  --page: light-dark(#fffefa, #221318);
   --card: light-dark(#ffffff, #301b22);
   --tint: light-dark(#fbeef0, #3a2028);
   --ink: light-dark(#35141c, #f8ecee);
   --quiet: light-dark(#71515a, #c9aab1);
-  --line: light-dark(#e0cbd0, #573841);
+  --line: light-dark(#e9d9c4, #573841);
   --berry: light-dark(#a3192f, #ffa3b0);
   --on-berry: light-dark(#ffffff, #221318);
+  --butter: light-dark(#ffefc4, #4b3622);
+  --cloth: light-dark(#fff8e6, #33231b);
+  --check: light-dark(rgb(255 200 84 / 36%), rgb(255 200 84 / 9%));
   --logo: #a3192f;
   --font: "Familjen Grotesk Variable", system-ui, sans-serif;
+  /* For titles. Letters it does not have, such as Greek, come from the next. */
+  --display: "Caprasimo", var(--font);
+  --width: 67.5rem;
+}
+
+/* Without a menu, such as when signing in, the page is one column. */
+:root:not(:has(header, .guest)) {
+  --width: 37.5rem;
+}
+
+/* Not on the body: as a container, it would colour only itself. */
+html {
+  background: var(--page);
 }
 
 * {
@@ -19,14 +35,17 @@
 
 body {
   margin: 0;
-  background: var(--page);
   color: var(--ink);
   font: 1.125rem/1.5 var(--font);
+  /* It has one weight, which is bold already. */
+  font-synthesis-weight: none;
   overflow-wrap: anywhere;
+  /* So that a tablecloth knows how wide the page is. */
+  container-type: inline-size;
 }
 
 main {
-  max-width: 67.5rem;
+  max-width: var(--width);
   margin: 0 auto;
   padding: 1.25rem 1.25rem 4rem;
 }
@@ -36,25 +55,31 @@ main > * {
   max-width: 35rem;
 }
 
-main > .wide {
+main > .wide,
+main > .cloth {
   max-width: none;
 }
 
-/* Without a menu, such as when signing in, the page is one column. */
-body:not(:has(> header, .guest)) main {
-  max-width: 37.5rem;
+h1,
+h2,
+legend,
+.opening,
+.recipes strong,
+.asking > .field label > span,
+.asking > .with-chips > .field label > span {
+  font-family: var(--display);
+  letter-spacing: -0.01em;
 }
 
 h1 {
   margin: 0 0 0.75rem;
   font-size: clamp(2rem, 6vw, 2.875rem);
   line-height: 1.1;
-  letter-spacing: -0.02em;
 }
 
 h2 {
   margin: 2.25rem 0 0.5rem;
-  font-size: 1.375rem;
+  font-size: 1.5rem;
   line-height: 1.25;
 }
 
@@ -82,10 +107,6 @@ html:has(.guest) {
 
 /* Menu */
 
-header {
-  border-bottom: 3px solid var(--berry);
-}
-
 nav {
   display: flex;
   flex-wrap: wrap;
@@ -108,9 +129,13 @@ nav a {
   text-decoration: none;
 }
 
+header a {
+  color: var(--ink);
+}
+
 header a:first-child {
   margin-right: auto;
-  color: var(--ink);
+  font-family: var(--display);
   font-size: 1.25rem;
   font-weight: 700;
 }
@@ -129,11 +154,113 @@ header a:first-child {
   fill: #ffffff;
 }
 
-main > .logo {
-  display: block;
-  width: 5.5rem;
-  height: 5.5rem;
-  margin: 1rem 0;
+.cloth > .logo {
+  width: 6.5rem;
+  height: 6.5rem;
+}
+
+/* The table */
+
+.cloth {
+  /* From the text to the edge of the screen. */
+  --edge: calc(1.25rem + max(0px, (100cqw - var(--width)) / 2));
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  margin: 1.25rem calc(-1 * var(--edge));
+  padding: 1.75rem 1.25rem 2rem;
+  background:
+    linear-gradient(90deg, var(--check) 50%, transparent 0) center / 2.5rem,
+    linear-gradient(var(--check) 50%, transparent 0) center / 100% 2.5rem
+      var(--cloth);
+}
+
+main > .cloth:first-child,
+main > .wide:first-child > .cloth:first-child {
+  margin-top: -1.25rem;
+}
+
+/* In line with the title above it. */
+.recipe .cloth {
+  align-items: flex-start;
+  padding-inline: var(--edge);
+}
+
+.jar-label {
+  max-width: 100%;
+  padding: 1rem 1.375rem 0.875rem;
+  border: 2px solid var(--berry);
+  border-radius: 0.625rem;
+  outline: 0.25rem solid var(--card);
+  background: var(--card);
+  box-shadow:
+    inset 0 0 0 0.25rem var(--card),
+    inset 0 0 0 calc(0.25rem + 1px) var(--berry);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.jar-label h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 6vw, 2.625rem);
+}
+
+.jar-label p {
+  margin: 0.25rem 0 0;
+  color: var(--quiet);
+  font-size: 1rem;
+}
+
+.places {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 6.5rem));
+  justify-content: center;
+  gap: 1.25rem 0.75rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.places li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.card {
+  width: 100%;
+  max-width: 40rem;
+  padding: 1.125rem 1.375rem;
+  border-radius: 0.375rem;
+  background: var(--card);
+}
+
+.card p {
+  margin: 0;
+}
+
+.card .opening {
+  font-size: 1.375rem;
+  line-height: 1.35;
+}
+
+.card .opening + .from {
+  margin-top: 1rem;
+}
+
+.panel {
+  padding: 0.875rem 1.125rem;
+  border-radius: 1rem;
+  background: var(--butter);
+  color: var(--ink);
 }
 
 .tabs {
@@ -143,12 +270,11 @@ main > .logo {
 
 .tabs a {
   padding: 0 0.875rem;
-  border: 2px solid transparent;
-  border-radius: 0.625rem;
+  border-radius: 1.375rem;
 }
 
 .tabs a[aria-current] {
-  border-color: var(--ink);
+  background: var(--butter);
   color: var(--ink);
 }
 
@@ -217,7 +343,7 @@ select {
   min-height: 3.125rem;
   padding: 0.625rem 0.875rem;
   border: 1.5px solid var(--quiet);
-  border-radius: 0.625rem;
+  border-radius: 0.875rem;
   background: var(--card);
   color: inherit;
   font: inherit;
@@ -245,7 +371,7 @@ button,
   min-height: 3.125rem;
   padding: 0.5rem 1.375rem;
   border: 2px solid var(--berry);
-  border-radius: 0.625rem;
+  border-radius: 1.5625rem;
   background: var(--berry);
   color: var(--on-berry);
   font: inherit;
@@ -258,6 +384,12 @@ button,
   align-items: center;
   justify-content: center;
   text-decoration: none;
+}
+
+.soft {
+  border-color: var(--butter);
+  background: var(--butter);
+  color: var(--ink);
 }
 
 .quiet,
@@ -291,9 +423,11 @@ button[aria-disabled="true"] {
   border: 0;
 }
 
+.asking > .field label > span,
+.asking > .with-chips > .field label > span,
 .rows legend {
   padding: 0;
-  font-size: 1.375rem;
+  font-size: 1.3125rem;
   font-weight: 700;
 }
 
@@ -322,6 +456,7 @@ button[aria-disabled="true"] {
   width: 1.875rem;
   padding-top: 0.5rem;
   color: var(--berry);
+  font-family: var(--display);
   font-size: 1.375rem;
   font-weight: 700;
 }
@@ -384,6 +519,10 @@ button[aria-disabled="true"] {
 }
 
 .chips button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
   min-width: 2.875rem;
   min-height: 2.75rem;
   padding: 0.25rem 0.75rem;
@@ -397,6 +536,16 @@ button[aria-disabled="true"] {
 .chips button:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+.chips button:has(.plate) {
+  padding-left: 0.25rem;
+}
+
+.chips .plate {
+  width: 2.125rem;
+  height: 2.125rem;
+  font-size: 0.875rem;
 }
 
 .with-chips {
@@ -497,11 +646,34 @@ summary {
   height: 2.875rem;
   border: 3px solid var(--plate, var(--line));
   border-radius: 50%;
-  background: var(--plate, transparent);
-  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 70%);
+  /* A white rim between the edge and the middle. */
+  background: radial-gradient(
+    circle closest-side,
+    var(--plate, transparent) 68%,
+    #ffffff calc(68% + 1px)
+  );
   color: #ffffff;
+  font-family: var(--display);
+  font-size: 1.0625rem;
   font-weight: 700;
   line-height: 1;
+}
+
+.places .plate {
+  width: 4.5rem;
+  height: 4.5rem;
+  border-width: 4px;
+  font-size: 1.625rem;
+}
+
+/* Waits for someone. */
+.plate.free {
+  width: 7rem;
+  height: 7rem;
+  border: 3px dashed var(--berry);
+  background: var(--card);
+  color: var(--berry);
+  font-size: 1.5rem;
 }
 
 .plate-1 {
@@ -546,11 +718,11 @@ summary {
 
 .recipes a {
   display: flex;
-  align-items: center;
-  gap: 0.875rem;
+  align-items: flex-start;
+  gap: 1rem;
   height: 100%;
   min-height: 2.75rem;
-  padding: 0.6875rem 0;
+  padding: 1rem 0;
   border-bottom: 1px solid var(--line);
   color: inherit;
   line-height: 1.3;
@@ -559,8 +731,18 @@ summary {
 
 .recipes strong {
   display: block;
-  font-size: 1.1875rem;
-  font-weight: 600;
+  font-size: 1.3125rem;
+  line-height: 1.2;
+}
+
+.recipes .story {
+  display: -webkit-box;
+  margin: 0.25rem 0;
+  overflow: hidden;
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 
 .recipes a:hover strong {
@@ -579,7 +761,7 @@ summary {
   flex: none;
   width: 4rem;
   height: 4rem;
-  margin: -0.25rem 0 -0.25rem auto;
+  margin: 0 0 0 auto;
   border-radius: 0.625rem;
   background: var(--tint);
   object-fit: cover;
@@ -665,6 +847,7 @@ summary {
 .recipe ol li::before {
   content: counter(step);
   color: var(--berry);
+  font-family: var(--display);
   font-size: 1.6875rem;
   font-weight: 700;
   line-height: 1.05;
@@ -688,6 +871,21 @@ summary {
 }
 
 @media (min-width: 50rem) {
+  .places {
+    display: flex;
+    gap: 1.25rem 2rem;
+  }
+
+  .places li {
+    max-width: 8rem;
+  }
+
+  .places .plate {
+    width: 5.75rem;
+    height: 5.75rem;
+    font-size: 2rem;
+  }
+
   .recipes.many {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -791,15 +989,29 @@ summary {
   .note,
   .plate,
   .dish,
+  .places,
+  .logo,
   .no-print,
   .recipe input {
     display: none;
   }
 
-  main,
-  body:not(:has(> header, .guest)) main {
+  main {
     max-width: none;
     padding: 0;
+  }
+
+  /* Only the words of the story and whose it is. */
+  .cloth,
+  .cloth > * {
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    box-shadow: none;
+    text-align: left;
   }
 
   /* Boxes to tick become dots, also where one was ticked. */

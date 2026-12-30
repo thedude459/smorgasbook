@@ -1,7 +1,9 @@
 import { Fragment, type ReactNode } from "react";
 import type { RecipeContent } from "../../core/recipes/recipe";
 import { groupRows } from "../../core/recipes/rows";
+import { splitStory } from "../../core/recipes/story";
 import { Plate } from "../../ui/plate";
+import { Table } from "../../ui/table";
 
 /** A recipe to read and cook from, for its family and for guests. */
 export function RecipeArticle({
@@ -12,7 +14,7 @@ export function RecipeArticle({
 }: {
   content: RecipeContent;
   picture?: ReactNode;
-  /** What to do with it, under its title. */
+  /** What to do with it, under how its story starts. */
   actions?: ReactNode;
   children?: ReactNode;
 }) {
@@ -22,20 +24,32 @@ export function RecipeArticle({
     ["Cooking", content.cookTime],
   ].filter(([, value]) => value);
   const written = { lang: content.language || undefined };
+  const { opening, rest } = splitStory(content.description);
   return (
     <article className="recipe wide">
       <h1 {...written}>{content.title}</h1>
-      {content.fromPerson && (
-        <p className="from">
-          <Plate name={content.fromPerson} />
-          <span>From {content.fromPerson}</span>
-        </p>
+      {(opening || content.fromPerson) && (
+        <Table>
+          <div className="card">
+            {opening && (
+              <p className="opening" {...written}>
+                {opening}
+              </p>
+            )}
+            {content.fromPerson && (
+              <p className="from">
+                <Plate name={content.fromPerson} />
+                <span>From {content.fromPerson}</span>
+              </p>
+            )}
+          </div>
+        </Table>
       )}
       {actions}
       {picture}
-      {content.description && (
+      {rest && (
         <p className="written" {...written}>
-          {content.description}
+          {rest}
         </p>
       )}
       {facts.length > 0 && (

@@ -27,14 +27,13 @@ const AMOUNT =
  * checked the person may open. One family's words never reach another.
  */
 export function suggestFrom(contents: RecipeContent[]): Suggestions {
-  const people = contents.map(({ fromPerson }) => fromPerson);
   const ingredients = contents.flatMap(({ ingredients: lines }) =>
     groupRows(lines).flatMap((section) => section.lines.map(nameIngredient)),
   );
   return {
-    people: byUse(people).slice(0, MOST.people),
+    people: listPeople(contents).slice(0, MOST.people),
     ingredients: [
-      ...new Set([...byUse(ingredients), ...commonIngredients]),
+      ...new Set([...byUse(ingredients.filter(isWord)), ...commonIngredients]),
     ].slice(0, MOST.ingredients),
   };
 }
@@ -49,11 +48,23 @@ function nameIngredient(line: string): string {
   return name.split(/\s+/).length <= 3 ? name : "";
 }
 
+/** Lists everyone the recipes come from, those with the most recipes first. */
+export function listPeople(
+  recipes: Pick<RecipeContent, "fromPerson">[],
+): string[] {
+  const names = recipes.map(({ fromPerson }) => fromPerson.trim());
+  return byUse(names.filter(Boolean));
+}
+
+/** Leaves out what is too short to be worth a tap. */
+function isWord(text: string): boolean {
+  return text.length >= 3;
+}
+
 /** Without doubles that differ only in capitals, the most used first. */
 function byUse(values: string[]): string[] {
   const uses = new Map<string, { value: string; count: number }>();
   for (const value of values) {
-    if (value.length < 3) continue;
     const found = uses.get(value.toLowerCase());
     if (found) found.count++;
     else uses.set(value.toLowerCase(), { value, count: 1 });

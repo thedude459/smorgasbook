@@ -2,8 +2,14 @@ import Link from "next/link";
 import type { Cookbook } from "../../core/recipes/cookbook";
 import type { OpenCookbook } from "../../core/recipes/cookbooks";
 import type { Recipe } from "../../core/recipes/recipe";
+import { shortenStory } from "../../core/recipes/story";
+import { listPeople } from "../../core/recipes/suggestions";
 import { Menu } from "../../ui/menu";
 import { Plate } from "../../ui/plate";
+import { JarLabel, Table } from "../../ui/table";
+
+/** How many plates fit on the table: two rows on a phone. */
+const MOST_PLATES = 6;
 
 /**
  * What someone sees when they open a cookbook.
@@ -33,17 +39,15 @@ export function RecipeList({
           ))}
         </nav>
       )}
-      <h1>{cookbook.name}</h1>
-      {recipes.length === 0 ? (
+      <SetTable name={cookbook.name} recipes={recipes} />
+      {recipes.length === 0 && (
         <p>
           There are no recipes here yet. What does your family ask for most?
         </p>
-      ) : (
-        <p className="note">{countRecipes(recipes)}</p>
       )}
       <div className="actions toolbar">
         <Link href={`${path}/new`} className="button">
-          Write a recipe
+          Add a recipe
         </Link>
         <Link
           href={`${path}/sharing`}
@@ -82,6 +86,42 @@ export function RecipeList({
   );
 }
 
+/** The name of a cookbook on a table, with a place for those who fill it. */
+export function SetTable({
+  name,
+  recipes,
+  note = "",
+}: {
+  name: string;
+  recipes: Pick<Recipe, "content">[];
+  /** Goes on after the number of recipes. */
+  note?: string;
+}) {
+  const people = listPeople(recipes.map(({ content }) => content));
+  const from =
+    people.length > 0
+      ? ` from ${count(people.length, "person", "people")}`
+      : "";
+  return (
+    <Table>
+      <JarLabel title={name}>
+        {recipes.length > 0 &&
+          `${count(recipes.length, "recipe", "recipes")}${from}${note}`}
+      </JarLabel>
+      {people.length > 0 && (
+        <ul role="list" className="places" aria-label="People">
+          {people.slice(0, MOST_PLATES).map((person) => (
+            <li key={person}>
+              <Plate name={person} />
+              {person}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Table>
+  );
+}
+
 /** The recipes in a cookbook, each a link to its page under `path`. */
 export function Recipes({
   path,
@@ -92,33 +132,40 @@ export function Recipes({
 }) {
   return (
     <ul className="recipes many">
-      {recipes.map(({ id, content, photo }) => (
-        <li key={id}>
-          <Link href={`${path}/recipes/${id}`} prefetch={false}>
-            <Plate name={content.fromPerson} />
-            <span>
-              <strong lang={content.language || undefined}>
-                {content.title}
-              </strong>
-              {content.fromPerson && <small>{content.fromPerson}</small>}
-            </span>
-            {photo && (
-              // Next.js would keep a copy that anyone can ask for.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={`${path}/recipes/${id}/scans/${photo.smallId}`}
-                alt=""
-                loading="lazy"
-              />
-            )}
-          </Link>
-        </li>
-      ))}
+      {recipes.map(({ id, content, photo }) => {
+        const story = shortenStory(content.description);
+        const written = { lang: content.language || undefined };
+        return (
+          <li key={id}>
+            <Link href={`${path}/recipes/${id}`} prefetch={false}>
+              <Plate name={content.fromPerson} />
+              <span>
+                <strong {...written}>{content.title}</strong>
+                {story && (
+                  <span className="story" {...written}>
+                    {story}
+                  </span>
+                )}
+                {content.fromPerson && <small>{content.fromPerson}</small>}
+              </span>
+              {photo && (
+                // Next.js would keep a copy that anyone can ask for.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={`${path}/recipes/${id}/scans/${photo.smallId}`}
+                  alt=""
+                  loading="lazy"
+                />
+              )}
+            </Link>
+          </li>
+        );
+      })}
     </ul>
   );
 }
 
 /** Says how many there are. */
-export function countRecipes({ length }: unknown[]): string {
-  return length === 1 ? "1 recipe" : `${length} recipes`;
+function count(number: number, one: string, many: string): string {
+  return `${number} ${number === 1 ? one : many}`;
 }

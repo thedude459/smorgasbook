@@ -6,7 +6,7 @@ import { useHasScripts } from "./use-has-scripts";
 export function PrintButton({ children }: { children: string }) {
   if (!useHasScripts()) return null;
   return (
-    <button type="button" className="quiet" onClick={() => window.print()}>
+    <button type="button" className="soft" onClick={() => window.print()}>
       {children}
     </button>
   );

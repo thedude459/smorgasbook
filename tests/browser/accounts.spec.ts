@@ -71,7 +71,7 @@ test("an invited person creates an account (ACC-1)", async () => {
   await expectGoodPage(page, "People");
 
   await guestPage.goto(link);
-  await expectGoodPage(guestPage, "You are invited to Smorgasbook");
+  await expectGoodPage(guestPage, "There is a place for you");
   await fillAccount(guestPage, "Test Guest", guest);
   await guestPage.getByRole("button", { name: "Create your account" }).click();
   await expectGoodPage(guestPage, "My cookbook");

@@ -25,39 +25,39 @@ export function RecipeFields({
     defaultValue: recipe?.[name],
   });
   return (
-    <>
-      <Field label="Title" {...text("title")} maxLength={200} />
+    <div className="asking">
+      <Field label="What is it called?" {...text("title")} maxLength={200} />
       <ChoicesField
         label="Whose recipe is it?"
         {...text("fromPerson")}
         choices={suggestions.people}
+        arePeople
         required={false}
         maxLength={200}
         hint="For example, Grandma Rose"
       />
+      <TextArea
+        label="What is the story?"
+        {...text("description")}
+        maxLength={20_000}
+        hint="When do you have it? Who always asks for more?"
+      />
       <RowsField
-        label="Ingredients"
+        label="What goes in?"
         one="Ingredient"
         {...text("ingredients")}
         hint="One on each line, just as the family writes it"
         words={suggestions.ingredients}
       />
       <RowsField
-        label="Steps"
+        label="How do you make it?"
         one="Step"
         {...text("steps")}
         hint="One on each line"
         isNumbered
       />
       <details open={hasMore(recipe)}>
-        <summary>
-          More details: story, servings, times, notes and language
-        </summary>
-        <TextArea
-          label="The story behind it"
-          {...text("description")}
-          maxLength={20_000}
-        />
+        <summary>More details: servings, times, notes and language</summary>
         <ChoicesField
           label="Servings"
           {...text("servings")}
@@ -92,16 +92,15 @@ export function RecipeFields({
           ))}
         </Select>
       </details>
-    </>
+    </div>
   );
 }
 
 /** Tells whether anything is filled in that the short form leaves out. */
 function hasMore(recipe: RecipeForm | undefined): boolean {
   if (!recipe) return false;
-  const { description, servings, prepTime, cookTime, notes, language } = recipe;
+  const { servings, prepTime, cookTime, notes, language } = recipe;
   return (
-    language !== "en" ||
-    [description, servings, prepTime, cookTime, notes].some(Boolean)
+    language !== "en" || [servings, prepTime, cookTime, notes].some(Boolean)
   );
 }

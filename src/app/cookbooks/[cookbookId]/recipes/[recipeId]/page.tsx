@@ -41,17 +41,17 @@ export default async function RecipePage({ params }: Props) {
         picture={scans && <DishPicture path={path} recipe={recipe} />}
         actions={
           <div className="actions toolbar">
-            <Link href={`${path}/edit`} className="button">
-              Edit
-            </Link>
             <Link
               href={`${path}/sharing`}
-              className="button quiet"
+              className="button soft"
               prefetch={false}
             >
               {link ? "Shared" : "Share"}
             </Link>
             <PrintButton>Print</PrintButton>
+            <Link href={`${path}/edit`} className="button soft">
+              Edit
+            </Link>
             <Menu>
               {scans && (
                 <li>
@@ -89,7 +89,7 @@ export default async function RecipePage({ params }: Props) {
       >
         {scans && <Originals path={path} scans={recipe.scans} />}
         {credits && (
-          <p className="note">
+          <p className="note panel">
             Added by {credits.addedBy ?? "someone who has left"} on{" "}
             {day.format(recipe.addedAt)}.
             {recipe.version > 1 &&

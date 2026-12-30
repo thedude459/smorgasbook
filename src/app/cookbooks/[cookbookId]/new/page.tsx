@@ -7,7 +7,7 @@ import { addRecipe } from "../../../actions";
 import { forPage, getSignedIn } from "../../../visitor";
 import { RecipeFields } from "../../recipe-fields";
 
-export const metadata: Metadata = { title: "Write a recipe" };
+export const metadata: Metadata = { title: "Add a recipe" };
 
 export default async function NewRecipePage({
   params,
@@ -24,17 +24,17 @@ export default async function NewRecipePage({
       <BackLink href={`/cookbooks/${cookbookId}`}>
         Back to the cookbook
       </BackLink>
-      <h1>Write a recipe</h1>
+      <h1>Add a recipe</h1>
       <p>
-        It goes in “{cookbook.name}”. Only the title is needed. You can add the
-        rest later.
+        It goes in “{cookbook.name}”. Only the name is needed. The rest can
+        wait.
         {cookbook.owner.kind === "family" &&
           " Everyone in the family can read and edit it."}
       </p>
       {scans && (
-        <p className="note">
-          Have the original card? Save the title first. Then add a photo of it,
-          and write the rest with the photo in front of you.
+        <p className="panel">
+          <strong>Have the old card?</strong> Save the name first. Then add a
+          photo of the card, and write the rest with it in front of you.
         </p>
       )}
       <Form action={addRecipe} submit="Save recipe">

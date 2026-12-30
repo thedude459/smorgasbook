@@ -20,10 +20,10 @@ test.beforeAll(async ({ browser }) => {
   // Someone new, whose cookbook no other story uses
   page = await openAsNewPerson(browser, "Test Keeper");
   watchForProblems(page, problems);
-  await page.getByRole("link", { name: "Write a recipe" }).click();
-  await page.getByLabel("Title").fill("Test pea soup");
+  await page.getByRole("link", { name: "Add a recipe" }).click();
+  await page.getByLabel("What is it called?").fill("Test pea soup");
   await page.getByText("More details").click();
-  await page.getByLabel("The story").fill("</script><b>Thursdays</b>");
+  await page.getByLabel("What is the story?").fill("</script><b>Thursdays</b>");
   await row(page, "Ingredient 1").fill("yellow peas\nsalt pork");
   await page.getByRole("button", { name: "Save recipe" }).click();
   await expect(heading(page)).toHaveText("Test pea soup");

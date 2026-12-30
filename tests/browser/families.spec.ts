@@ -41,7 +41,7 @@ test("someone starts a family and invites a new person (FAM-1, FAM-2)", async ()
   await page.getByRole("button", { name: "Start a family" }).click();
   await expectGoodPage(page, "The Test Family");
   await cousinPage.goto(await inviteLink());
-  await expectGoodPage(cousinPage, "You are invited to The Test Family");
+  await expectGoodPage(cousinPage, "There is a place for you");
   await fillAccount(cousinPage, "Test Cousin", cousin);
   await cousinPage.getByRole("button", { name: "Create your account" }).click();
   await expectGoodPage(cousinPage, "Families");
@@ -55,9 +55,9 @@ test("everyone in it writes and edits its recipes (SHR-2)", async () => {
   await expectGoodPage(page, "My cookbook");
   await page.getByRole("link", { name: "The Test Family" }).click();
   await expect(heading(page)).toHaveText("The Test Family");
-  await page.getByRole("link", { name: "Write a recipe" }).click();
+  await page.getByRole("link", { name: "Add a recipe" }).click();
   await expect(page.getByText("Everyone in the family can read")).toBeVisible();
-  await page.getByLabel("Title").fill("Test soda bread");
+  await page.getByLabel("What is it called?").fill("Test soda bread");
   await page.getByLabel("Whose recipe is it?").fill("Grandpa Test");
   await page.getByRole("button", { name: "Save recipe" }).click();
   await expect(page.getByText(/^Added by Test Host on .*\.$/)).toBeVisible();
@@ -124,7 +124,7 @@ test("someone with an account joins, signing in on the way (FAM-2)", async () =>
   await cousinPage.getByRole("link", { name: "I have an account" }).click();
   await expect(cousinPage).toHaveURL(/sign-in/);
   await signIn(cousinPage, cousin);
-  await expectGoodPage(cousinPage, "Join The Test Family");
+  await expectGoodPage(cousinPage, "There is a place for you");
   await cousinPage.getByRole("button", { name: "Join this family" }).click();
   await cousinPage.getByRole("link", { name: "The Test Family" }).click();
   await expect(cousinPage).toHaveURL(cookbookPath);

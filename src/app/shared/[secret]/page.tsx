@@ -5,7 +5,7 @@ import { PrintButton } from "../../../ui/print-button";
 import { DishPicture } from "../../cookbooks/dish-picture";
 import { Originals } from "../../cookbooks/originals";
 import { RecipeArticle } from "../../cookbooks/recipe-article";
-import { countRecipes, Recipes } from "../../cookbooks/recipe-list";
+import { Recipes, SetTable } from "../../cookbooks/recipe-list";
 import { forPage } from "../../visitor";
 import { withSite } from "../../with-site";
 
@@ -37,8 +37,11 @@ export default async function SharedPage({
     const { name, recipes } = shared;
     return (
       <>
-        <h1>{name}</h1>
-        <p className="note">{countRecipes(recipes)}, shared with you to read</p>
+        <SetTable
+          name={name}
+          recipes={recipes}
+          note=", shared with you to read"
+        />
         <Recipes path={`/shared/${secret}`} recipes={recipes} />
       </>
     );

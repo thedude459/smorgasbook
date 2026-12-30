@@ -3,14 +3,15 @@ title: Write and find recipes
 description: Write, edit, cook from, copy, delete and restore recipes.
 ---
 
-## Write a recipe
+## Add a recipe
 
-1. Open the cookbook it belongs in, and press **Write a recipe**.
-2. Give it a title. Everything else can wait.
-3. Write the ingredients and the steps, each in a box of its own, just as the family says them. Press Enter for the next one.
-4. Press **Save recipe**.
+1. Open the cookbook it belongs in, and press **Add a recipe**.
+2. Say what it is called. Everything else can wait.
+3. Say whose recipe it is, and tell its story: when you have it, and who always asks for more. The first line shows in the cookbook and at the top of the recipe.
+4. Write the ingredients and the steps, each in a box of its own, just as the family says them. Press Enter for the next one.
+5. Press **Save recipe**.
 
-**More details** has room for the story, servings, times, notes, and the language it is written in.
+**More details** has room for servings, times, notes, and the language it is written in.
 
 ### Quicker ways to write
 
@@ -46,7 +47,7 @@ Photos of the card, or a PDF, can stay with the recipe.
 2. Choose the photos or the PDF, and press **Add**. On a phone, you can take the photo right there.
 3. Press **Write the recipe beside it** to type it in with the card in front of you.
 
-Starting from a card? Write a recipe with only its title, save it, and add the photo then.
+Starting from a card? Add a recipe with only its name, save it, and add the photo then.
 
 - A photo is made smaller, but stays large enough to read. What the phone wrote in it, such as where it was taken, is removed.
 - A PDF is kept as it is, so check what it says about you. It can have 4 MB, and opens as a download.

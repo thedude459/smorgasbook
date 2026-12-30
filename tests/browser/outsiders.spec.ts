@@ -73,8 +73,8 @@ async function startFamily(
   await owner.getByRole("link", { name: "Open the cookbook" }).click();
   await expect(owner).toHaveURL(/cookbooks/);
   const cookbookId = lastPart(owner);
-  await owner.getByRole("link", { name: "Write a recipe" }).click();
-  await owner.getByLabel("Title").fill("Secret test soup");
+  await owner.getByRole("link", { name: "Add a recipe" }).click();
+  await owner.getByLabel("What is it called?").fill("Secret test soup");
   await owner.getByRole("button", { name: "Save recipe" }).click();
   await expect(heading(owner)).toHaveText("Secret test soup");
   const recipeId = lastPart(owner);
