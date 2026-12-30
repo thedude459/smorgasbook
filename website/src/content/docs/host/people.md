@@ -21,6 +21,6 @@ Owners of a [family](/smorgasbook/how-to/families/#invite-someone) can also invi
 
 ## Remove an account
 
-Press **Remove …** under their name, and enter your own password. This deletes their account and their own cookbook, for good. Recipes they added to a family's cookbook stay there.
+Press **Remove …** under their name, and enter your own password. This deletes their account and their own cookbook, for good. Recipes they added to a family's cookbook stay there, and links they have kept to a family's recipes still work until an owner of that family [turns them off](/smorgasbook/how-to/links/#turn-a-link-off).
 
 Someone who is the only owner of a family cannot be removed until another owner is chosen.

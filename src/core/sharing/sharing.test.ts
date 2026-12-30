@@ -192,15 +192,28 @@ describe("what a guest can read (SHR-5 to SHR-7)", () => {
       failure("not-found"),
     );
     expect(titles(await sharing.open(whole))).toEqual(["cake"]);
-    expect(
-      (await sharing.list(people.ann, "family-book")).recipes,
-    ).toHaveLength(0);
 
     await store.restoreRecipe("family-book", soup);
     expect(titles(await sharing.open(one))).toEqual(["soup"]);
     await store.deleteRecipe("family-book", soup, now);
     await store.clearDeletedRecipes("family-book", later);
     expect(await store.findShareLink(one)).toBeNull();
+  });
+
+  it("can be turned off while the recipe is deleted", async () => {
+    const secret = await sharing.share(people.ann, "family-book", soup);
+    await sharing.share(people.ann, "family-book", cake);
+    await store.deleteRecipe("family-book", soup, now);
+    const listed = async () =>
+      (await sharing.list(people.ben, "family-book")).recipes;
+    expect(await listed()).toMatchObject([
+      { id: cake, isDeleted: false },
+      { id: soup, isDeleted: true, content: { title: "soup" } },
+    ]);
+    await sharing.stop(people.ben, "family-book", soup);
+    expect(await listed()).toMatchObject([{ id: cake }]);
+    await store.restoreRecipe("family-book", soup);
+    await expect(sharing.open(secret)).rejects.toEqual(failure("not-found"));
   });
 
   it("stops at once when turned off, and later links are different", async () => {

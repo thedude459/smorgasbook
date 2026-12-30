@@ -42,7 +42,7 @@ Each requirement has an ID that tests and pull requests refer to.
 | FAM-1 | Start a family | Any person can, and becomes its owner |
 | FAM-2 | Invite to a family | An owner's link lets a new or existing person join; it works once and expires after 7 days |
 | FAM-3 | Belong to several families | Each family's cookbook is separate |
-| FAM-4 | Remove or leave | Access ends at once; recipes already in the family cookbook stay |
+| FAM-4 | Remove or leave | Access ends at once; recipes already in the family cookbook stay. Share links still work, and owners are told so |
 | FAM-5 | Always have an owner | The last owner must hand over before leaving |
 | FAM-6 | Delete a family | An owner can delete it with its cookbook, after a clear warning and an offer to download the cookbook first |
 
@@ -56,7 +56,7 @@ Each requirement has an ID that tests and pull requests refer to.
 | SHR-4 | Save a family recipe to a personal cookbook | Copied in the same way |
 | SHR-5 | Share one recipe by link | A guest opens it with no account. The person can do this for their own recipes, any member for the family's |
 | SHR-6 | Share a whole cookbook by link | Only its person or a family owner can create the link |
-| SHR-7 | Links are read-only and can be turned off | A guest cannot change anything; a link that is off stops working at once |
+| SHR-7 | Links are read-only and can be turned off | A guest cannot change anything; a link that is off stops working at once. The link to a deleted recipe can be turned off too |
 | SHR-8 | Guests do not see scans unless allowed | Off by default, because old cards can carry names and addresses |
 | SHR-9 | Easy for a guest | One tap opens a page with large text and a print button; a QR code can be printed |
 

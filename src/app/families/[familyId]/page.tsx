@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { openSite } from "../../../config/site";
 import type { FamilyMember } from "../../../core/ports/data-store";
 import { Field } from "../../../ui/field";
@@ -20,11 +21,22 @@ export default async function FamilyPage({
 }: PageProps<"/families/[familyId]">) {
   const person = await getSignedIn();
   const { familyId } = await params;
-  const { families } = await openSite();
+  const { families, sharing } = await openSite();
   const { family, cookbookId, role, members } = await forPage(() =>
     families.open(person, familyId),
   );
   const isOwner = role === "owner";
+  const shared = isOwner && (await sharing.list(person, cookbookId));
+  // Also outside the forms below, because nobody tells an owner when someone
+  // leaves, or when the host removes an account.
+  const keptLinks = shared && (shared.isWholeShared || shared.recipes[0]) && (
+    <p>
+      A link someone has kept still works, also after they leave.{" "}
+      <Link href={`/cookbooks/${cookbookId}/sharing`} prefetch={false}>
+        See what is shared by link
+      </Link>
+    </p>
+  );
   const theFamily = <input type="hidden" name="familyId" value={familyId} />;
   return (
     <>
@@ -48,13 +60,14 @@ export default async function FamilyPage({
             {isOwner && member.person.id !== person.id && (
               <ManageMember
                 familyId={familyId}
-                cookbookId={cookbookId}
                 member={member}
+                keptLinks={keptLinks}
               />
             )}
           </li>
         ))}
       </ul>
+      {keptLinks}
       <h2>Leave</h2>
       <details>
         <summary>Leave this family…</summary>
@@ -96,12 +109,13 @@ export default async function FamilyPage({
 /** What an owner can do about someone else in the family. */
 function ManageMember({
   familyId,
-  cookbookId,
+  keptLinks,
   member: { person, role },
 }: {
   familyId: string;
-  cookbookId: string;
   member: FamilyMember;
+  /** What to know before someone loses access, if anything is shared. */
+  keptLinks: ReactNode;
 }) {
   const who = (
     <>
@@ -122,6 +136,7 @@ function ManageMember({
           Owners invite and remove people, choose other owners, and can delete
           the family. Everyone can write and edit recipes.
         </p>
+        {isOwner && keptLinks}
         <Form
           action={setFamilyRole}
           submit={isOwner ? "Make a member" : "Make an owner"}
@@ -140,12 +155,7 @@ function ManageMember({
           They can no longer open the family’s cookbook. Recipes they added stay
           there.
         </p>
-        <p>
-          A link they have kept still works.{" "}
-          <Link href={`/cookbooks/${cookbookId}/sharing`} prefetch={false}>
-            See what is shared by link
-          </Link>
-        </p>
+        {keptLinks}
         <Form action={removeFamilyMember} submit="Remove" danger>
           {who}
         </Form>

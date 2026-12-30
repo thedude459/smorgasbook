@@ -31,7 +31,13 @@ export interface SharedFromCookbook {
   /** For the whole cookbook. `null` if there is none, or for owners only. */
   link: ShareLink | null;
   /** Sorted by title. */
-  recipes: { id: string; content: RecipeContent; secret: string }[];
+  recipes: {
+    id: string;
+    content: RecipeContent;
+    secret: string;
+    /** Its link opens nothing, but works again if someone restores it. */
+    isDeleted: boolean;
+  }[];
 }
 
 /** Sharing recipes with guests, who need no account. */
@@ -106,13 +112,20 @@ export class Sharing {
     cookbookId: string,
   ): Promise<SharedFromCookbook> {
     const access = await requireCookbook(this.store, actor, cookbookId);
-    const links = await this.store.listShareLinks(cookbookId);
+    const [links, deleted] = await Promise.all([
+      this.store.listShareLinks(cookbookId),
+      this.store.listDeletedRecipes(cookbookId),
+    ]);
     const whole = links.find(({ recipeId }) => recipeId === null);
     const recipes = await Promise.all(
       links.map(async ({ recipeId, secret }) => {
         if (recipeId === null) return null;
-        const recipe = await this.store.findRecipe(cookbookId, recipeId);
-        return recipe && { id: recipeId, content: recipe.content, secret };
+        const recipe =
+          deleted.find(({ id }) => id === recipeId) ??
+          (await this.store.findRecipe(cookbookId, recipeId));
+        if (!recipe) return null;
+        const isDeleted = recipe.deletedAt !== null;
+        return { id: recipeId, content: recipe.content, secret, isDeleted };
       }),
     );
     const isOwner = access.role === "owner";

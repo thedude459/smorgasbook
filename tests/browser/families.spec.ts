@@ -92,9 +92,24 @@ test("an owner removes someone, which ends access at once (FAM-4)", async () => 
   await page.goto(cookbookPath);
   await chooseFromMenu(page, "Who is in this family");
   await page.getByText("Remove Test Cousin").click();
+  const reminder = page.getByRole("link", { name: "See what is shared" });
+  await expect(reminder).toHaveCount(0);
+
+  await page.goto(cookbookPath);
+  await page.getByRole("link", { name: /soda bread/ }).click();
+  await page.getByRole("link", { name: "Share", exact: true }).click();
+  await page.getByRole("button", { name: "Make a link" }).click();
+  await expect(page.getByLabel("Link to pass on")).toBeVisible();
+  await page.goto(cookbookPath);
+  await chooseFromMenu(page, "Who is in this family");
+  await expect(reminder).toHaveCount(1);
+  await page.getByText("Remove Test Cousin").click();
+  await expect(reminder).toHaveCount(2);
   await expectGoodPage(page, "The Test Family");
   await page.getByRole("button", { name: "Remove", exact: true }).click();
   await expect(page.getByText("Test Cousin")).toHaveCount(0);
+  // It stays for whoever was not here when someone left.
+  await expect(reminder).toHaveCount(1);
   const response = await cousinPage.request.get(cookbookPath);
   expect(response.status()).toBe(404);
 });
@@ -122,7 +137,10 @@ test("the last owner hands over before leaving (FAM-5)", async () => {
   await expect(alertOn(page)).toHaveText(/needs an owner/);
   await page.getByText("Make Test Cousin an owner").click();
   await page.getByRole("button", { name: "Make an owner" }).click();
+  const reminder = page.getByRole("link", { name: "See what is shared" });
+  // That part of the page is still open, and now takes the role away.
   await expect(page.getByText("an ordinary member")).toBeVisible();
+  await expect(reminder).toHaveCount(2);
   await page.getByRole("button", { name: "Leave the family" }).click();
   await expect(page).toHaveURL("/families");
   await expect(page.getByText("You are not in a family yet")).toBeVisible();

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   alertOn,
+  chooseFromMenu,
   expectGoodPage,
   heading,
   openAsNewPerson,
@@ -109,6 +110,25 @@ test("a guest reads what a link opens, until it is turned off (SHR-5 to SHR-7)",
   await expectGoodPage(guest, "This link does not work");
   expect((await guest.goto(toRecipe))!.status()).toBe(200);
   await expect(alertOn(page)).toHaveCount(0);
+
+  // The link to a deleted recipe would work again after restoring it.
+  await page.getByRole("link", { name: "Test plum cake" }).click();
+  await page.getByRole("link", { name: "Back to the recipe" }).click();
+  await chooseFromMenu(page, "Delete this recipe");
+  await page.getByRole("button", { name: "Delete recipe" }).click();
+  await expect(heading(page)).toHaveText("Deleted recipes");
+  await page.getByRole("link", { name: "Back to the cookbook" }).click();
+  await page.getByRole("link", { name: "Share", exact: true }).click();
+  await expect(page.getByText("None are shared.")).toBeVisible();
+  await expectGoodPage(page, "Share by link");
+  const turnOff = { name: "Turn off the link to Test plum cake" };
+  await page.getByRole("button", turnOff).click();
+  await expect(page.getByText("Test plum cake")).toHaveCount(0);
+  await page.goto("/");
+  await chooseFromMenu(page, "Deleted recipes");
+  await page.getByRole("button", { name: "Restore Test plum cake" }).click();
+  await expect(heading(page)).toHaveText("Test plum cake");
+  expect((await guest.goto(toRecipe))!.status()).toBe(404);
   await guest.context().close();
   await page.context().close();
 });
