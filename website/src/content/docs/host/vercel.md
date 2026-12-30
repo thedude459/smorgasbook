@@ -77,7 +77,7 @@ Regularly, and **before every update**. On a computer with the Postgres tools, v
 pg_dump "postgresql://…" > smorgasbook.sql
 ```
 
-The file holds everyone's recipes and accounts, so keep it somewhere safe. It does not hold the scans. We know of no simple way to copy a whole Blob store yet, so keep the original cards, photos and PDFs. Anyone can also [download their own cookbook](/smorgasbook/how-to/download/) in the app.
+The file holds everyone's recipes and accounts, so keep it somewhere safe. It does not hold the scans and photos: right after it, [copy those too](/smorgasbook/host/scans/). Anyone can also [download their own cookbook](/smorgasbook/how-to/download/) in the app.
 
 ## Update
 

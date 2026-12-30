@@ -32,6 +32,7 @@ beforeEach(async () => {
     save: async (id, file) => void files.set(id, file),
     read: async (id) => files.get(id) ?? null,
     delete: async (ids) => ids.forEach((id) => files.delete(id)),
+    list: async () => [...files.keys()],
   };
   scans = new Scans(store, scanStore, () => clock);
   cookbooks = new Cookbooks(store, () => clock);

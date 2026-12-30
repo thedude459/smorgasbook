@@ -1,7 +1,7 @@
 import { accessSync, constants, existsSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import type { ScanStore } from "../core/ports/scan-store";
-import { SettingsError, type ScanSettings } from "./settings";
+import { SettingsError, type ScanSettings } from "./settings.ts";
 
 /**
  * Opens the place the host chose for scans. As with databases, only the
@@ -15,16 +15,16 @@ export async function openScanStore(scans: ScanSettings): Promise<ScanStore> {
       const folder = resolve(scans.path);
       prepareFolder(folder);
       const { openFolder } =
-        await import("../adapters/scans/folder/open-folder");
+        await import("../adapters/scans/folder/open-folder.ts");
       return openFolder(folder);
     }
     case "s3": {
-      const { openS3 } = await import("../adapters/scans/s3/open-s3");
+      const { openS3 } = await import("../adapters/scans/s3/open-s3.ts");
       return openS3(scans);
     }
     case "vercel-blob": {
       const { openVercelBlob } =
-        await import("../adapters/scans/vercel-blob/open-vercel-blob");
+        await import("../adapters/scans/vercel-blob/open-vercel-blob.ts");
       return openVercelBlob(scans.access);
     }
   }

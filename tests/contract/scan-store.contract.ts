@@ -51,6 +51,16 @@ export function describeScanStore(
       expect(await store.read(other)).toEqual(bytes(other));
     });
 
+    it("lists every file it has, and none that was deleted", async () => {
+      const ids = Array.from({ length: 5 }, () => randomUUID());
+      for (const id of ids) await store.save(id, bytes(id));
+      await store.delete(ids.splice(0, 1));
+      const listed = await store.list();
+      expect(listed).toEqual(expect.arrayContaining(ids));
+      expect(new Set(listed).size).toBe(listed.length);
+      for (const id of listed) expect(await store.read(id)).not.toBeNull();
+    });
+
     it.each(["", "../x", "a/b", `${randomUUID()}/..`, "%2e%2e", "name.jpg"])(
       "refuses the id %j, which could lead elsewhere",
       async (id) => {

@@ -147,6 +147,7 @@ Families cook in more than one language, so recipes do too.
 | HOST-6 | Wrong settings are caught early | The app names the setting to fix instead of failing later |
 | HOST-7 | Can run with no outside service | Docker with SQLite, a local folder and a local model needs no outside account |
 | HOST-8 | Limit AI use | The host can set how many imports each person may run per day, because the host pays |
+| HOST-9 | All scans can be taken along | One command copies them to a folder, and back or to another service. It replaces and deletes nothing, and continues if it was stopped |
 
 #### What the beta supports
 

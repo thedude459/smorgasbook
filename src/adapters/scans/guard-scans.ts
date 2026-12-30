@@ -1,4 +1,4 @@
-import { AppError } from "../../core/errors";
+import { AppError } from "../../core/errors.ts";
 import type { ScanStore } from "../../core/ports/scan-store";
 
 /** The only form of name that `randomUUID()` makes. */
@@ -14,6 +14,8 @@ export function guardScans(store: ScanStore): ScanStore {
     save: (id, file) => guard([id], () => store.save(id, file)),
     read: (id) => guard([id], () => store.read(id)),
     delete: (ids) => guard(ids, () => store.delete(ids)),
+    list: async () =>
+      (await guard([], () => store.list())).filter((id) => ID.test(id)),
   };
 }
 

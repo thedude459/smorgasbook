@@ -34,14 +34,12 @@ type Env = Readonly<Record<string, string | undefined>>;
 /** A setting the host has to fix before the app can run. */
 export class SettingsError extends Error {
   override readonly name = "SettingsError";
+  readonly setting: string;
 
   /** @param problem - must not repeat the value, which may hold a password */
-  constructor(
-    readonly setting: string,
-    problem: string,
-    options?: ErrorOptions,
-  ) {
+  constructor(setting: string, problem: string, options?: ErrorOptions) {
     super(`${setting}: ${problem}`, options);
+    this.setting = setting;
   }
 }
 
@@ -54,7 +52,7 @@ export class SettingsError extends Error {
 export function readSettings(env: Env): Settings {
   return {
     database: readDatabase(env),
-    scans: readScans(env),
+    scans: readScanSettings(env),
     siteUrl: readSiteUrl(env),
     setupCode: readSetupCode(env),
     behindProxy: readBehindProxy(env),
@@ -189,7 +187,13 @@ function hasNearbyHost(url: URL): boolean {
   return /^(127\.\d+\.\d+\.\d+|\[::1\]|[^.:]*)$/.test(url.hostname);
 }
 
-function readScans(env: Env): ScanSettings | null {
+/**
+ * Reads and checks only where scans are kept.
+ *
+ * @returns `null` if recipes on this site have no scans
+ * @throws SettingsError naming the setting to fix
+ */
+export function readScanSettings(env: Env): ScanSettings | null {
   const value = env.SCAN_STORE?.trim() ?? "";
   switch (value) {
     case "":
