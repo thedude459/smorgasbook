@@ -13,7 +13,7 @@ A link lets anyone who has it read, without an account. They cannot change anyth
 2. Press **Make a link**, then **Copy link**.
 3. Send it however you like.
 
-In a family's cookbook, anyone in the family can do this. The link always shows the recipe as it is now, also after an edit. A deleted recipe cannot be read, until you bring it back.
+In a family's cookbook, anyone in the family can do this. The link always shows the recipe as it is now, also after an edit. A deleted recipe cannot be read, but its link works again if you bring the recipe back.
 
 ## Share a whole cookbook
 
@@ -37,9 +37,9 @@ Under the link, press **Show it as a QR code to print**. A phone's camera opens 
 
 Press **Turn off the link** in the same place. It stops working at once, for everyone. If you share again, you get a different link.
 
-**Share** in a cookbook also lists the single recipes that are shared.
+**Share** in a cookbook also lists the single recipes that are shared, and deleted ones whose link would work again.
 
 ## Before you send one
 
 - Whoever gets a link can pass it on. If a link went too far, turn it off.
-- When you remove someone from a family, links they have kept still work. Turn those off too.
+- When someone leaves a family, is removed or is no longer an owner, links they have kept still work. While anything is shared, the family's page reminds its owners. Turn those links off too.

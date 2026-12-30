@@ -52,6 +52,10 @@ export default async function PeoplePage() {
                     cookbook. It cannot be undone. Recipes they added to a
                     family’s cookbook stay there.
                   </p>
+                  <p>
+                    Links they have kept to a family’s recipes still work. An
+                    owner of the family can turn those off.
+                  </p>
                   <Form action={removeAccount} submit="Remove for good" danger>
                     <input type="hidden" name="personId" value={person.id} />
                     <PasswordField label="Your own password" />

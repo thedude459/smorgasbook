@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { openSite } from "../../../../config/site";
 import { BackLink } from "../../../../ui/back-link";
+import { Form } from "../../../../ui/form";
+import { stopSharing } from "../../../actions";
 import { forPage, getSignedIn } from "../../../visitor";
 import { ShareLinkForm } from "../../share-link-form";
 
@@ -16,6 +18,8 @@ export default async function SharingPage({
   const { cookbook, isOwner, isWholeShared, link, recipes } = await forPage(
     () => sharing.list(person, cookbookId),
   );
+  const open = recipes.filter(({ isDeleted }) => !isDeleted);
+  const deleted = recipes.filter(({ isDeleted }) => isDeleted);
   return (
     <>
       <BackLink href={`/cookbooks/${cookbookId}`}>
@@ -33,13 +37,13 @@ export default async function SharingPage({
         </p>
       )}
       <h2>Single recipes</h2>
-      {recipes.length === 0 ? (
+      {open.length === 0 ? (
         <p>None are shared. To share one, open it and press Share.</p>
       ) : (
         <>
           <p>Choose a recipe to copy its link, or to turn it off.</p>
           <ul className="links">
-            {recipes.map(({ id, content }) => (
+            {open.map(({ id, content }) => (
               <li key={id}>
                 <Link
                   href={`/cookbooks/${cookbookId}/recipes/${id}/sharing`}
@@ -48,6 +52,30 @@ export default async function SharingPage({
                 >
                   {content.title}
                 </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {deleted.length > 0 && (
+        <>
+          <h2>Deleted recipes</h2>
+          <p>
+            Links to these open nothing now, but work again if someone restores
+            the recipe.
+          </p>
+          <ul className="people">
+            {deleted.map(({ id, content }) => (
+              <li key={id}>
+                <h3 lang={content.language || undefined}>{content.title}</h3>
+                <Form
+                  action={stopSharing}
+                  submit={`Turn off the link to ${content.title}`}
+                  danger
+                >
+                  <input type="hidden" name="cookbookId" value={cookbookId} />
+                  <input type="hidden" name="recipeId" value={id} />
+                </Form>
               </li>
             ))}
           </ul>
