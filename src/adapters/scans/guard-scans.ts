@@ -1,4 +1,4 @@
-import { AppError } from "../../core/errors.ts";
+import { AppError, isAppError } from "../../core/errors.ts";
 import type { ScanStore } from "../../core/ports/scan-store";
 
 /** The only form of name that `randomUUID()` makes. */
@@ -7,7 +7,7 @@ const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 /**
  * Wraps a store so that no name can lead to another file, such as `../x`, and
  * so that any failure is reported as one of the app's own errors. The original
- * is its `cause`, for the log.
+ * is its `cause`, for the log. A store may also say itself what is wrong.
  */
 export function guardScans(store: ScanStore): ScanStore {
   return {
@@ -27,6 +27,7 @@ async function guard<Result>(
   try {
     return await action();
   } catch (error) {
+    if (isAppError(error)) throw error;
     throw new AppError(
       "service-unavailable",
       "The scans cannot be reached right now. Please try again in a minute.",

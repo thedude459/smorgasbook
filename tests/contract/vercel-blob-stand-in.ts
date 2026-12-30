@@ -2,7 +2,6 @@
 export const standInToken = "vercel_blob_rw_teststore_madeup";
 
 const API = "https://vercel.com/api/blob";
-const STORE = "https://teststore.private.blob.vercel-storage.com";
 
 /**
  * Takes the place of `fetch`, and answers as Vercel Blob does, which has no
@@ -11,9 +10,15 @@ const STORE = "https://teststore.private.blob.vercel-storage.com";
  *
  * This shows that we use Vercel's library correctly, not that Vercel still
  * works this way. That is checked by hand before each release.
+ *
+ * @param access - how the store was made
+ * @param files - what is in it, by name
  */
-export function makeVercelBlobStandIn(): typeof fetch {
-  const files = new Map<string, Uint8Array>();
+export function makeVercelBlobStandIn(
+  access: "private" | "public" = "private",
+  files = new Map<string, Uint8Array>(),
+): typeof fetch {
+  const store = `https://teststore.${access}.blob.vercel-storage.com`;
   return async (input, init) => {
     const request = new Request(input, init);
     const url = new URL(request.url);
@@ -21,7 +26,7 @@ export function makeVercelBlobStandIn(): typeof fetch {
       return refuse(403, "forbidden");
     }
 
-    if (url.origin === STORE && request.method === "GET") {
+    if (url.origin === store && request.method === "GET") {
       if (url.searchParams.get("cache") !== "0") {
         return refuse(400, "bad_request");
       }
@@ -41,7 +46,7 @@ export function makeVercelBlobStandIn(): typeof fetch {
         return refuse(400, "bad_request");
       }
       files.set(pathname, new Uint8Array(await request.arrayBuffer()));
-      return Response.json({ url: `${STORE}/${pathname}`, pathname });
+      return Response.json({ url: `${store}/${pathname}`, pathname });
     }
     if (request.method === "POST" && url.pathname.endsWith("/delete")) {
       const { urls } = (await request.json()) as { urls: string[] };
