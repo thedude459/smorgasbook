@@ -45,6 +45,7 @@ Each requirement has an ID that tests and pull requests refer to.
 | FAM-4 | Remove or leave | Access ends at once; recipes already in the family cookbook stay. Share links still work, and owners are told so |
 | FAM-5 | Always have an owner | The last owner must hand over before leaving |
 | FAM-6 | Delete a family | An owner can delete it with its cookbook, after a clear warning and an offer to download the cookbook first |
+| FAM-7 | Families cannot fill up the site | One person can start a family while they own fewer than 20. The message says what to do. Being in other families does not count |
 
 ### Cookbooks and sharing
 

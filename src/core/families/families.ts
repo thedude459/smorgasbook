@@ -11,6 +11,9 @@ import type { Family, FamilyRole } from "./family";
 
 const INVITATION_MS = 7 * 24 * 60 * 60_000;
 
+/** The most families one person can own when starting another (FAM-7). */
+const MAX_OWNED = 20;
+
 const nameSchema = z
   .string()
   .trim()
@@ -39,11 +42,22 @@ export class Families {
   /**
    * Starts a family with a cookbook of the same name (FAM-1).
    *
+   * Only starting one is limited, so nobody has to refuse becoming an owner.
+   * Someone who starts several at the same moment can end up over the limit.
+   *
    * @returns its id
+   * @throws AppError of the kind `limit-reached` if they own enough (FAM-7)
    */
   async start(actor: Person | null, familyName: string): Promise<string> {
     const person = requireSignedIn(actor);
     const name = parse(nameSchema, familyName);
+    const families = await this.store.listFamiliesOf(person.id);
+    if (families.filter(({ role }) => role === "owner").length >= MAX_OWNED) {
+      throw new AppError(
+        "limit-reached",
+        `You cannot start another family, because you own ${MAX_OWNED} or more. Delete one you no longer need, or make someone else its owner and leave.`,
+      );
+    }
     const id = randomUUID();
     const family = { id, name, createdAt: this.now() };
     const cookbook = { id: randomUUID(), name };
