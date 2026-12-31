@@ -56,6 +56,9 @@ function failure(kind: AppErrorKind, message = /./) {
   });
 }
 
+/** A cookbook that fits in one download. */
+const whole = { number: 1, count: 1, from: "", to: null };
+
 describe("who may open a cookbook (SHR-1, SHR-2)", () => {
   const everyWay: [
     string,
@@ -299,7 +302,12 @@ describe("checking what is written", () => {
 
   it("limits the number of recipes, however they arrive (BOOK-16)", async () => {
     const id = await add({ title: "Test other" });
-    const { file } = await cookbooks.download(people.ann, "ann-book", true);
+    const { file } = await cookbooks.download(
+      people.ann,
+      "ann-book",
+      true,
+      whole,
+    );
     const first = (await store.findRecipe("ann-book", id))!;
     const fill = (count: number) =>
       store.addRecipes(
@@ -485,7 +493,8 @@ describe("taking a cookbook out and putting it back (BOOK-8, BOOK-9)", () => {
     (who: Person | null, book: string) => Promise<unknown>,
   ][] = [
     ["see the page", (who, book) => cookbooks.openAsOwner(who, book)],
-    ["download", (who, book) => cookbooks.download(who, book, true)],
+    ["plan a download", (who, book) => cookbooks.planDownload(who, book, true)],
+    ["download", (who, book) => cookbooks.download(who, book, true, whole)],
     ["restore", (who, book) => cookbooks.restore(who, book, nothing)],
   ];
 
@@ -521,6 +530,7 @@ describe("taking a cookbook out and putting it back (BOOK-8, BOOK-9)", () => {
       people.ann,
       "family-book",
       true,
+      whole,
     );
     expect(name).toBe("Test family");
     expect(file).not.toContain("Test gone");
@@ -541,7 +551,12 @@ describe("taking a cookbook out and putting it back (BOOK-8, BOOK-9)", () => {
     const id = await cookbooks.addRecipe(people.ann, "ann-book", form);
     const tea = { ...form, title: "Test tea" };
     await cookbooks.addRecipe(people.ann, "ann-book", tea);
-    const { file } = await cookbooks.download(people.ann, "ann-book", true);
+    const { file } = await cookbooks.download(
+      people.ann,
+      "ann-book",
+      true,
+      whole,
+    );
     const again = await cookbooks.restore(people.ann, "ann-book", file);
     expect(again).toEqual({ added: 0, skipped: 2, scans: [] });
 
@@ -558,7 +573,7 @@ describe("taking a cookbook out and putting it back (BOOK-8, BOOK-9)", () => {
     await store.addScan(photo);
     await store.attachScan("ann-book", id, photo.id);
     const download = (withScans: boolean) =>
-      cookbooks.download(people.ann, "ann-book", withScans);
+      cookbooks.download(people.ann, "ann-book", withScans, whole);
     const { file, scans } = await download(true);
     const path = "scans/recipe-1-1.jpg";
     expect(scans).toEqual([{ path, recipeId: id, scanId: photo.id }]);
@@ -589,6 +604,35 @@ describe("taking a cookbook out and putting it back (BOOK-8, BOOK-9)", () => {
     expect(without.scans).toEqual([]);
     expect(without.file).not.toContain(path);
     expect(without.file).not.toContain("photos/");
+  });
+
+  it("comes in parts if it is large, and restores from them (BOOK-8, BOOK-9)", async () => {
+    // Together larger than what can be restored at once
+    const notes = "é".repeat(20_000);
+    for (let i = 0; i < 60; i += 1) {
+      const large = { ...form, title: `Test ${i}`, notes };
+      await cookbooks.addRecipe(people.ann, "ann-book", large);
+    }
+    const { parts } = await cookbooks.planDownload(
+      people.ann,
+      "ann-book",
+      true,
+    );
+    expect(parts).toHaveLength(2);
+    let added = 0;
+    for (const part of parts) {
+      const { name, file } = await cookbooks.download(
+        people.ann,
+        "ann-book",
+        true,
+        part,
+      );
+      expect(name).toMatch(new RegExp(`, part ${part.number} of 2$`));
+      const result = await cookbooks.restore(people.eve, "others-book", file);
+      expect(result.skipped).toBe(0);
+      added += result.added;
+    }
+    expect(added).toBe(60);
   });
 
   it("refuses a file that is too large", async () => {

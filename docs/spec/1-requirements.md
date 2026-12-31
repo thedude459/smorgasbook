@@ -124,7 +124,7 @@ Families cook in more than one language, so recipes do too.
 | BOOK-5 | Browse by tag | Choosing a tag shows only its recipes |
 | BOOK-6 | Keep the original | The scan is shown on the recipe page |
 | BOOK-7 | Print | A recipe prints cleanly without buttons or menus |
-| BOOK-8 | Take a cookbook out | One download holds its recipes (schema.org Recipe format) and scans, readable without this app. It is a web page, or a zip file with that page if there are scans |
+| BOOK-8 | Take a cookbook out | One download holds its recipes (schema.org Recipe format) and scans, readable without this app. It is a web page, or a zip file with that page if there are scans. A cookbook that is too large for one download comes in parts, each complete in itself |
 | BOOK-9 | Put it back | That download restores into a cookbook on any supported database and storage. Restoring twice adds nothing twice, so one that broke off can be done again |
 | BOOK-10 | Undo a delete | A deleted recipe can be restored for 30 days |
 | BOOK-11 | Add a photo of the dish | It shows on the recipe and in the cookbook, for guests with a link too. A recipe without one looks just as finished |

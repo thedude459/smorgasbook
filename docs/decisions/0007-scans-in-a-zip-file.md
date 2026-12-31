@@ -28,5 +28,6 @@ What else we looked at:
 ## Consequences
 
 - Restoring scans needs scripts in the browser. The page alone still restores without them, and so does every file from an earlier release.
-- A download must finish in 300 seconds on Vercel. A cookbook with very many scans may not, and one with a slow connection neither. Docker has no such limit.
+- A download must finish in 300 seconds on Vercel. Docker has no such limit.
+- So a large cookbook comes in parts: at most 200 scans and photos in each, and a page that is small enough to restore. Each part is a whole file of its own, for a range of recipe ids. The link to a part says which range, so a recipe that is added or edited between two downloads cannot push another one out of both. A very slow connection can still take too long.
 - The person must keep the page open while scans are restored.
