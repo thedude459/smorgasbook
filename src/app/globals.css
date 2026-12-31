@@ -1029,6 +1029,12 @@ summary {
   font-size: 1rem;
 }
 
+/* Safari's box sticks out of its own 1 pixel. */
+.choose {
+  position: relative;
+  overflow: hidden;
+}
+
 /* The box to choose files itself says "no file", also after some were. */
 .choose input {
   position: absolute;
