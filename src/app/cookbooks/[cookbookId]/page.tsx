@@ -13,10 +13,11 @@ export default async function CookbookPage({
   const person = await getSignedIn();
   const { cookbookId } = await params;
   const { from } = await searchParams;
-  const { cookbooks, scans } = await openSite();
-  const [open, all] = await Promise.all([
+  const { cookbooks, imports } = await openSite();
+  const [open, all, waiting] = await Promise.all([
     forPage(() => cookbooks.open(person, cookbookId)),
     cookbooks.list(person),
+    forPage(() => imports?.listWaiting(person, cookbookId) ?? []),
   ]);
   // Its deleted recipes may just have been cleared, after 30 days.
   cleanScansAfterwards();
@@ -24,7 +25,8 @@ export default async function CookbookPage({
     <RecipeList
       {...open}
       all={all}
-      keepsScans={scans !== null}
+      keepsScans={imports !== null}
+      waiting={waiting}
       from={typeof from === "string" ? from : undefined}
     />
   );

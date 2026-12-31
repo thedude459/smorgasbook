@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { complete } from "../../core/recipes/complete";
+import { Mark } from "../../ui/field";
 import type { OpenRow } from "./open-rows";
 
 const FRACTIONS = ["½", "⅓", "¼", "¾", "⅔"];
@@ -12,6 +13,7 @@ export function RowBox({
   label,
   number,
   error,
+  isMarked,
   words,
   isActive,
   isFirst,
@@ -28,6 +30,8 @@ export function RowBox({
   number: number | null;
   /** The id of the text that says what is wrong. */
   error: string | undefined;
+  /** Whether it was hard to read, and nobody has checked it. */
+  isMarked: boolean;
   words: string[];
   /** Whether it was the last one someone typed in. */
   isActive: boolean;
@@ -67,7 +71,10 @@ export function RowBox({
             value={row.text}
             aria-label={label}
             aria-invalid={error ? true : undefined}
-            aria-describedby={error}
+            aria-describedby={
+              [error, isMarked && `${areaId}-mark`].filter(Boolean).join(" ") ||
+              undefined
+            }
             placeholder={row.isHeading ? "For the sauce" : undefined}
             enterKeyHint="next"
             onFocus={onFocus}
@@ -94,6 +101,7 @@ export function RowBox({
           ⋯
         </button>
       </div>
+      {isMarked && <Mark id={`${areaId}-mark`} />}
       {isActive && words.length > 0 && (
         <div className="chips" role="group" aria-label="Suggestions">
           {offers.map(({ word, rest }) => (

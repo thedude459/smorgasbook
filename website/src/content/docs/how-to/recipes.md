@@ -51,7 +51,7 @@ Photos of the card, or a PDF, can stay with the recipe.
 2. Choose the photos or the PDF, and press **Add**. On a phone, you can take the photo right there.
 3. Press **Write the recipe beside it** to type it in with the card in front of you.
 
-Starting from a card? Add a recipe with only its name, save it, and add the photo then.
+Starting from a card? [Begin with the photo](/smorgasbook/how-to/old-cards/) instead.
 
 - A photo is made smaller, but stays large enough to read. What the phone wrote in it, such as where it was taken, is removed.
 - A PDF is kept as it is, so check what it says about you. It can have 4 MB, and opens as a download.

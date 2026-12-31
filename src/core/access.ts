@@ -3,6 +3,7 @@ import { AppError } from "./errors";
 import type { FamilyRole } from "./families/family";
 import type { DataStore } from "./ports/data-store";
 import type { Cookbook } from "./recipes/cookbook";
+import type { Import } from "./recipes/import";
 import type { ShareLink } from "./sharing/share-link";
 import { looksLikeSecret } from "./accounts/secrets";
 
@@ -68,6 +69,29 @@ export async function requireCookbook(
     }
   }
   throw new AppError("not-found", "This cookbook is not here.");
+}
+
+/**
+ * Requires an import that someone began themselves. Nobody else sees it, also
+ * in a family (IMP-7), and leaving the family closes it to them too.
+ *
+ * @throws AppError of the kind `not-signed-in` or `not-found`
+ */
+export async function requireImport(
+  store: DataStore,
+  actor: Person | null,
+  { cookbookId, id }: { cookbookId: string; id: string },
+): Promise<{ person: Person; cookbook: Cookbook; found: Import }> {
+  const person = requireSignedIn(actor);
+  const { cookbook } = await requireCookbook(store, person, cookbookId);
+  const found = await store.findImport(id);
+  if (found?.addedBy === person.id && found.cookbookId === cookbookId) {
+    return { person, cookbook, found };
+  }
+  throw new AppError(
+    "not-found",
+    "These photos are not here. They may have been removed.",
+  );
 }
 
 /**

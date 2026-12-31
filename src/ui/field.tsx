@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, type ComponentProps, type ReactNode } from "react";
-import { useSent } from "./form-context";
+import { useMarks, useSent } from "./form-context";
 
 interface Words {
   label: string;
@@ -69,6 +69,15 @@ export function HiddenField({ name, value }: { name: string; value: string }) {
   return <input type="hidden" name={name} value={typed ?? value} />;
 }
 
+/** Points out words that were hard to read (IMP-6). */
+export function Mark({ id }: { id: string }) {
+  return (
+    <p className="mark" id={id}>
+      Hard to read. Check this one.
+    </p>
+  );
+}
+
 type Describe = ReturnType<typeof useField>["describe"];
 
 function Labelled({
@@ -85,6 +94,7 @@ function Labelled({
         {children}
         {hint && <small id={describe.hint}>{hint}</small>}
       </label>
+      {describe.isMarked && <Mark id={describe.mark} />}
       {error && (
         <p className="error" id={describe.error}>
           {error}
@@ -98,13 +108,22 @@ function Labelled({
 function useField(name: string | undefined, hint: string | undefined) {
   const id = useId();
   const { typed, error } = useSent(name);
-  const ids = { hint: `${id}-hint`, error: `${id}-error` };
-  const about = [error && ids.error, hint && ids.hint].filter(Boolean);
+  const isMarked = useMarks(name).length > 0;
+  const ids = {
+    hint: `${id}-hint`,
+    error: `${id}-error`,
+    mark: `${id}-mark`,
+  };
+  const about = [
+    error && ids.error,
+    isMarked && ids.mark,
+    hint && ids.hint,
+  ].filter(Boolean);
   const box = {
     "aria-invalid": error ? true : undefined,
     "aria-describedby": about.join(" ") || undefined,
   };
-  return { typed, error, describe: { ...ids, box } };
+  return { typed, error, describe: { ...ids, box, isMarked } };
 }
 
 export function EmailField() {

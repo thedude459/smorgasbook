@@ -7,6 +7,7 @@ import { HiddenField } from "../../../../../../ui/field";
 import { Form } from "../../../../../../ui/form";
 import { editRecipe } from "../../../../../actions";
 import { getSignedIn } from "../../../../../visitor";
+import { Doubts } from "../../../../doubts";
 import { Originals } from "../../../../originals";
 import { RecipeFields } from "../../../../recipe-fields";
 import { findRecipe } from "../find-recipe";
@@ -34,10 +35,12 @@ export default async function EditRecipePage({
         <input type="hidden" name="cookbookId" value={cookbookId} />
         <input type="hidden" name="recipeId" value={recipeId} />
         <HiddenField name="version" value={String(version)} />
-        <RecipeFields
-          recipe={toRecipeForm(content)}
-          suggestions={suggestions}
-        />
+        <Doubts doubts={content.unsure} path={path}>
+          <RecipeFields
+            recipe={toRecipeForm(content)}
+            suggestions={suggestions}
+          />
+        </Doubts>
       </Form>
       <p>
         <a

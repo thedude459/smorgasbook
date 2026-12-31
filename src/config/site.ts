@@ -1,9 +1,11 @@
 import { Accounts } from "../core/accounts/accounts";
 import { Families } from "../core/families/families";
+import { Imports } from "../core/recipes/imports";
 import { Scans } from "../core/recipes/scans";
 import { Cookbooks } from "../core/recipes/cookbooks";
 import { Sharing } from "../core/sharing/sharing";
 import { openDataStore } from "./open-data-store";
+import { openReader } from "./open-reader";
 import { openScanStore } from "./open-scan-store";
 import { readSettings, type Settings } from "./settings";
 
@@ -16,6 +18,8 @@ export interface Site {
   sharing: Sharing;
   /** `null` if the host chose no place for them (HOST-3). */
   scans: Scans | null;
+  /** `null` in the same case. */
+  imports: Imports | null;
 }
 
 // Kept on `globalThis` because, in development, Next.js loads this file again
@@ -39,8 +43,10 @@ export function openSite(): Promise<Site> {
 async function build(): Promise<Site> {
   const settings = readSettings(process.env);
   const files = settings.scans && (await openScanStore(settings.scans));
+  const reader = settings.reader && (await openReader(settings.reader));
   const store = await openDataStore(settings.database);
-  const { setupCode } = settings;
+  const { setupCode, importsPerDay: perDay, readingLimitMs } = settings;
+  const rules = { reader, perDay, timeLimitMs: readingLimitMs };
   return {
     settings,
     accounts: new Accounts(store, { setupCode }),
@@ -48,5 +54,6 @@ async function build(): Promise<Site> {
     cookbooks: new Cookbooks(store),
     sharing: new Sharing(store),
     scans: files && new Scans(store, files),
+    imports: files && new Imports(store, files, rules),
   };
 }

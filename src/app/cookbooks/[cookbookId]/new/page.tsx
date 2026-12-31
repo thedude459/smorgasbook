@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { openSite } from "../../../../config/site";
 import { suggestFrom } from "../../../../core/recipes/suggestions";
 import { BackLink } from "../../../../ui/back-link";
@@ -16,7 +17,7 @@ export default async function NewRecipePage({
   const person = await getSignedIn();
   const { cookbookId } = await params;
   const isTradition = (await searchParams).start === "tradition";
-  const { cookbooks, scans } = await openSite();
+  const { cookbooks, imports } = await openSite();
   const { cookbook, recipes } = await forPage(() =>
     cookbooks.open(person, cookbookId),
   );
@@ -33,10 +34,15 @@ export default async function NewRecipePage({
         {cookbook.owner.kind === "family" &&
           " Everyone in the family can read and edit it."}
       </p>
-      {scans && (
+      {imports && (
         <p className="panel">
-          <strong>Have the old card?</strong> Save the name first. Then add a
-          photo of the card, and write the rest with it in front of you.
+          <strong>Have the old card?</strong>{" "}
+          <Link href={`/cookbooks/${cookbookId}/import`} prefetch={false}>
+            {imports.canRead
+              ? "Take a photo of it, and we write it down for you"
+              : "Take a photo of it first, and write with it beside you"}
+          </Link>
+          .
         </p>
       )}
       <Form action={addRecipe} submit="Save recipe">

@@ -98,7 +98,16 @@ export async function fillSite(store: DataStore): Promise<void> {
     id: "photo",
     smallId: "small",
   });
-  // The one that no recipe has
+  await store.addImport({
+    id: "import",
+    cookbookId: "family-book",
+    addedBy: "member",
+    addedAt: then,
+    progress: { kind: "failed", message: "Made up" },
+    version: 1,
+  });
+  await store.setImportPage("import", 0, "front");
+  // The one that nothing has
   await store.discardUnusedScans(later);
 
   for (const recipeId of [null, "soup"]) {

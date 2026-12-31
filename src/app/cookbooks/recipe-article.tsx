@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import type { RecipeContent } from "../../core/recipes/recipe";
-import { groupRows } from "../../core/recipes/rows";
+import { groupRows, readRow } from "../../core/recipes/rows";
 import { splitStory } from "../../core/recipes/story";
 import { Plate } from "../../ui/plate";
 import { Table } from "../../ui/table";
@@ -71,18 +71,49 @@ export function RecipeArticle({
           </p>
         </>
       )}
+      <StillInDoubt content={content} />
       {children}
     </article>
   );
 }
 
+/** Names the parts that nobody has checked, other than lines (IMP-6). */
+function StillInDoubt({ content: { unsure } }: { content: RecipeContent }) {
+  const parts = unsure.map(({ field }) => field).filter(isPart);
+  if (parts.length === 0) return null;
+  const names = [...new Set(parts)].map((part) => partNames[part]);
+  return (
+    <p className="mark">
+      Hard to read on the original, and not checked yet: {names.join(", ")}.
+    </p>
+  );
+}
+
+const partNames = {
+  title: "the name",
+  fromPerson: "whose it is",
+  description: "the story",
+  servings: "the servings",
+  prepTime: "the preparation time",
+  cookTime: "the cooking time",
+  notes: "the notes",
+};
+
+function isPart(field: string): field is keyof typeof partNames {
+  return field in partNames;
+}
+
 /** What someone follows while cooking. Ticks are not kept. */
 function Cooking({
-  content: { ingredients, steps, language },
+  content: { ingredients, steps, language, unsure },
 }: {
   content: RecipeContent;
 }) {
   const written = { lang: language || undefined };
+  const isUnsure = (list: "ingredients" | "steps", line: string) =>
+    unsure.some(
+      ({ field, text }) => field === list && readRow(text).text === line,
+    );
   return (
     <div className="cooking">
       {ingredients.length > 0 && (
@@ -97,7 +128,10 @@ function Cooking({
                   <li key={index}>
                     <label>
                       <input type="checkbox" />
-                      <span>{line}</span>
+                      <span>
+                        {line}
+                        {isUnsure("ingredients", line) && <Unsure />}
+                      </span>
                     </label>
                   </li>
                 ))}
@@ -114,7 +148,12 @@ function Cooking({
               {heading && <h3 {...written}>{heading}</h3>}
               <ol role="list" start={start} {...written}>
                 {lines.map((line, index) => (
-                  <li key={index}>{line}</li>
+                  <li key={index}>
+                    <span>
+                      {line}
+                      {isUnsure("steps", line) && <Unsure />}
+                    </span>
+                  </li>
                 ))}
               </ol>
             </Fragment>
@@ -122,5 +161,14 @@ function Cooking({
         </section>
       )}
     </div>
+  );
+}
+
+function Unsure() {
+  return (
+    <small className="mark" lang="en">
+      {" "}
+      Hard to read on the original
+    </small>
   );
 }

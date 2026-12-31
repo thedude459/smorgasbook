@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { runReaderStandIn } from "./reader-stand-in.ts";
 
 /** Runs the built app on an empty database, until Playwright stops it. */
 
@@ -21,11 +22,22 @@ async function openPostgres() {
   return createTestDatabase();
 }
 
+// One site has no AI model, as many will not.
+const hasReader = kind !== "postgres";
+const readerPort = Number(port) + 100;
+const reader = hasReader ? runReaderStandIn(readerPort) : null;
+const readerSettings = {
+  READER: "openai-compatible",
+  READER_MODEL: "made-up",
+  READER_BASE_URL: `http://localhost:${readerPort}/v1`,
+};
+
 const settings = {
   DATABASE_URL: database.url,
   SITE_URL: `http://localhost:${port}`,
   // While it is set, the sign-in page may ask whether the site is new.
   SETUP_CODE: kind === "no-database" ? "" : "only-for-browser-tests",
+  ...(hasReader ? readerSettings : {}),
 };
 // The image has these already.
 const scans = { SCAN_STORE: "folder", SCAN_FOLDER: join(folder, "scans") };
@@ -60,6 +72,7 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, () => app.kill(signal));
 }
 app.on("exit", () => {
+  reader?.close();
   void database.drop().finally(() => {
     rmSync(folder, { recursive: true });
     process.exit();

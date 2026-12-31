@@ -1,28 +1,18 @@
 import { z } from "zod";
 import { AppError } from "../errors.ts";
 import type { RecipeReader } from "../ports/recipe-reader";
+import { doubtFields } from "./doubt.ts";
+import { MAX_PAGES } from "./import-limits.ts";
 import { line, MAX_ROWS, recipeLanguages, text } from "./recipe-form.ts";
 import type { RecipeContent } from "./recipe";
-
-/** The parts of a recipe that can hold a doubtful reading. */
-const doubtFields = [
-  "title",
-  "fromPerson",
-  "description",
-  "servings",
-  "prepTime",
-  "cookTime",
-  "ingredients",
-  "steps",
-  "notes",
-] as const;
+import { readRow, writeRow } from "./rows.ts";
 
 /** Something that was hard to read, for a person to check (IMP-6). */
-interface Doubt {
+interface DoubtfulReading {
   field: (typeof doubtFields)[number];
-  /** Which ingredient or step, counted from 0. `null` for other fields. */
-  row: number | null;
-  /** The whole line or text, read in other ways. Can be empty. */
+  /** The whole line or text, as it is in the recipe. */
+  text: string;
+  /** The same, read in other ways. Can be empty. */
   otherReadings: string[];
   /** Roughly where it is, or `null` if the model did not say so sensibly. */
   place: {
@@ -44,13 +34,10 @@ export interface Reading {
     content: RecipeContent;
     /** The pages it is on, counted from 0. */
     pages: number[];
-    doubts: Doubt[];
+    doubts: DoubtfulReading[];
   }[];
   unreadable: { page: number; problem: PageProblem }[];
 }
-
-/** The most pages in one import (QUA-4). */
-const MAX_PAGES = 10;
 
 const INSTRUCTIONS = `You copy family recipes from pictures into a form. A person then checks your copy against the pictures.
 
@@ -234,6 +221,7 @@ function toContent(recipe: AnsweredRecipe): RecipeContent {
     notes: recipe.notes,
     tags: [],
     language: recipeLanguages.find((known) => known === language) ?? "",
+    unsure: [],
   };
 }
 
@@ -250,37 +238,41 @@ function toDoubt(
   doubt: AnsweredRecipe["doubts"][number],
   recipe: AnsweredRecipe,
   toPage: ToPage,
-): Doubt {
+): DoubtfulReading {
   const { field, top, bottom } = doubt;
-  const row =
-    field === "ingredients" || field === "steps"
-      ? toRow(doubt.row, recipe[field], field)
-      : null;
   const page = toPage(doubt.page);
   const isPlace = top >= 0 && top < bottom && bottom <= 100;
   return {
     field,
-    row,
+    text: findText(doubt, recipe),
     otherReadings: doubt.otherReadings.filter((reading) => reading !== ""),
     place: page !== null && isPlace ? { page, top, bottom } : null,
   };
 }
 
 /**
- * Finds the row a doubt is about, now that empty ones are left out. One about
- * no row is an error: leaving it out would hide a doubtful amount.
+ * Finds the words a doubt is about. One about no line is an error: leaving it
+ * out would hide a doubtful amount.
  */
-function toRow(number: number, all: string[], field: string): number {
-  if (!all[number - 1]) {
-    throw new UnusableAnswer(
-      `doubts: there is no row ${number} in ${field}. Count from 1.`,
-    );
-  }
-  return all.slice(0, number - 1).filter((row) => row !== "").length;
+function findText(
+  { field, row }: AnsweredRecipe["doubts"][number],
+  recipe: AnsweredRecipe,
+): string {
+  if (field !== "ingredients" && field !== "steps") return recipe[field];
+  const text = recipe[field][row - 1];
+  if (text) return text;
+  throw new UnusableAnswer(
+    `doubts: there is no row ${row} in ${field}. Count from 1.`,
+  );
 }
 
 function rows(name: string) {
   return z
-    .array(text(name).transform((row) => row.replaceAll("\n", " ")))
+    .array(
+      text(name).transform((row) =>
+        // As the form would write it, so that a doubt can find it again.
+        writeRow(readRow(row.replaceAll("\n", " "))),
+      ),
+    )
     .refine(({ length }) => length <= MAX_ROWS, "has too many entries");
 }

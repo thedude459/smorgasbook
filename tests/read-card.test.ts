@@ -91,7 +91,9 @@ describe("npm run read-card (HOST-4)", () => {
     expect(result).toMatchObject({ failed: false });
     expect(result.output).toContain("=== Cardamom buns");
     expect(result.output).toContain("  2. 3 1/2 c. flour");
-    expect(result.output).toContain('ingredients 2: or "2 1/2 c. flour"');
+    expect(result.output).toContain(
+      'ingredients: "3 1/2 c. flour", or "2 1/2 c. flour"',
+    );
     expect(result.output).toContain("Photo 2 could not be read: too-dark");
   });
 

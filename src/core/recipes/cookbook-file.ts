@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { cleanText } from "../clean-text";
 import { AppError } from "../errors";
+import { doubtFields, settleDoubts } from "./doubt";
 import type { Recipe, RecipeContent } from "./recipe";
-import { recipeFormSchema, toRecipeForm } from "./recipe-form";
+import { MAX_ROWS, recipeFormSchema, toRecipeForm } from "./recipe-form";
 import { groupRows } from "./rows";
 
 /**
@@ -26,6 +27,10 @@ export const MAX_RECIPES = 5_000;
 const FORMAT = 1;
 
 const text = z.string().default("");
+const uncheckedText = z
+  .string()
+  .transform(cleanText)
+  .pipe(z.string().max(20_000));
 
 const recipeInFileSchema = z.object({
   name: z.string(),
@@ -44,6 +49,17 @@ const recipeInFileSchema = z.object({
   inLanguage: text,
   image: text,
   associatedMedia: z.array(z.object({ contentUrl: z.string() })).default([]),
+  /** Not in schema.org: what nobody has checked against the original yet. */
+  unsure: z
+    .array(
+      z.object({
+        field: z.enum(doubtFields),
+        text: uncheckedText,
+        otherReadings: z.array(uncheckedText).max(20),
+      }),
+    )
+    .max(2 * MAX_ROWS)
+    .default([]),
 });
 
 const fileSchema = z.object({
@@ -102,6 +118,12 @@ export function writeCookbookFile(name: string, recipes: Recipe[]): string {
     "@context": "https://schema.org",
     "@graph": recipes.map((recipe, i) => ({
       ...describeRecipe(recipe.content),
+      // Where it is on a scan is left out, as scans get new ids elsewhere.
+      unsure: recipe.content.unsure.map(({ field, text, otherReadings }) => ({
+        field,
+        text,
+        otherReadings,
+      })),
       image: paths[i]!.photo ?? undefined,
       associatedMedia: paths[i]!.scans.map((contentUrl) => ({
         "@type": "MediaObject",
@@ -225,9 +247,13 @@ function readRecipe(recipe: z.infer<typeof recipeInFileSchema>): RecipeContent {
     notes: recipe.comment?.text ?? "",
     tags,
     language: recipe.inLanguage,
+    unsure: [],
   });
   const checked = recipeFormSchema.safeParse(form);
-  if (checked.success) return { ...checked.data, tags };
+  if (checked.success) {
+    const doubts = recipe.unsure.map((doubt) => ({ ...doubt, place: null }));
+    return settleDoubts({ ...checked.data, tags, unsure: [] }, doubts, {});
+  }
   const title = recipe.name.trim().slice(0, 50) || "without a title";
   throw new AppError(
     "invalid-input",
@@ -267,6 +293,8 @@ function showRecipe(
     list("Ingredients", "ul", content.ingredients),
     list("Steps", "ol", content.steps),
     show(`<h3>Notes</h3>\n<p class="written"${lang}>`, content.notes, "</p>"),
+    content.unsure.length > 0 &&
+      `<p>Hard to read on the original, and not checked yet: ${content.unsure.map((doubt) => `“${escape(doubt.text)}”`).join(", ")}</p>`,
     show("<p>Tags: ", content.tags.join(", "), "</p>"),
     scans.length > 0 && "<h3>The original</h3>",
     ...scans.map((path, i) =>

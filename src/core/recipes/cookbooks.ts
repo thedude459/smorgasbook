@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { requireCookbook, requireSignedIn } from "../access";
 import type { Person } from "../accounts/person";
 import { AppError } from "../errors";
@@ -8,12 +7,13 @@ import type { Cookbook } from "./cookbook";
 import {
   fingerprint,
   MAX_FILE_BYTES,
-  MAX_RECIPES,
   listScanFiles,
   readCookbookFile,
   writeCookbookFile,
   type ScanFile,
 } from "./cookbook-file";
+import { settleDoubts, type DoubtAnswers } from "./doubt";
+import { newRecipe, requireRoom } from "./new-recipe";
 import type { Recipe, RecipeContent } from "./recipe";
 import {
   recipeFormFor,
@@ -151,7 +151,11 @@ export class Cookbooks {
   ): Promise<string> {
     const person = requireSignedIn(actor);
     await requireCookbook(this.store, person, cookbookId);
-    const content = { ...parse(recipeFormSchema, form), tags: [] };
+    const content = {
+      ...parse(recipeFormSchema, form),
+      tags: [],
+      unsure: [],
+    };
     const recipe = this.newRecipe(person, cookbookId, content);
     await this.addAll(cookbookId, [recipe]);
     return recipe.id;
@@ -186,22 +190,25 @@ export class Cookbooks {
    * Saves an edit, unless someone else saved first (BOOK-2).
    *
    * @param edited - which recipe, and the version the person began with
+   * @param answers - about the readings that were in doubt (IMP-6)
    * @throws AppError of the kind `changed-by-someone-else`, saving nothing
    */
   async editRecipe(
     actor: Person | null,
     edited: { cookbookId: string; id: string; version: number },
     form: RecipeForm,
+    answers: DoubtAnswers = {},
   ): Promise<void> {
     const person = requireSignedIn(actor);
     const { cookbookId, id, version } = edited;
     const { content } = await this.findRecipe(person, cookbookId, id);
+    // Keeps what the form does not show, such as tags.
+    const edit = { ...content, ...parse(recipeFormFor(content), form) };
     const outcome = await this.store.updateRecipe({
       cookbookId,
       id,
       version,
-      // Keeps what the form does not show, such as tags.
-      content: { ...content, ...parse(recipeFormFor(content), form) },
+      content: settleDoubts(edit, content.unsure, answers),
       changedBy: person.id,
       changedAt: this.now(),
     });
@@ -349,18 +356,8 @@ export class Cookbooks {
     return { added: added.length, skipped, scans };
   }
 
-  /**
-   * Adds recipes if the cookbook has room (BOOK-16). Two requests at the same
-   * moment can end up slightly over the limit, which does no harm.
-   */
   private async addAll(cookbookId: string, recipes: Recipe[]): Promise<void> {
-    const count = await this.store.countRecipes(cookbookId);
-    if (count + recipes.length > MAX_RECIPES) {
-      throw new AppError(
-        "limit-reached",
-        `Nothing was added, because this cookbook would be too full. It can hold ${MAX_RECIPES.toLocaleString("en")} recipes, counting deleted ones that can still be restored.`,
-      );
-    }
+    await requireRoom(this.store, cookbookId, recipes.length);
     await this.store.addRecipes(recipes);
   }
 
@@ -382,21 +379,7 @@ export class Cookbooks {
     cookbookId: string,
     content: RecipeContent,
   ): Recipe {
-    const now = this.now();
-    return {
-      id: randomUUID(),
-      cookbookId,
-      content,
-      scans: [],
-      photo: null,
-      addedBy: person.id,
-      addedAt: now,
-      changedBy: person.id,
-      changedAt: now,
-      version: 1,
-      deletedAt: null,
-      copiedFrom: null,
-    };
+    return newRecipe(person, cookbookId, content, this.now());
   }
 }
 

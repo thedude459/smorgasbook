@@ -307,8 +307,21 @@ describe("SCAN_STORE (HOST-3, HOST-6)", () => {
 });
 
 describe("READER (HOST-4, HOST-6)", () => {
+  const scans = { SCAN_STORE: "folder", SCAN_FOLDER: "/data/scans" };
   const readerWith = (env: Record<string, string>) =>
-    readSettings({ ...valid, ...env }).reader;
+    readSettings({
+      ...valid,
+      ...(env.VERCEL
+        ? {
+            SCAN_STORE: "s3",
+            S3_BUCKET: "b",
+            S3_REGION: "r",
+            S3_ACCESS_KEY_ID: "i",
+            S3_SECRET_ACCESS_KEY: "k",
+          }
+        : scans),
+      ...env,
+    }).reader;
   const claude = {
     READER: "anthropic",
     READER_MODEL: "a-model",
@@ -401,5 +414,41 @@ describe("READER (HOST-4, HOST-6)", () => {
     ],
   ])("explains what is wrong with %o", (env, message) => {
     expect(problemWith(env)).toMatch(message);
+  });
+});
+
+describe("imports (HOST-6, HOST-8, QUA-5)", () => {
+  const { DATABASE_URL, SITE_URL } = valid;
+  const reader = {
+    DATABASE_URL,
+    SITE_URL,
+    READER: "anthropic",
+    READER_MODEL: "a-model",
+    READER_API_KEY: "hunter2",
+  };
+
+  it("needs a place for the photos that are read", () => {
+    expect(problemWith(reader)).toMatch(/^SCAN_STORE: is missing/);
+  });
+
+  it("limits how often each person may import", () => {
+    expect(readSettings(valid).importsPerDay).toBe(20);
+    const IMPORTS_PER_DAY = " 5 ";
+    expect(readSettings({ ...valid, IMPORTS_PER_DAY }).importsPerDay).toBe(5);
+    for (const wrong of ["0", "-1", "1.5", "many", "10000"]) {
+      expect(problemWith({ IMPORTS_PER_DAY: wrong })).toMatch(
+        /^IMPORTS_PER_DAY: must be a whole number/,
+      );
+    }
+  });
+
+  it("stops reading before Vercel stops everything", () => {
+    const onVercel = {
+      ...valid,
+      DATABASE_URL: "postgres://localhost/cookbook",
+      VERCEL: "1",
+    };
+    expect(readSettings(onVercel).readingLimitMs).toBeLessThan(300_000);
+    expect(readSettings(valid).readingLimitMs).toBeGreaterThan(300_000);
   });
 });

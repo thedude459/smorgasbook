@@ -30,6 +30,21 @@ export async function prepareScan(
 }
 
 /**
+ * Makes a photo of a card ready to be read.
+ *
+ * @returns the file to send, or what is wrong with this one
+ */
+export async function preparePage(
+  file: File,
+  maxBytes: number,
+): Promise<Blob | string> {
+  if (file.type === "application/pdf") {
+    return "Only photos can be read here for now. You can add a PDF to a recipe that is saved.";
+  }
+  return prepareScan(file, maxBytes);
+}
+
+/**
  * Makes a photo of a dish ready to send, with a small copy.
  *
  * @returns both, or what is wrong with this photo

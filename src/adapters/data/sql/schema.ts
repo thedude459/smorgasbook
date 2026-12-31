@@ -42,7 +42,18 @@ export interface Database {
   scans: { id: string; type: string; added_at: string; hash: string };
   /** A copied recipe has the same scans as the first one. */
   recipe_scans: { recipe_id: string; scan_id: string };
-  /** Files to delete, which no recipe can get again. */
+  imports: {
+    id: string;
+    cookbook_id: string;
+    added_by: string;
+    added_at: string;
+    /** JSON of how far it is, with what was read. */
+    progress: string;
+    version: number;
+  };
+  /** The pages of an import, in the order of `position`. */
+  import_scans: { import_id: string; position: number; scan_id: string };
+  /** Files to delete, which nothing can get again. */
   discarded_scans: { id: string };
   sessions: {
     token_hash: string;

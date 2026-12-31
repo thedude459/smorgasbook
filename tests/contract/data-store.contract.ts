@@ -7,6 +7,7 @@ import type {
   RecipeEdit,
   StoredSession,
 } from "../../src/core/ports/data-store";
+import type { Import, ImportProgress } from "../../src/core/recipes/import";
 import {
   recipeContentSchema,
   type Recipe,
@@ -527,6 +528,14 @@ export function describeDataStore(
             notes: "\\ %s ${x}",
             tags: ["jul", "Noël"],
             language: "sv",
+            unsure: [
+              {
+                field: "ingredients",
+                text: "  1 dl mjölk",
+                otherReadings: ["  7 dl mjölk"],
+                place: { scanId: "a-scan", top: 12.5, bottom: 20 },
+              },
+            ],
           },
           copiedFrom: "another-recipe",
         };
@@ -841,6 +850,129 @@ export function describeDataStore(
         ]);
         const ids = discarded.status === "fulfilled" ? discarded.value : [];
         expect(ids.length > 0).toBe(added.status === "rejected");
+      });
+    });
+
+    describe("imports (IMP-7)", () => {
+      async function addImport(cookbookId: string, addedBy: string, count = 2) {
+        const found: Import = {
+          id: randomUUID(),
+          cookbookId,
+          addedBy,
+          addedAt: now,
+          pages: [],
+          progress: { kind: "adding" },
+          version: 1,
+        };
+        const { pages, ...added } = found;
+        await store.addImport(added);
+        for (let i = 0; i < count; i += 1) {
+          const page = await addPage();
+          expect(await store.setImportPage(found.id, i, page.id)).toBe(true);
+          pages.push(page);
+        }
+        return found;
+      }
+
+      async function addPage(): Promise<Scan> {
+        const id = randomUUID();
+        const scan: Scan = { id, type: "image/jpeg", addedAt: now, hash: id };
+        await store.addScan(scan);
+        return scan;
+      }
+
+      const read = (recipe: Recipe): ImportProgress => ({
+        kind: "read",
+        recipes: [
+          {
+            id: recipe.id,
+            content: recipe.content,
+            scanIds: [],
+            isSaved: true,
+          },
+        ],
+        unreadable: [{ scanId: "a-scan", problem: "too-dark" }],
+      });
+
+      it("keeps the pages in order, and one can be replaced", async () => {
+        const { cookbookId, person } = await addHost();
+        const found = await addImport(cookbookId, person.id, 3);
+        expect(await store.findImport(found.id)).toEqual(found);
+        expect(await store.listImports(person.id)).toEqual([found]);
+        expect(await store.listImports("another")).toEqual([]);
+        expect(await store.findImport("unknown")).toBeNull();
+
+        const other = await addPage();
+        await store.setImportPage(found.id, 1, other.id);
+        const { pages } = (await store.findImport(found.id))!;
+        expect(pages).toEqual([found.pages[0], other, found.pages[2]]);
+        expect(await store.setImportPage("unknown", 0, other.id)).toBe(false);
+      });
+
+      it("saves a recipe together with the change, or neither", async () => {
+        const { cookbookId, person } = await addHost();
+        const found = await addImport(cookbookId, person.id);
+        const recipe = {
+          ...newRecipe(cookbookId, person.id),
+          scans: [found.pages[0]!],
+        };
+        const changed = {
+          ...found,
+          pages: found.pages.slice(0, 1),
+          progress: read(recipe),
+        };
+        const old = { ...changed, version: 7 };
+        expect(await store.changeImport(old, recipe)).toBe(false);
+        expect(await store.findRecipe(cookbookId, recipe.id)).toBeNull();
+        expect(await store.findImport(found.id)).toEqual(found);
+
+        const isChanged = await Promise.all([
+          store.changeImport(changed, recipe),
+          store.changeImport(changed),
+        ]);
+        expect(isChanged.filter(Boolean)).toHaveLength(1);
+        const after = await store.findImport(found.id);
+        expect(after).toEqual({ ...changed, version: 2 });
+
+        const second = { ...recipe, id: randomUUID() };
+        expect(await store.changeImport(after!, second)).toBe(true);
+        expect(await store.findRecipe(cookbookId, second.id)).toEqual(second);
+        // Its id is taken, so that the import stays as it was too.
+        const last = (await store.findImport(found.id))!;
+        await expect(store.changeImport(last, second)).rejects.toThrow();
+        expect(await store.findImport(found.id)).toEqual(last);
+      });
+
+      it("keeps the scans of an import until it is removed", async () => {
+        const { cookbookId, person } = await addHost();
+        const found = await addImport(cookbookId, person.id);
+        const [first, second] = found.pages;
+        expect(await store.discardUnusedScans(later)).toEqual([]);
+        await store.changeImport({ ...found, pages: [first!] });
+        expect(await store.discardUnusedScans(later)).toEqual([second!.id]);
+        await store.forgetDiscardedScans([second!.id]);
+        await store.removeImport(found.id);
+        expect(await store.findImport(found.id)).toBeNull();
+        expect(await store.discardUnusedScans(later)).toEqual([first!.id]);
+        expect(await store.changeImport(found)).toBe(false);
+      });
+
+      it("goes with its person, their family and the cookbook", async () => {
+        const host = await addHost();
+        const { family, cookbook } = await addFamily(host);
+        const member = await addPerson(host, family.id);
+        const own = await addImport(member.cookbookId, member.person.id);
+        const shared = await addImport(cookbook.id, member.person.id);
+        const hosts = await addImport(cookbook.id, host.person.id);
+
+        await store.removeFamilyMember(family.id, member.person.id);
+        expect(await store.findImport(shared.id)).toBeNull();
+        expect(await store.findImport(own.id)).toEqual(own);
+        await store.removePerson(member.person.id);
+        expect(await store.findImport(own.id)).toBeNull();
+        expect(await store.findImport(hosts.id)).toEqual(hosts);
+        await store.removeFamily(family.id);
+        expect(await store.findImport(hosts.id)).toBeNull();
       });
     });
 

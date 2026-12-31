@@ -39,6 +39,10 @@ export interface Settings {
   scans: ScanSettings | null;
   /** `null` if no AI model reads scans (IMP-9). */
   reader: ReaderSettings | null;
+  /** How often each person may have it read photos (HOST-8). */
+  importsPerDay: number;
+  /** How long reading may take. A model at home can be slow (QUA-5). */
+  readingLimitMs: number;
   /** Where people reach the site, without a slash at the end. */
   siteUrl: string;
   /** Lets the host create the first account, or `null` if not set. */
@@ -68,14 +72,35 @@ export class SettingsError extends Error {
  * @throws SettingsError naming the setting to fix
  */
 export function readSettings(env: Env): Settings {
+  const scans = readScanSettings(env);
+  const reader = readReaderSettings(env);
+  if (reader && !scans) {
+    throw new SettingsError(
+      "SCAN_STORE",
+      "is missing. READER needs a place to keep the photos it reads.",
+    );
+  }
   return {
     database: readDatabase(env),
-    scans: readScanSettings(env),
-    reader: readReaderSettings(env),
+    scans,
+    reader,
+    importsPerDay: readImportsPerDay(env),
+    // Vercel stops everything after 5 minutes.
+    readingLimitMs: (env.VERCEL ? 4.5 : 30) * 60_000,
     siteUrl: readSiteUrl(env),
     setupCode: readSetupCode(env),
     behindProxy: readBehindProxy(env),
   };
+}
+
+function readImportsPerDay(env: Env): number {
+  const value = env.IMPORTS_PER_DAY?.trim() || "20";
+  const number = /^\d{1,4}$/.test(value) ? Number(value) : 0;
+  if (number > 0) return number;
+  throw new SettingsError(
+    "IMPORTS_PER_DAY",
+    "must be a whole number from 1 to 9999. To have nothing read, use READER=none.",
+  );
 }
 
 function readSiteUrl(env: Env): string {
@@ -209,7 +234,7 @@ function readPath(value: string): string {
  * Whether it is on this computer, or has a one-word name as in Docker, which
  * also has a name for the computer it runs on.
  */
-function hasNearbyHost(url: URL): boolean {
+export function hasNearbyHost(url: URL): boolean {
   return /^(host\.docker\.internal|127\.\d+\.\d+\.\d+|\[::1\]|[^.:]*)$/.test(
     url.hostname,
   );

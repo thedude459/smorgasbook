@@ -54,7 +54,7 @@ Rules that keep them open to new services:
 | `READER_MODEL`, `READER_API_KEY`, `READER_BASE_URL` | Which model, and where it is. A local model needs no key, nor does Vercel AI Gateway on Vercel |
 | `READER_MAY_TRAIN` | `yes` to allow models whose makers learn from what they are sent. Without it, Vercel AI Gateway and OpenRouter are asked to use no such maker. Other services have no such switch |
 | `SETUP_CODE` | Creates the host's account, once, at `/setup`. At least 16 random characters. Remove it afterwards |
-| `IMPORTS_PER_DAY` | Imports allowed per person |
+| `IMPORTS_PER_DAY` | How often each person may have photos read in a day, 20 without it |
 | `SITE_URL` | Used in invitation and share links. Must be `https://`, except on the host's own computer. Worked out on Vercel |
 | `BEHIND_PROXY` | `yes` if a proxy you trust sits in front and reports visitors' addresses. Always so on Vercel |
 
@@ -84,7 +84,7 @@ Every request answers one question in one place: **may this person or guest do t
 | Delete it with its cookbook | Its person, by deleting their account | Owners |
 | Read through a share link | Guests, only what the link covers | The same |
 
-A scan is always requested **through a recipe**, so access to the recipe decides access to the scan. Drafts and deleted recipes are never shown to guests.
+A scan is always requested **through a recipe**, so access to the recipe decides access to the scan. Deleted recipes are never shown to guests. The photos of an import are requested through the import, which opens only for the person who added them.
 
 The host sees accounts, not other people's cookbooks. But whoever runs the database could still read it directly, and can create reset links. The app says so plainly rather than promise privacy from the host.
 
@@ -101,7 +101,7 @@ The host sees accounts, not other people's cookbooks. But whoever runs the datab
 2. It uploads the pages to the app, one at a time. Vercel functions accept only about 4.5 MB per request, and a page is smaller. The app checks each one before it stores it. A PDF is also kept unchanged as the original. Those can be larger, so Vercel Blob and S3 will receive them directly, through a short-lived link. Until then, a PDF has 4 MB at most, and [its pages are not yet pictures](https://github.com/thedude459/smorgasbook/issues/98).
 3. The reader sends the pages to the chosen model and asks for our structure (IMP-3 to IMP-6).
 4. The reply is checked like anything a stranger sends: against a schema, and for sizes, invisible characters, and pages and lines that do not exist. If it does not fit, the model gets one chance to correct it, then the family sees a clear error. This matters most for smaller models.
-5. Each recipe is saved as a draft with its scans, and a person checks it (IMP-7).
+5. What was found waits in the import, [apart from the recipes](../decisions/0009-imports-kept-apart-from-recipes.md). Only the person who added the photos sees it. Once they have checked and saved it, it is a recipe with its scans (IMP-7).
 
 ## Estimates, suggestions and conversions
 
@@ -133,10 +133,11 @@ The app has no preferred model. The host chooses one that can read images.
 | **Person** | name, email, password hash, whether they are a host |
 | **Family** | name; its members, each an owner or a member |
 | **Cookbook** | name, and the one person or family it belongs to |
-| **Recipe** | its cookbook, status (draft or saved), title, from_person, description, servings, prep_time, cook_time, ingredients, steps, notes, tags, unsure, its language and translations, which country's measures it uses, scans, the photo of the dish, who added it and last changed it, a version number, when it was deleted, and where it was copied from |
+| **Recipe** | its cookbook, title, from_person, description, servings, prep_time, cook_time, ingredients, steps, notes, tags, unsure, its language and translations, which country's measures it uses, scans, the photo of the dish, who added it and last changed it, a version number, when it was deleted, and where it was copied from |
 | **Scan** | whether it is a photo or a PDF, when it was added, and the recipes that have it |
 | **Share link** | secret, the cookbook or recipe it opens, whether scans show, who made it |
 | **Invitation, reset, session** | hashed secret, who or what it is for, expiry |
+| **Import** | its cookbook, who added it, pages in order, how far it is, and what was found, with the doubtful readings |
 | **Counters** | failed sign-ins, daily scans and daily imports |
 
 The version number is how the app notices that someone else saved first (BOOK-2). A copied recipe points at the same scan files, which are removed only when no recipe uses them. Recipes deleted over 30 days ago are cleared when the cookbook is next used, so no scheduler is needed.

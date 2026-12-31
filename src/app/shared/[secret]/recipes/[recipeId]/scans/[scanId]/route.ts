@@ -12,7 +12,7 @@ export async function GET(
   const { secret, recipeId, scanId } = await params;
   // Before opening the site, which would wake the database.
   if (!looksLikeSecret(secret)) notFound();
-  return sendScan(request, scanId, (scans) =>
+  return sendScan(request, scanId, ({ scans }) =>
     scans.openShared(secret, recipeId, scanId),
   );
 }

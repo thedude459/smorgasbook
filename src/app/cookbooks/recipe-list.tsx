@@ -1,11 +1,13 @@
 import Link from "next/link";
 import type { Cookbook } from "../../core/recipes/cookbook";
 import type { OpenCookbook } from "../../core/recipes/cookbooks";
+import type { Import } from "../../core/recipes/import";
 import { findPersonOf } from "../../core/recipes/people";
 import { Menu } from "../../ui/menu";
 import { FirstRecipe } from "./first-recipe";
 import { Recipes } from "./recipes";
 import { PersonRecipes, SetTable } from "./set-table";
+import { WaitingImports } from "./waiting-imports";
 
 /**
  * What someone sees when they open a cookbook.
@@ -20,8 +22,15 @@ export function RecipeList({
   isOwner,
   all,
   keepsScans,
+  waiting,
   from,
-}: OpenCookbook & { all: Cookbook[]; keepsScans: boolean; from?: string }) {
+}: OpenCookbook & {
+  all: Cookbook[];
+  keepsScans: boolean;
+  /** Cards that this person has not finished. */
+  waiting: Import[];
+  from?: string;
+}) {
   const path = `/cookbooks/${cookbook.id}`;
   const person = from ? findPersonOf(recipes, from) : undefined;
   if (person) {
@@ -84,6 +93,7 @@ export function RecipeList({
           )}
         </Menu>
       </div>
+      <WaitingImports {...{ path, waiting }} />
       {recipes.length > 0 ? (
         <Recipes path={path} recipes={recipes} />
       ) : (

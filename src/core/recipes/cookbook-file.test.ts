@@ -17,10 +17,18 @@ const full: RecipeContent = {
   prepTime: "about an hour",
   cookTime: "until brown",
   ingredients: ["butter the size of an egg", "½ onion <!-- small -->"],
-  steps: ["Mix.", "Fry at 200° & wait."],
+  steps: ["Mix.", "Fry at 200° & wait.", "Add <b>1</b> egg."],
   notes: "Good with lingonberries\nand potatoes 👩‍🍳",
   tags: ["winter", "Sweden"],
   language: "sv",
+  unsure: [
+    {
+      field: "steps",
+      text: "Add <b>1</b> egg.",
+      otherReadings: ["Add </script> eggs."],
+      place: null,
+    },
+  ],
 };
 
 const bare: RecipeContent = {
@@ -35,6 +43,7 @@ const bare: RecipeContent = {
   notes: "",
   tags: [],
   language: "",
+  unsure: [],
 };
 
 function recipe(content: RecipeContent): Recipe {
@@ -91,6 +100,7 @@ describe("a cookbook file (BOOK-8, BOOK-9)", () => {
           recipeInstructions: [
             { "@type": "HowToStep", text: "Mix." },
             { "@type": "HowToStep", text: full.steps[1] },
+            { "@type": "HowToStep", text: full.steps[2] },
           ],
         },
       ],
