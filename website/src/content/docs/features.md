@@ -23,7 +23,7 @@ description: What Smorgasbook does today, and what is planned.
 
 ### Old cards
 
-- Take a photo of a card, and an AI model writes down what it says, word for word. You check it beside the photo before it is saved.
+- Take a photo of a card or choose a PDF, and an AI model writes down what it says, word for word. You check it beside the photo before it is saved.
 - What was hard to read is shown enlarged, with the likely readings to choose from. It stays marked until someone has checked it.
 - Add both sides of a card, or several recipes at once.
 - The person who runs the site chooses the model, also one on their own computer. Without one, you write the recipe beside the photo.
@@ -67,7 +67,6 @@ Run it on [Vercel](/smorgasbook/host/vercel/) or in [Docker](/smorgasbook/host/d
 
 These are plans, not promises, and the order can change.
 
-- Reading recipes from PDFs too
 - Search and tags
 - Help with old measures, and converting between cups and grams
 

@@ -36,6 +36,19 @@ const config: NextConfig = {
         { key: "X-Robots-Tag", value: "noindex, nofollow" },
       ],
     },
+    {
+      // A worker follows its own policy. These read files that anyone could
+      // have made, so they reach nothing but their own parts. Only they may
+      // run WebAssembly, and pages may not.
+      source: "/libraries/:path*",
+      headers: [
+        {
+          key: "Content-Security-Policy",
+          value:
+            "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'",
+        },
+      ],
+    },
   ],
 };
 

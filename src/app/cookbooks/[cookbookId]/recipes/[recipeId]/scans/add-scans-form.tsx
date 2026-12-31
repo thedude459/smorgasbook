@@ -4,15 +4,18 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { FormTokenField } from "../../../../../../ui/form-token";
 import { useHasScripts } from "../../../../../../ui/use-has-scripts";
 import { addScan } from "../../../../../actions";
-import { prepareScan } from "../../../../prepare-picture";
+import { PICTURES_AND_PDFS, prepareScans } from "../../../../prepare-picture";
 
 /** Adds photos and PDFs one at a time, because a server takes only so much. */
 export function AddScansForm({
   maxBytes,
+  maxPages,
   children,
 }: {
   /** For each file, once it is made ready. */
   maxBytes: number;
+  /** How many more the recipe can have. */
+  maxPages: number;
   children: ReactNode;
 }) {
   const hasScripts = useHasScripts();
@@ -31,16 +34,18 @@ export function AddScansForm({
     setDone("");
     let added = 0;
     try {
-      for (const file of files) {
-        setDoing(`Adding ${added + 1} of ${files.length}…`);
-        const scan = await prepareScan(file, maxBytes);
+      for (const [index, file] of files.entries()) {
+        setDoing(`Adding ${index + 1} of ${files.length}…`);
+        const room = { maxBytes, maxPages: maxPages - added };
+        const scans = await prepareScans(file, room);
         const problem =
-          typeof scan === "string" ? scan : await sendOne(scan, common);
+          typeof scans === "string"
+            ? scans
+            : await sendAll(scans, common, () => (added += 1));
         if (problem) {
           setError(`${file.name}: ${problem}`);
           break;
         }
-        added += 1;
       }
     } catch {
       setError("The connection was lost. Please try again.");
@@ -61,7 +66,7 @@ export function AddScansForm({
           multiple
           type="file"
           name="files"
-          accept="image/*,application/pdf"
+          accept={PICTURES_AND_PDFS}
         />
       </label>
       {error && (
@@ -79,6 +84,19 @@ export function AddScansForm({
       <div role="status">{done && <p>{done}</p>}</div>
     </form>
   );
+}
+
+/** @returns what went wrong, if anything did */
+async function sendAll(
+  scans: Blob[],
+  common: FormData,
+  onSent: () => void,
+): Promise<string | undefined> {
+  for (const scan of scans) {
+    const problem = await sendOne(scan, common);
+    if (problem) return problem;
+    onSent();
+  }
 }
 
 /** @returns what went wrong, if anything did */

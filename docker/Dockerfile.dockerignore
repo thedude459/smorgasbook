@@ -5,4 +5,5 @@
 !next.config.ts
 !tsconfig.json
 !src
+!scripts/copy-libraries.ts
 **/*.test.ts

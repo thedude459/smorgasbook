@@ -54,7 +54,7 @@ Photos of the card, or a PDF, can stay with the recipe.
 Starting from a card? [Begin with the photo](/smorgasbook/how-to/old-cards/) instead.
 
 - A photo is made smaller, but stays large enough to read. What the phone wrote in it, such as where it was taken, is removed.
-- A PDF is kept as it is, so check what it says about you. It can have 4 MB, and opens as a download.
+- A PDF is kept as it is, so check what it says about you. It opens as a download, and its pages show as pictures. Of a PDF over 4 MB, only the pages are kept.
 - A recipe can have 20 scans, and you can add 1,000 files a day, counting photos of dishes.
 - A copy of the recipe in another cookbook has the scans too. Removing one there does not remove it here.
 

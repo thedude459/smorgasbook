@@ -1,6 +1,11 @@
 import { globSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Browser, type Page } from "@playwright/test";
+import {
+  expect,
+  type Browser,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 
 export const host = {
   email: "host@example.com",
@@ -33,6 +38,40 @@ export async function drawCard(on: Page) {
   });
   const buffer = Buffer.from(base64, "base64");
   return { name: "card.png", mimeType: "image/png", buffer };
+}
+
+/** Writes a PDF with a page for each text, in letters it does not carry. */
+export function makePdf(...texts: string[]) {
+  const kids = texts.map((_, index) => `${4 + index * 2} 0 R`).join(" ");
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    `<< /Type /Pages /Kids [${kids}] /Count ${texts.length} >>`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ...texts.flatMap((text, index) => {
+      const drawing = `BT /F1 48 Tf 60 600 Td (${text}) Tj ET`;
+      return [
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Resources << /Font << /F1 3 0 R >> >> /Contents ${5 + index * 2} 0 R >>`,
+        `<< /Length ${drawing.length} >>\nstream\n${drawing}\nendstream`,
+      ];
+    }),
+  ];
+  const parts = objects.map((text, i) => `${i + 1} 0 obj\n${text}\nendobj\n`);
+  const trailer = `trailer\n<< /Root 1 0 R /Size ${objects.length + 1} >>\n%%EOF`;
+  const buffer = Buffer.from(`%PDF-1.7\n${parts.join("")}${trailer}`);
+  return { name: "recipes.pdf", mimeType: "application/pdf", buffer };
+}
+
+/** Tells how much of a picture is dark, to know that something is on it. */
+export async function countDarkDots(picture: Locator): Promise<number> {
+  return picture.evaluate((image: HTMLImageElement | HTMLCanvasElement) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 200;
+    canvas.height = 200;
+    const context = canvas.getContext("2d")!;
+    context.drawImage(image, 0, 0, 200, 200);
+    const { data } = context.getImageData(0, 0, 200, 200);
+    return data.filter((value, i) => i % 4 === 0 && value < 128).length;
+  });
 }
 
 /** Opens the "⋯" menu at the top of a page, and follows one of its links. */

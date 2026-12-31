@@ -18,7 +18,7 @@ import {
   startImport,
   writeImport,
 } from "../../../import-actions";
-import { preparePage } from "../../prepare-picture";
+import { PICTURES_AND_PDFS, preparePages } from "../../prepare-picture";
 
 interface Photo {
   key: number;
@@ -67,13 +67,14 @@ export function ChoosePhotos({
     setDoing("Getting the photos ready…");
     const added: Photo[] = [];
     for (const file of files) {
-      if (photos.length + added.length >= maxPages) {
-        setError(`You can add ${maxPages} photos at a time.`);
+      const room = maxPages - photos.length - added.length;
+      if (room === 0) {
+        setError(`You can add ${maxPages} photos or pages at a time.`);
         break;
       }
-      const page = await preparePage(file, maxBytes);
-      if (typeof page === "string") setError(`${file.name}: ${page}`);
-      else added.push({ key: ++lastKey, file: page });
+      const pages = await preparePages(file, { maxBytes, maxPages: room });
+      if (typeof pages === "string") setError(`${file.name}: ${pages}`);
+      else for (const page of pages) added.push({ key: ++lastKey, file: page });
     }
     setPhotos((before) => [...before, ...added]);
     setDoing("");
@@ -132,11 +133,13 @@ export function ChoosePhotos({
       )}
       <p>
         <label className={`button choose${photos.length > 0 ? " quiet" : ""}`}>
-          {photos.length > 0 ? "+ Add another photo" : "Take or choose photos"}
+          {photos.length > 0
+            ? "+ Add another photo or PDF"
+            : "Take or choose photos or PDFs"}
           <input
             multiple
             type="file"
-            accept="image/*"
+            accept={PICTURES_AND_PDFS}
             disabled={!hasScripts || doing !== ""}
             onChange={(event) => {
               const files = [...(event.target.files ?? [])];

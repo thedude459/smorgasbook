@@ -1,3 +1,6 @@
+import { drawPdf } from "./draw-pdf";
+import { openPicture } from "./open-picture";
+
 /** Large enough to read handwriting, and for the AI models that will. */
 const SCAN_SIDE = 2576;
 
@@ -10,38 +13,56 @@ const SMALL_SIDE = 320;
 const CANNOT_OPEN =
   "This photo cannot be opened here. Try another browser, or save it as a JPEG first.";
 
-/**
- * Makes a photo ready to send: smaller, the right way up, and without notes
- * such as where it was taken. A PDF stays as it is.
- *
- * @returns the file to send, or what is wrong with this one
- */
-export async function prepareScan(
-  file: File,
-  maxBytes: number,
-): Promise<Blob | string> {
-  const scan =
-    file.type === "application/pdf" ? file : await shrink(file, SCAN_SIDE);
-  if (!scan) return CANNOT_OPEN;
-  if (scan.size > maxBytes) {
-    return "This file is too large. It can have 4 MB at most.";
-  }
-  return scan;
+const TOO_LARGE = "This file is too large. It can have 4 MB at most.";
+
+/** What the browser asks people to choose. Windows knows HEIC only by name. */
+export const PICTURES = "image/*,.heic,.heif";
+export const PICTURES_AND_PDFS = `${PICTURES},application/pdf`;
+
+/** How much a server takes. */
+interface Limits {
+  /** For each file, once it is made ready. */
+  maxBytes: number;
+  maxPages: number;
 }
 
 /**
- * Makes a photo of a card ready to be read.
+ * Makes photos and the pages of a PDF ready to be read: as pictures that are
+ * smaller, the right way up, and without notes such as where they were taken.
  *
- * @returns the file to send, or what is wrong with this one
+ * @returns a picture for each page, or what is wrong with this file
  */
-export async function preparePage(
+export async function preparePages(
   file: File,
-  maxBytes: number,
-): Promise<Blob | string> {
-  if (file.type === "application/pdf") {
-    return "Only photos can be read here for now. You can add a PDF to a recipe that is saved.";
-  }
-  return prepareScan(file, maxBytes);
+  { maxBytes, maxPages }: Limits,
+): Promise<Blob[] | string> {
+  if (isPdf(file)) return drawPdf(file, maxPages, SCAN_SIDE);
+  const picture = await shrink(file, SCAN_SIDE);
+  if (!picture) return CANNOT_OPEN;
+  return picture.size > maxBytes ? TOO_LARGE : [picture];
+}
+
+/**
+ * Makes an original ready to be kept. A PDF stays as it is, with its pages as
+ * pictures after it. One that is too large leaves only its pages, and one
+ * whose pages cannot be shown is kept by itself.
+ *
+ * @returns the files to send, or what is wrong with this one
+ */
+export async function prepareScans(
+  file: File,
+  limits: Limits,
+): Promise<Blob[] | string> {
+  const isKept = isPdf(file) && file.size <= limits.maxBytes;
+  // It takes one of the places itself.
+  const maxPages = limits.maxPages - (isKept ? 1 : 0);
+  const pages = await preparePages(file, { ...limits, maxPages });
+  if (!isKept) return pages;
+  return typeof pages === "string" ? [file] : [file, ...pages];
+}
+
+function isPdf(file: File): boolean {
+  return file.type === "application/pdf";
 }
 
 /**
@@ -60,13 +81,8 @@ export async function preparePhoto(
 }
 
 async function shrink(photo: Blob, longestSide: number): Promise<Blob | null> {
-  let picture: ImageBitmap;
-  try {
-    picture = await createImageBitmap(photo);
-  } catch {
-    // Not a photo, or of a kind that this browser does not know.
-    return null;
-  }
+  const picture = await openPicture(photo);
+  if (!picture) return null;
   const { width, height } = picture;
   const scale = Math.min(1, longestSide / Math.max(width, height));
   const canvas = document.createElement("canvas");

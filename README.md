@@ -25,7 +25,7 @@
 | **Export and restore** | A cookbook as one HTML file with [schema.org](https://schema.org/Recipe) data inside, or a zip file with its photos and scans |
 | **Hosting** | Vercel or Docker, Postgres or SQLite, chosen by settings |
 
-Planned: reading PDFs, search, and unit conversions. The [milestones](https://github.com/thedude459/smorgasbook/milestones) say what comes when.
+Planned: search, and unit conversions. The [milestones](https://github.com/thedude459/smorgasbook/milestones) say what comes when.
 
 ## Quick start
 
