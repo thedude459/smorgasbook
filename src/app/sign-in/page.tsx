@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { EmailField, PasswordField } from "../../ui/field";
+import { CodeFieldIfNeeded, EmailField, PasswordField } from "../../ui/field";
 import { Form } from "../../ui/form";
 import { Logo } from "../../ui/logo";
 import { JarLabel, Table } from "../../ui/table";
@@ -32,6 +32,7 @@ export default async function SignInPage({
         )}
         <EmailField />
         <PasswordField />
+        <CodeFieldIfNeeded />
       </Form>
       <p className="note">
         Forgot your password, or want to join? Ask the person who runs this site

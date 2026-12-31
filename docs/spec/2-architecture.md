@@ -53,7 +53,7 @@ Rules that keep them open to new services:
 | `READER` | `anthropic`, `openai-compatible` or `none` |
 | `READER_MODEL`, `READER_API_KEY`, `READER_BASE_URL` | Which model, and where it is. A local model needs no key, nor does Vercel AI Gateway on Vercel |
 | `READER_MAY_TRAIN` | `yes` to allow models whose makers learn from what they are sent. Without it, Vercel AI Gateway and OpenRouter are asked to use no such maker. Other services have no such switch |
-| `SETUP_CODE` | Creates the host's account, once, at `/setup`. At least 16 random characters. Remove it afterwards |
+| `SETUP_CODE` | Creates the host's account, once, at `/setup`. Also lets a host who lost their authenticator app back in, with their password. At least 16 random characters. Remove it afterwards |
 | `IMPORTS_PER_DAY` | How often each person may have photos read in a day, 20 without it |
 | `SITE_URL` | Used in invitation and share links. Must be `https://`, except on the host's own computer. Worked out on Vercel |
 | `BEHIND_PROXY` | `yes` if a proxy you trust sits in front and reports visitors' addresses. Always so on Vercel |
@@ -92,6 +92,7 @@ The host sees accounts, not other people's cookbooks. But whoever runs the datab
 
 - **Passwords** are hashed with scrypt, which is built into Node.js. We keep sign-in this small on purpose: no email or social sign-in means little to gain from a library with its own database needs.
 - **Sessions** are stored records, so removing someone or resetting a password ends their access at once. A session ends after 30 days without use, and after 90 days in any case. Signing in again ends the one the browser had.
+- **Codes from an app** (ACC-10) are a second step for the host, who can do the most harm; see [decision 11](../decisions/0011-codes-from-an-app.md). The password is always checked first. A new password does not turn them off.
 - **Invitation and reset links** hold a random secret, are stored only as a hash, work once and expire. Opening one does nothing until the form is sent, because messaging apps open links to preview them.
 - **Share links** also hold a long random secret, but can be shown again so people can re-send them. A recipe or cookbook has one link at most. Turning it off deletes it, and sharing again makes a different one. A guest sees only the recipe, not who added or changed it. Links are hidden from search engines, and the secret is not passed on to other sites. Removing someone from a family does not turn off its links, so the app reminds the owner to look at them.
 
@@ -131,6 +132,7 @@ The app has no preferred model. The host chooses one that can read images.
 | Record | Holds |
 |---|---|
 | **Person** | name, email, password hash, whether they are a host |
+| **Second step** | whose it is, the key shared with their app, when the last code was used, and hashes of the backup codes that are left |
 | **Family** | name; its members, each an owner or a member |
 | **Cookbook** | name, and the one person or family it belongs to |
 | **Recipe** | its cookbook, title, from_person, description, servings, prep_time, cook_time, ingredients, steps, notes, tags, unsure, its language and translations, which country's measures it uses, scans, the photo of the dish, who added it and last changed it, a version number, when it was deleted, and where it was copied from |
@@ -159,7 +161,7 @@ The kept "original" photo is the JPEG from step 1. A PDF that is kept stays unch
 ## Security
 
 - **On the way:** people reach the site only over HTTPS, and browsers are told to insist on it for two years. The connection to a database over a network is always encrypted, and the server's certificate is checked. The same holds for scan storage, and will for AI models. A database on the same computer, or with a one-word name such as `db`, as in Docker, may go without.
-- **Where it is kept:** passwords, sessions, and invitation and reset links are stored only as hashes. Share links are stored as they are, because they can be shown again; whoever could read them in the database could read the recipes there too. Recipes are readable to whoever runs the database, so their encryption is the job of the disk or service: Neon and Vercel always do it, and a host with their own server should use an encrypted disk, for backups too. The app does not encrypt recipes itself, because it would have to keep the key beside them, and losing the key would lose the recipes.
+- **Where it is kept:** passwords, sessions, and invitation and reset links are stored only as hashes. The key of an authenticator app is stored as it is, because codes are worked out from it; it is no use without the password. Share links are stored as they are, because they can be shown again; whoever could read them in the database could read the recipes there too. Recipes are readable to whoever runs the database, so their encryption is the job of the disk or service: Neon and Vercel always do it, and a host with their own server should use an encrypted disk, for backups too. The app does not encrypt recipes itself, because it would have to keep the key beside them, and losing the key would lose the recipes.
 - The access rule above is checked on the server for every request. Hiding a button is never the protection.
 - Scans are served through the app after that check. Their storage is never public: the app keeps nothing in a Vercel Blob store that is. Nothing keeps a copy that skips the check, so Next.js may not resize pictures.
 - What an uploaded file is, is decided by what is in it. A photo keeps only the parts that show the picture, and a PDF opens only as a download. The server never looks inside a PDF or HEIC file. The browser does, in a worker that can reach only this site.
@@ -168,6 +170,7 @@ The kept "original" photo is the JPEG from step 1. A PDF that is kept stays unch
 - Search engines and other bots are asked to stay away.
 - Keys and passwords live in the host's settings, never in the repository.
 - Each email address gets 10 tries to sign in per 15 minutes. So does the setup code. Someone could use this to keep a person from signing in for a while, but devices already signed in keep working.
+- Codes from an app get 10 tries a day, counted only after the right password, so that a stranger cannot use them up.
 - Opening an invitation, reset or share link is not counted. Nobody can guess one, and counting a try costs a write, which is more than the lookup it would save. Floods are for the host's network to stop, such as Vercel's firewall or a reverse proxy.
 - Each network address gets 50 tries, so a Docker host must say whether a trusted proxy is in front (`BEHIND_PROXY`). Otherwise a visitor could fake the address, so only the first limit applies.
 

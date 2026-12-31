@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { codeAt } from "../../src/core/accounts/authenticator";
 import {
   alertOn,
   expectGoodPage,
@@ -205,6 +206,52 @@ test("the host helps with a forgotten password (ACC-4)", async () => {
   await expectGoodPage(guestPage, "This link no longer works");
 });
 
+test("the host turns on codes from an app, and off again (ACC-10)", async ({
+  browser,
+}) => {
+  const codeIn = (steps: number) =>
+    codeAt(key, Math.floor(Date.now() / 30_000) + steps);
+  await page.goto("/account");
+  await page.getByRole("link", { name: "Turn on codes" }).click();
+  await expectGoodPage(page, "Codes from an app");
+  await expect(page.getByRole("img", { name: /QR code/ })).toBeVisible();
+  const backupCode = (await page.getByRole("listitem").allTextContents()).find(
+    (text) => /^[a-z2-7]{5}-[a-z2-7]{5}$/.test(text),
+  )!;
+  const key = await page.locator("input[name=key]").inputValue();
+
+  await page.getByLabel("Your password").fill(host.password);
+  await page.getByLabel(/^Code/).fill("not it");
+  await page.getByRole("button", { name: "Turn on codes" }).click();
+  await expect(alertOn(page)).toHaveText(/does not match/);
+  // What the app has must still be right after a mistake.
+  await expect(page.locator("input[name=key]")).toHaveValue(key);
+  await page.getByLabel(/^Code/).fill(codeIn(0));
+  await page.getByRole("button", { name: "Turn on codes" }).click();
+  await expect(page.getByText("You have 10 of 10 backup codes")).toBeVisible();
+
+  const phone = await (await browser.newContext()).newPage();
+  await phone.goto("/sign-in");
+  await signIn(phone, host);
+  const code = phone.getByLabel(/^Code/);
+  await expect(code).toBeFocused();
+  await expectGoodPage(phone, "Smorgasbook");
+  await code.fill("000000");
+  await phone.getByRole("button", { name: "Sign in" }).click();
+  await expect(alertOn(phone)).toHaveText(/code is not right/);
+  await code.fill(codeIn(1));
+  await phone.getByRole("button", { name: "Sign in" }).click();
+  await expect(heading(phone)).toHaveText("My cookbook");
+  await phone.context().close();
+
+  await page.getByRole("link", { name: "Turn codes off" }).click();
+  await expectGoodPage(page, "Codes from an app");
+  await page.getByLabel("Your password").fill(host.password);
+  await page.getByLabel(/^Code/).fill(backupCode);
+  await page.getByRole("button", { name: "Turn off codes" }).click();
+  await expect(page.getByRole("link", { name: "Turn on codes" })).toBeVisible();
+});
+
 test("someone deletes their account (ACC-6)", async () => {
   await guestPage.goto("/account");
   await guestPage.getByText("Delete my account").click();
@@ -220,6 +267,7 @@ test("someone deletes their account (ACC-6)", async () => {
 });
 
 test("the host removes an account, which ends access at once (ACC-6)", async () => {
+  await page.goto("/people");
   await page.getByRole("button", { name: "Invite someone" }).click();
   await guestPage.goto(await page.getByLabel("Link to pass on").inputValue());
   await fillAccount(guestPage, "Test Guest", guest);

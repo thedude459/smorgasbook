@@ -1,16 +1,19 @@
 import { AppError } from "../errors";
 import type { DataStore } from "../ports/data-store";
 
-const WINDOW_MINUTES = 15;
-
-/** What is being limited, and how many tries it gets in 15 minutes. */
+/** What is being limited, how many tries it gets, and in how long. */
 const LIMITS = {
   /** Stops many guesses at one person's password. */
-  email: 10,
+  email: { tries: 10, minutes: 15 },
   /** Stops one visitor guessing at many people's. A whole home may share it. */
-  address: 50,
+  address: { tries: 50, minutes: 15 },
   /** The setup code is needed once, so all visitors share one limit. */
-  setup: 10,
+  setup: { tries: 10, minutes: 15 },
+  /**
+   * Six digits are few, so a day has to pass. Only someone who knows the
+   * password gets this far, so a stranger cannot use it to lock a person out.
+   */
+  code: { tries: 10, minutes: 24 * 60 },
 };
 
 /**
@@ -25,12 +28,13 @@ export async function countAttempt(
   who: string,
   now: Date,
 ): Promise<void> {
-  const expiresAt = new Date(now.getTime() + WINDOW_MINUTES * 60_000);
+  const { tries, minutes } = LIMITS[kind];
+  const expiresAt = new Date(now.getTime() + minutes * 60_000);
   const count = await store.countUp(`${kind}:${who}`, now, expiresAt);
-  if (count > LIMITS[kind]) {
+  if (count > tries) {
     throw new AppError(
       "limit-reached",
-      `There were too many tries. Please wait ${WINDOW_MINUTES} minutes and try again.`,
+      `There were too many tries. Please wait ${minutes < 60 ? `${minutes} minutes` : "a day"} and try again.`,
     );
   }
 }

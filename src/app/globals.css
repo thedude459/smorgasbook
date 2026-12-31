@@ -968,6 +968,18 @@ summary {
   max-width: 18rem;
 }
 
+.app-code .qr-code {
+  max-width: 14rem;
+}
+
+.backup-codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.5rem 1rem;
+  padding: 0;
+  list-style: none;
+}
+
 /* Scans of the original */
 
 .originals {

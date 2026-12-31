@@ -39,6 +39,7 @@ Each requirement has an ID that tests and pull requests refer to.
 | ACC-7 | Change your password | It needs the current one, and signs out every other device |
 | ACC-8 | Sign out other devices | One button ends every sign-in but this one, for a lost phone. A device also has to sign in again after 30 days without use, and always after 90 |
 | ACC-9 | An unlocked phone is not enough to take over accounts | The host types their password again to make a reset link or remove someone |
+| ACC-10 | A stolen password is not enough to become the host | The host can turn on codes from an authenticator app. Signing in then takes a code too, which works once. Ten backup codes, or the setup code, let them back in without the app |
 | FAM-1 | Start a family | Any person can, and becomes its owner |
 | FAM-2 | Invite to a family | An owner's link lets a new or existing person join; it works once and expires after 7 days |
 | FAM-3 | Belong to several families | Each family's cookbook is separate |

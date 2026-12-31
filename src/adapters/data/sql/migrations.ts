@@ -274,6 +274,26 @@ const migrations: Record<string, Migration> = {
         .execute();
     },
   },
+  "0008_second_steps": {
+    async up(db: Kysely<unknown>) {
+      await db.schema
+        .createTable("second_steps")
+        .addColumn("person_id", "text", (c) =>
+          c.primaryKey().references("people.id").onDelete("cascade"),
+        )
+        .addColumn("key", "text", (c) => c.notNull())
+        .addColumn("last_step", "integer", (c) => c.notNull())
+        .execute();
+      await db.schema
+        .createTable("backup_codes")
+        .addColumn("person_id", "text", (c) =>
+          c.notNull().references("second_steps.person_id").onDelete("cascade"),
+        )
+        .addColumn("code_hash", "text", (c) => c.notNull())
+        .addPrimaryKeyConstraint("backup_codes_key", ["person_id", "code_hash"])
+        .execute();
+    },
+  },
 };
 
 /**

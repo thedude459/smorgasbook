@@ -6,12 +6,18 @@ import { parse } from "../parse";
 import type { DataStore, NewAccount } from "../ports/data-store";
 import { countAttempt, forgetAttempts } from "./attempts";
 import {
+  backupCodesOf,
+  findCodeStep,
+  looksLikeAuthenticatorKey,
+} from "./authenticator";
+import {
   hashPassword,
   newPasswordSchema,
   verifyPassword,
   type PasswordCost,
 } from "./password";
 import type { Person } from "./person";
+import { hashBackupCode, spendCode } from "./second-step";
 import {
   hashSecret,
   isSameSecret,
@@ -48,6 +54,14 @@ const newAccountSchema = z.object({
 
 /** What someone fills in to create their account. */
 export type NewAccountForm = z.input<typeof newAccountSchema>;
+
+/** What someone fills in to sign in. */
+export interface SignInForm {
+  email: string;
+  password: string;
+  /** The second step, or empty for someone who has none (ACC-10). */
+  code?: string;
+}
 
 /** Where a request comes from, or `null` if that cannot be trusted. */
 export type VisitorAddress = string | null;
@@ -142,13 +156,14 @@ export class Accounts {
   /**
    * Signs someone in (ACC-2), and slows down guessing (ACC-3).
    *
+   * @returns `needs-code` if the password is right, but the person also has to
+   * type a code (ACC-10)
    * @throws AppError that does not say whether the address has an account
    */
   async signIn(
-    email: string,
-    password: string,
+    { email, password, code = "" }: SignInForm,
     address: VisitorAddress,
-  ): Promise<Session> {
+  ): Promise<Session | "needs-code"> {
     const normalEmail = email.trim().toLowerCase().slice(0, 254);
     if (address !== null) {
       await countAttempt(this.store, "address", address, this.now());
@@ -161,6 +176,10 @@ export class Accounts {
         "invalid-input",
         "That email address or password is not right.",
       );
+    }
+    if (await this.store.findSecondStep(found.personId)) {
+      if (code.trim() === "") return "needs-code";
+      await this.spendCode(found.personId, code);
     }
     await forgetAttempts(this.store, "email", normalEmail);
     await this.store.clearExpired(this.now());
@@ -214,6 +233,59 @@ export class Accounts {
     await this.checkPassword(person, currentPassword);
     const { secret } = await this.addReset(person.id);
     await this.resetPassword(secret, password);
+  }
+
+  /**
+   * Asks for a code at every sign-in from now on, and signs out the host's
+   * other devices (ACC-10). Host only, because nobody could help them back in.
+   *
+   * @param setUp - with the `key` that is in the app now, and a `code` from it
+   * @param sessionSecret - of the device to keep
+   */
+  async turnOnSecondStep(
+    actor: Person | null,
+    setUp: { password: string; key: string; code: string },
+    sessionSecret: string,
+  ): Promise<void> {
+    const host = requireHost(actor);
+    const { password, key, code } = setUp;
+    await this.checkPassword(host, password);
+    const step = looksLikeAuthenticatorKey(key)
+      ? findCodeStep(key, code.replace(/\s/g, ""), this.now())
+      : null;
+    if (step === null) {
+      throw new AppError(
+        "invalid-input",
+        "That code does not match. Check that your phone shows the right time, and type the newest code.",
+      );
+    }
+    const isAdded = await this.store.addSecondStep({
+      personId: host.id,
+      key,
+      lastStep: step,
+      backupCodeHashes: backupCodesOf(key).map(hashBackupCode),
+    });
+    if (!isAdded) {
+      throw new AppError("invalid-input", "This is turned on already.");
+    }
+    await this.signOutOthers(host, sessionSecret);
+  }
+
+  /** Asks for the password alone again. Takes a code one last time. */
+  async turnOffSecondStep(
+    actor: Person | null,
+    { password, code }: { password: string; code: string },
+  ): Promise<void> {
+    const host = requireHost(actor);
+    await this.checkPassword(host, password);
+    await this.spendCode(host.id, code);
+    await this.store.removeSecondStep(host.id);
+  }
+
+  /** @returns how many backup codes are left, or `null` if it is off */
+  async countBackupCodes(actor: Person | null): Promise<number | null> {
+    const secondStep = await this.store.findSecondStep(requireHost(actor).id);
+    return secondStep?.backupCodesLeft ?? null;
   }
 
   /** Lists every account, for the host alone. Sorted by name. */
@@ -342,6 +414,12 @@ export class Accounts {
       throw new AppError("invalid-input", "Your password is not right.");
     }
     await forgetAttempts(this.store, "email", person.email);
+  }
+
+  private spendCode(personId: string, code: string): Promise<void> {
+    const { setupCode } = this.options;
+    const rules = { setupCode, now: this.now() };
+    return spendCode(this.store, { personId, code }, rules);
   }
 
   private async newAccount(

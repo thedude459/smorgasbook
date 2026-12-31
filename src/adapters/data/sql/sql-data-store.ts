@@ -7,6 +7,7 @@ import type {
   FamilyMembership,
   Invitation,
   NewAccount,
+  NewSecondStep,
   PersonToken,
   RecipeEdit,
   StoredSession,
@@ -175,6 +176,70 @@ export class SqlDataStore implements DataStore {
       .deleteFrom("sessions")
       .where("person_id", "=", personId)
       .where("token_hash", "!=", keepTokenHash)
+      .execute();
+  }
+
+  addSecondStep(secondStep: NewSecondStep): Promise<boolean> {
+    const { personId, key, lastStep, backupCodeHashes } = secondStep;
+    return this.transaction(async (tx) => {
+      const added = await tx
+        .insertInto("second_steps")
+        .values({ person_id: personId, key, last_step: lastStep })
+        .onConflict((c) => c.column("person_id").doNothing())
+        .returning("person_id")
+        .executeTakeFirst();
+      if (!added) return false;
+      const codes = backupCodeHashes.map((code_hash) => ({
+        person_id: personId,
+        code_hash,
+      }));
+      await tx.insertInto("backup_codes").values(codes).execute();
+      return true;
+    });
+  }
+
+  async findSecondStep(personId: string) {
+    const row = await this.db
+      .selectFrom("second_steps")
+      .select((eb) => [
+        "key",
+        eb
+          .selectFrom("backup_codes")
+          .whereRef("backup_codes.person_id", "=", "second_steps.person_id")
+          .select((codes) => codes.fn.countAll().as("count"))
+          .as("left"),
+      ])
+      .where("person_id", "=", personId)
+      .executeTakeFirst();
+    // Postgres gives counts as text.
+    return row ? { key: row.key, backupCodesLeft: Number(row.left) } : null;
+  }
+
+  async useCodeStep(personId: string, step: number): Promise<boolean> {
+    const row = await this.db
+      .updateTable("second_steps")
+      .set({ last_step: step })
+      .where("person_id", "=", personId)
+      .where("last_step", "<", step)
+      .returning("person_id")
+      .executeTakeFirst();
+    return row !== undefined;
+  }
+
+  async useBackupCode(personId: string, codeHash: string): Promise<boolean> {
+    const row = await this.db
+      .deleteFrom("backup_codes")
+      .where("person_id", "=", personId)
+      .where("code_hash", "=", codeHash)
+      .returning("person_id")
+      .executeTakeFirst();
+    return row !== undefined;
+  }
+
+  async removeSecondStep(personId: string): Promise<void> {
+    await this.db
+      .deleteFrom("second_steps")
+      .where("person_id", "=", personId)
       .execute();
   }
 

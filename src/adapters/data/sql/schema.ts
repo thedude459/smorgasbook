@@ -61,6 +61,9 @@ export interface Database {
     expires_at: string;
     ends_at: string;
   };
+  second_steps: { person_id: string; key: string; last_step: number };
+  /** Those that were not used yet. */
+  backup_codes: { person_id: string; code_hash: string };
   password_resets: {
     token_hash: string;
     person_id: string;

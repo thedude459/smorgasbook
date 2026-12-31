@@ -9,7 +9,7 @@ Settings are environment variables. On Vercel, they are in the project's setting
 |---|---|
 | `DATABASE_URL` | Where the recipes are kept: `postgres://…`, or `file:/data/cookbook.db` for a file. Vercel needs Postgres. The Docker image uses a file unless you say otherwise |
 | `SITE_URL` | The site's address, used in invitation links. It must start with `https://`, except on localhost. Vercel fills it in by itself |
-| `SETUP_CODE` | Creates the host's account at `/setup`, once. At least 16 random characters. Remove it afterwards |
+| `SETUP_CODE` | Creates the host's account at `/setup`, once. Also gets you back in [without your authenticator app](/smorgasbook/host/people/#lost-the-app). At least 16 random characters. Remove it afterwards |
 | `BEHIND_PROXY` | `yes` if a proxy that you trust reports visitors' addresses. This is always so on Vercel |
 
 ## Where scans are kept

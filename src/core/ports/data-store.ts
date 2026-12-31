@@ -46,6 +46,16 @@ export interface StoredSession extends PersonToken {
   endsAt: Date;
 }
 
+/** The codes someone types after their password (ACC-10). */
+export interface NewSecondStep {
+  personId: string;
+  /** Shared with their authenticator app, so it cannot be stored as a hash. */
+  key: string;
+  /** Of the last code that was used. Only later ones are right. */
+  lastStep: number;
+  backupCodeHashes: string[];
+}
+
 /** Someone in a family, and what they may do there. */
 export interface FamilyMember {
   person: Person;
@@ -108,8 +118,8 @@ export interface DataStore {
   findCredentials(email: string): Promise<Credentials | null>;
 
   /**
-   * Deletes an account with its personal cookbook, sessions, invitations and
-   * imports.
+   * Deletes an account with its personal cookbook, sessions, second step,
+   * invitations and imports.
    * Recipes the person added to a family's cookbook stay there.
    *
    * @returns `last-owner`, changing nothing, if a family would have no owner.
@@ -127,6 +137,22 @@ export interface DataStore {
   removeSession(tokenHash: string): Promise<void>;
   /** Ends all of a person's sessions but one. */
   removeOtherSessions(personId: string, keepTokenHash: string): Promise<void>;
+
+  /** @returns `false`, changing nothing, if the person has one already. */
+  addSecondStep(secondStep: NewSecondStep): Promise<boolean>;
+  findSecondStep(
+    personId: string,
+  ): Promise<{ key: string; backupCodesLeft: number } | null>;
+  /**
+   * Uses up the code of one step, and all before it.
+   *
+   * @returns `false` if that or a later one was used already.
+   */
+  useCodeStep(personId: string, step: number): Promise<boolean>;
+  /** @returns `false` if the code is unknown or was used already. */
+  useBackupCode(personId: string, codeHash: string): Promise<boolean>;
+  /** Removes it with its backup codes. Does nothing if there is none. */
+  removeSecondStep(personId: string): Promise<void>;
 
   /** Replaces any earlier reset for the same person. */
   addPasswordReset(reset: PersonToken): Promise<void>;

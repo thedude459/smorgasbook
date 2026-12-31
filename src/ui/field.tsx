@@ -1,11 +1,20 @@
 "use client";
 
-import { useId, type ComponentProps, type ReactNode } from "react";
-import { useMarks, useSent } from "./form-context";
+import {
+  useContext,
+  useId,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
+import { FormContext, useMarks, useSent } from "./form-context";
 
-interface Words {
-  label: string;
+interface Hint {
   hint?: string;
+}
+
+interface Words extends Hint {
+  label: string;
 }
 
 /** A labelled box to type in. */
@@ -158,6 +167,39 @@ export function NewPasswordField({ label = "New password" }) {
       minLength={12}
       maxLength={200}
       hint="At least 12 characters. Three or four words work well."
+    />
+  );
+}
+
+/** For a code from an authenticator app, or one that replaces it (ACC-10). */
+export function CodeField({ hint, ...input }: ComponentProps<"input"> & Hint) {
+  return (
+    <Field
+      label="Code"
+      name="code"
+      autoComplete="one-time-code"
+      autoCapitalize="none"
+      spellCheck={false}
+      maxLength={200}
+      hint={hint}
+      {...input}
+    />
+  );
+}
+
+/** Asks for a code only once the server says that this person needs one. */
+export function CodeFieldIfNeeded() {
+  const { needsCode } = useContext(FormContext);
+  // Stays after a wrong code, when the server says only what was wrong.
+  const [isShown, setIsShown] = useState(false);
+  if (needsCode && !isShown) setIsShown(true);
+  if (!isShown) return null;
+  return (
+    <CodeField
+      hint="From your authenticator app, or one of your backup codes."
+      // Not required, because someone may correct the email address instead.
+      required={false}
+      autoFocus
     />
   );
 }

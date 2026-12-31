@@ -4,6 +4,7 @@ import type {
   DataStore,
   Invitation,
   NewAccount,
+  NewSecondStep,
   PersonToken,
   RecipeEdit,
   StoredSession,
@@ -40,6 +41,8 @@ export class MemoryDataStore implements DataStore {
   private readonly cookbooks = new Map<string, Cookbook>();
   private readonly recipes = new Map<string, Recipe>();
   private readonly sessions = new Map<string, StoredSession>();
+  /** By person. */
+  private readonly secondSteps = new Map<string, NewSecondStep>();
   private readonly resets = new Map<string, PersonToken>();
   private readonly invitations = new Map<string, Invitation>();
   private readonly scans = new Map<string, Scan>();
@@ -91,6 +94,7 @@ export class MemoryDataStore implements DataStore {
       if (this.isLastOwner(familyId, personId)) return "last-owner";
     }
     this.accounts.delete(personId);
+    this.secondSteps.delete(personId);
     for (const members of this.members.values()) members.delete(personId);
     this.removeCookbookOf({ kind: "person", personId });
     removeWhere(this.sessions, (s) => s.personId === personId);
@@ -127,6 +131,38 @@ export class MemoryDataStore implements DataStore {
       this.sessions,
       (s) => s.personId === personId && s.tokenHash !== keepTokenHash,
     );
+  }
+
+  async addSecondStep(secondStep: NewSecondStep) {
+    this.requirePerson(secondStep.personId);
+    if (this.secondSteps.has(secondStep.personId)) return false;
+    this.secondSteps.set(secondStep.personId, structuredClone(secondStep));
+    return true;
+  }
+
+  async findSecondStep(personId: string) {
+    const found = this.secondSteps.get(personId);
+    if (!found) return null;
+    return { key: found.key, backupCodesLeft: found.backupCodeHashes.length };
+  }
+
+  async useCodeStep(personId: string, step: number) {
+    const found = this.secondSteps.get(personId);
+    if (!found || step <= found.lastStep) return false;
+    found.lastStep = step;
+    return true;
+  }
+
+  async useBackupCode(personId: string, codeHash: string) {
+    const codes = this.secondSteps.get(personId)?.backupCodeHashes ?? [];
+    const index = codes.indexOf(codeHash);
+    if (index < 0) return false;
+    codes.splice(index, 1);
+    return true;
+  }
+
+  async removeSecondStep(personId: string) {
+    this.secondSteps.delete(personId);
   }
 
   async addPasswordReset(reset: PersonToken) {
