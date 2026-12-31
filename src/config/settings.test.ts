@@ -305,3 +305,101 @@ describe("SCAN_STORE (HOST-3, HOST-6)", () => {
     expect(message).not.toContain("secret@");
   });
 });
+
+describe("READER (HOST-4, HOST-6)", () => {
+  const readerWith = (env: Record<string, string>) =>
+    readSettings({ ...valid, ...env }).reader;
+  const claude = {
+    READER: "anthropic",
+    READER_MODEL: "a-model",
+    READER_API_KEY: "hunter2",
+  };
+  const gateway = {
+    READER: "openai-compatible",
+    READER_MODEL: "maker/a-model",
+    READER_BASE_URL: "https://ai-gateway.vercel.sh/v1",
+  };
+
+  const vercel = { VERCEL: "1", DATABASE_URL: "postgres://localhost/cookbook" };
+
+  it("may be left out (IMP-9)", () => {
+    expect(readerWith({})).toBeNull();
+    expect(readerWith({ READER: "none", READER_MODEL: "x" })).toBeNull();
+  });
+
+  it("accepts Anthropic", () => {
+    expect(readerWith(claude)).toEqual({
+      kind: "anthropic",
+      model: "a-model",
+      apiKey: "hunter2",
+    });
+  });
+
+  it("accepts any OpenAI-compatible service, and asks it not to train", () => {
+    const READER_BASE_URL = "https://ai.example.com/v1";
+    const reader = { ...gateway, READER_BASE_URL, READER_API_KEY: "hunter2" };
+    expect(readerWith(reader)).toEqual({
+      kind: "openai-compatible",
+      model: "maker/a-model",
+      baseUrl: READER_BASE_URL,
+      apiKey: "hunter2",
+      mayTrain: false,
+    });
+    expect(readerWith({ ...reader, READER_MAY_TRAIN: "yes" })).toMatchObject({
+      mayTrain: true,
+    });
+  });
+
+  it.each(["localhost", "ollama", "host.docker.internal"])(
+    "needs no key for a model at %s (HOST-7)",
+    (host) => {
+      const READER_BASE_URL = `http://${host}:11434/v1`;
+      expect(readerWith({ ...gateway, READER_BASE_URL })).toMatchObject({
+        baseUrl: READER_BASE_URL,
+        apiKey: null,
+      });
+    },
+  );
+
+  it("needs no key on Vercel for its gateway, and prefers one if given", () => {
+    const onVercel = { ...gateway, ...vercel };
+    expect(readerWith(onVercel)).toMatchObject({
+      apiKey: { from: "vercel" },
+    });
+    expect(
+      readerWith({ ...onVercel, READER_API_KEY: "hunter2" }),
+    ).toMatchObject({ apiKey: "hunter2" });
+  });
+
+  it.each([
+    "https://ai.example.com/v1",
+    "https://ai-gateway.vercel.sh.example.com/v1",
+    "https://ai-gateway.vercel.sh:8443/v1",
+  ])("never shows %s the project's identity", (READER_BASE_URL) => {
+    const env = { ...gateway, ...vercel, READER_BASE_URL };
+    expect(problemWith(env)).toMatch(/^READER_API_KEY: is missing/);
+  });
+
+  it.each([
+    [{ READER: "claude" }, /^READER: must be anthropic, openai-compatible or/],
+    [{ ...claude, READER_MODEL: " " }, /^READER_MODEL: is missing/],
+    [{ ...claude, READER_API_KEY: "" }, /^READER_API_KEY: is missing/],
+    [
+      { ...claude, READER_BASE_URL: "https://ai.example.com" },
+      /^READER_BASE_URL: is only for READER=openai-compatible/,
+    ],
+    [{ ...gateway, READER_BASE_URL: "" }, /^READER_BASE_URL: is missing/],
+    [{ ...gateway, READER_BASE_URL: "ai" }, /^READER_BASE_URL: must be only/],
+    [
+      { ...gateway, READER_BASE_URL: "http://192.168.1.5:11434/v1" },
+      /^READER_BASE_URL: must start with https/,
+    ],
+    [gateway, /^READER_API_KEY: is missing/],
+    [
+      { ...gateway, READER_API_KEY: "x", READER_MAY_TRAIN: "maybe" },
+      /^READER_MAY_TRAIN: must be yes or no/,
+    ],
+  ])("explains what is wrong with %o", (env, message) => {
+    expect(problemWith(env)).toMatch(message);
+  });
+});

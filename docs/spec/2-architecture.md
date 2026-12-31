@@ -29,7 +29,7 @@ flowchart LR
 |---|---|
 | **Data store** | Keep people, families, cookbooks, recipes, links and sessions; list a cookbook's recipes and tags; check whether a scan is still used |
 | **Scan store** | Save, read, delete and list files under an id. It knows nothing about recipes, so the app checks access before it asks |
-| **Recipe reader** | Turn page images into recipes in our fixed structure |
+| **Recipe reader** | Put a question about page images to an AI model, and give back its answer. What is asked, and whether the answer can be used, is decided in `core/`, the same for every model |
 
 Rules that keep them open to new services:
 
@@ -51,7 +51,8 @@ Rules that keep them open to new services:
 | `BLOB_STORE_ID`, `BLOB_READ_WRITE_TOKEN` | Vercel fills these in. On Vercel, the first is enough |
 | `SCAN_BLOB_STORE_ID` | Which Blob store to use, if Vercel gave its settings other names. Only on Vercel |
 | `READER` | `anthropic`, `openai-compatible` or `none` |
-| `READER_MODEL`, `READER_API_KEY`, `READER_BASE_URL` | Which model, and where it is. A local model may need no key |
+| `READER_MODEL`, `READER_API_KEY`, `READER_BASE_URL` | Which model, and where it is. A local model needs no key, nor does Vercel AI Gateway on Vercel |
+| `READER_MAY_TRAIN` | `yes` to allow models whose makers learn from what they are sent. Without it, Vercel AI Gateway and OpenRouter are asked to use no such maker. Other services have no such switch |
 | `SETUP_CODE` | Creates the host's account, once, at `/setup`. At least 16 random characters. Remove it afterwards |
 | `IMPORTS_PER_DAY` | Imports allowed per person |
 | `SITE_URL` | Used in invitation and share links. Must be `https://`, except on the host's own computer. Worked out on Vercel |
@@ -99,7 +100,7 @@ The host sees accounts, not other people's cookbooks. But whoever runs the datab
 1. The browser turns every page into a JPEG of at most 2576 px on its long edge: photos, HEIC files and **each PDF page**. Many models accept images but not PDFs, so this lets one path serve all of them (IMP-1, IMP-2). It also means scans stay small.
 2. It uploads the pages to the app, one at a time. Vercel functions accept only about 4.5 MB per request, and a page is smaller. The app checks each one before it stores it. A PDF is also kept unchanged as the original. Those can be larger, so Vercel Blob and S3 will receive them directly, through a short-lived link. Until then, a PDF has 4 MB at most, and [its pages are not yet pictures](https://github.com/thedude459/smorgasbook/issues/98).
 3. The reader sends the pages to the chosen model and asks for our structure (IMP-3 to IMP-6).
-4. The reply is checked against a schema. If it does not fit, the model gets one chance to correct it, then the family sees a clear error. This matters most for smaller models.
+4. The reply is checked like anything a stranger sends: against a schema, and for sizes, invisible characters, and pages and lines that do not exist. If it does not fit, the model gets one chance to correct it, then the family sees a clear error. This matters most for smaller models.
 5. Each recipe is saved as a draft with its scans, and a person checks it (IMP-7).
 
 ## Estimates, suggestions and conversions
@@ -120,7 +121,7 @@ A translation is stored beside the original and never replaces it. It is made on
 The app has no preferred model. The host chooses one that can read images.
 
 - **Quality varies.** Expect free and small local models to misread more handwriting. Checking against the original is therefore required for every model.
-- **Free hosted models** often have tight rate limits, and some may use what you send for training. The README tells hosts to check the terms before sending family scans.
+- **Free hosted models** often have tight rate limits, and some may use what you send for training. The [website](../../website/src/content/docs/host/reader.md) tells hosts to check the terms before sending family scans. The demo site uses free models only, with made-up cards.
 - **Local models** keep scans at home, but need a capable computer and can be slow.
 - **PDF pages as images** lose the PDF's own text. If typed PDFs turn out to suffer, the text can be sent alongside the images.
 
@@ -146,6 +147,8 @@ The kept "original" photo is the JPEG from step 1. PDFs are kept unchanged.
 **Scans have records of their own**, one for each file and one for each recipe that has it. A file is written down before it is stored, so that none can be forgotten. When the cookbook is next used, or a scan, account or family is removed, the app looks for files that no recipe has. It first marks them, after which no recipe can get them again, and only then deletes them. A file added in the last hour is spared, because its recipe may still be on the way.
 
 **The photo of a dish** (BOOK-11) uses the same storage, cleaning and access rule. The browser sends two JPEGs: one of at most 1600 px for the recipe, and one of at most 320 px for lists, so that a long cookbook stays quick on a phone. The server does not resize pictures. Guests see the photo through any link that covers the recipe, because it shows the dish and not an old card.
+
+**Trying a model** before choosing it is done by `scripts/read-card.ts`, also on the host's own computer. It asks the same question as the app, and saves nothing.
 
 **Moving a site's scans** is done by `scripts/copy-scans.ts` on the host's own computer (HOST-9). It uses the same adapters and settings as the app, so it works with every storage the app does. It is not a page in the app, because the host may not see other people's scans there, and a whole site is more than one request can carry.
 

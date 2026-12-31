@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { cleanText } from "../clean-text";
+import { cleanText } from "../clean-text.ts";
 import type { RecipeContent } from "./recipe";
 
 /**
@@ -26,7 +26,7 @@ export const recipeLanguages = [
 ] as const;
 
 /** The most ingredients, and the most steps, in one recipe (BOOK-16). */
-const MAX_ROWS = 300;
+export const MAX_ROWS = 300;
 
 /** Checks a new recipe. See {@link recipeFormFor}. */
 export const recipeFormSchema = recipeFormFor(null);
@@ -79,14 +79,16 @@ export function toRecipeForm(content: RecipeContent): RecipeForm {
   };
 }
 
-function line(name: string) {
+/** One line of text, without what a reader cannot see. */
+export function line(name: string) {
   return z
     .string()
     .transform((value) => cleanText(value).replaceAll("\n", " ").trim())
     .pipe(z.string().max(200, tooLong(name, 200)));
 }
 
-function text(name: string) {
+/** Text that can have several lines, without what a reader cannot see. */
+export function text(name: string) {
   return z
     .string()
     .transform((value) => cleanText(value).trim())

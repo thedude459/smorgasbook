@@ -1,4 +1,4 @@
-import { AppError } from "../errors";
+import { AppError } from "../errors.ts";
 
 /** The kinds of file a scan can be. */
 export type ScanType = "image/jpeg" | "application/pdf";
