@@ -14,6 +14,8 @@ Whether the site can read photos is up to the person who runs it. If it cannot, 
 3. If you have more than one cookbook, choose where it goes.
 4. Press **Read it**.
 
+![The page to read an old card, with a photo of one and the cookbook it goes in](../../../assets/old-card.png)
+
 The page says which service reads the photos before you send them. Rather not? Press **Write it yourself**, and they go nowhere else.
 
 Reading takes up to a few minutes. You can close the page. The recipe waits for you in the cookbook, under **Waiting for you**. Nobody else sees it until you save it, not even your family.
@@ -25,6 +27,8 @@ Reading takes up to a few minutes. You can close the page. The recipe waits for 
 1. Look at the yellow box first. It shows what was hard to read, enlarged, with the likely readings. Choose the right one, or write it yourself.
 2. Compare the rest with the card, above all the amounts. A model can misread something and not notice.
 3. Press **Save recipe**.
+
+![A photo of a handwritten card, and below it a smudged amount with two readings to choose from](../../../assets/check-card.png)
 
 You can save before everything is checked. What is left stays marked as hard to read, also for others, until someone edits the recipe and chooses.
 

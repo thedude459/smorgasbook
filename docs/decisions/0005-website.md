@@ -17,5 +17,5 @@ A static website in `website/`, built with [Starlight](https://starlight.astro.b
 ## Consequences
 
 - A change to what people see also changes the website, in the same pull request.
-- Screenshots are taken by hand with made-up recipes, and have to be renewed when a page changes.
+- `npm run pictures` takes the screenshots, with made-up recipes. Run it when a page in them changes.
 - `overrides` in `website/package.json` replace vulnerable packages that Astro's SVG optimiser still asks for. Remove them when `svgo` has moved on.

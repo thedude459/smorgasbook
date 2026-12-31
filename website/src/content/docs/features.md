@@ -28,6 +28,8 @@ description: What Smorgasbook does today, and what is planned.
 - Add both sides of a card, or several recipes at once.
 - The person who runs the site chooses the model, also one on their own computer. Without one, you write the recipe beside the photo.
 
+![A photo of a handwritten card, and below it a smudged amount with two readings to choose from](../../assets/check-card.png)
+
 ### Families
 
 - Everyone has a private cookbook, and can be in several families.
