@@ -7,7 +7,7 @@
 
 **An open source, self-hosted family cookbook.** People keep a private cookbook each, and families build shared ones together. It runs on Vercel or in Docker, on Postgres or SQLite.
 
-**[Website: features, how-to and hosting guides](https://thedude459.github.io/smorgasbook/)**
+**[Look inside a sample cookbook](https://smorgasbook.vercel.app/shared/eLl-xb34mh7V-FhYs-qRCFVC_la_s_qIZyZPdvyfNW8)**, or read the **[website](https://thedude459.github.io/smorgasbook/)** for features, how-to and hosting guides.
 
 <img src="website/src/assets/cookbook.png" width="400" alt="A family's cookbook, with a plate for each person whose recipes are in it">
 

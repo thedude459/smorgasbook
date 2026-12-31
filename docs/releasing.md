@@ -57,7 +57,7 @@ Before merging the release pull request:
 After Publish and Website have finished:
 
 - [ ] The [release](https://github.com/thedude459/smorgasbook/releases) shows the notes, and its links work
-- [ ] The [demo](https://smorgasbook.vercel.app/) runs the new version, and you can sign in
+- [ ] The [demo](https://smorgasbook.vercel.app/) runs the new version, you can sign in, and its [sample cookbook](https://smorgasbook.vercel.app/shared/eLl-xb34mh7V-FhYs-qRCFVC_la_s_qIZyZPdvyfNW8) opens without an account. If that link ever changes, replace it here, in the README and on the website
 - [ ] The milestone is closed
 
 ## If a release is bad

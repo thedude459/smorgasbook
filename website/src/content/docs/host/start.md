@@ -14,7 +14,7 @@ Every family runs its own Smorgasbook. The **host** is the person who sets it up
 | **Recipes are kept** | In a Postgres database at Neon | In one file on your own disk |
 | **Updates** | Press a button on GitHub | Run two commands |
 
-Not sure? You can [try it on your own computer](/smorgasbook/host/docker/#only-try-it-out) with one command.
+Not sure? [Look inside a sample cookbook](https://smorgasbook.vercel.app/shared/eLl-xb34mh7V-FhYs-qRCFVC_la_s_qIZyZPdvyfNW8), as a guest with a link sees it. Or [try it on your own computer](/smorgasbook/host/docker/#only-try-it-out) with one command.
 
 ## What you take on
 
