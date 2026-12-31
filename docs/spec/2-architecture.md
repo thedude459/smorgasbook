@@ -168,6 +168,7 @@ The kept "original" photo is the JPEG from step 1. A PDF that is kept stays unch
 - Search engines and other bots are asked to stay away.
 - Keys and passwords live in the host's settings, never in the repository.
 - Each email address gets 10 tries to sign in per 15 minutes. So does the setup code. Someone could use this to keep a person from signing in for a while, but devices already signed in keep working.
+- Opening an invitation, reset or share link is not counted. Nobody can guess one, and counting a try costs a write, which is more than the lookup it would save. Floods are for the host's network to stop, such as Vercel's firewall or a reverse proxy.
 - Each network address gets 50 tries, so a Docker host must say whether a trusted proxy is in front (`BEHIND_PROXY`). Otherwise a visitor could fake the address, so only the first limit applies.
 
 ## Hosting on Vercel Hobby

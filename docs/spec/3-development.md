@@ -176,7 +176,7 @@ We follow the [OWASP ASVS](https://owasp.org/www-project-application-security-ve
 | Harmful uploads | Check size and real content, not the file name. Never trust or run a file |
 | Harmful restore files | Only owners restore. Limit the size and the number of recipes, and check each one like the recipe form does. Once files are archives: limit unpacked size and file count, and refuse paths that point outside |
 | Tricks inside a scan | The AI model has no tools and no access to data. Its answer is checked like any other input |
-| Guessing | Limits on sign-in, invitations, resets, share links and imports |
+| Guessing | Limits on what people choose or could guess: passwords and the setup code. Sessions, invitations, resets and share links need none, because each holds 256 random bits. One that has the wrong form is refused before the database is asked |
 | Bots and floods | Visitors who are not signed in do not reach the database, storage or an AI model just by opening a page. A test checks every page. Exceptions are listed there with a reason |
 | Leaked secrets | Only in settings, never in code, logs, error messages or pages. The app refuses weak ones at start |
 | Risky dependencies | Lock file, checked signatures, Dependabot, and GitHub Actions pinned to exact versions |

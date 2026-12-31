@@ -15,7 +15,7 @@ You now have a cookbook of your own. If a family invited you, its cookbook is th
 
 **Do you have an account already?** Press **I have an account already** on the invitation and sign in. Then press **Join this family**.
 
-**Does the page say that the invitation no longer works?** It was used or has expired. Ask for a new one.
+**Does the page say that the invitation no longer works?** It was used, has expired, or part of the link is missing. Try copying the whole link, or ask for a new one.
 
 ## Forgot your password
 

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireFamily, requireSignedIn } from "../access";
 import type { OneTimeLink } from "../accounts/accounts";
 import type { Person } from "../accounts/person";
-import { hashSecret, newSecret } from "../accounts/secrets";
+import { hashSecret, looksLikeSecret, newSecret } from "../accounts/secrets";
 import { AppError } from "../errors";
 import { parse } from "../parse";
 import type { DataStore, FamilyMember } from "../ports/data-store";
@@ -102,6 +102,7 @@ export class Families {
   async findInvitation(
     secret: string,
   ): Promise<{ family: Family | null } | null> {
+    if (!looksLikeSecret(secret)) return null;
     const hash = hashSecret(secret);
     const invitation = await this.store.findInvitation(hash, this.now());
     if (!invitation) return null;

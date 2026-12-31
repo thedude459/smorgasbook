@@ -4,8 +4,8 @@ import { findPaths } from "./helpers";
 /** Pages that may use the database before anyone signs in, and why. */
 const exceptions: Record<string, string> = {
   "/setup": "Linked only while the site is new",
-  "/join/[secret]": "Has to look up the invitation",
-  "/reset/[secret]": "Has to look up the reset link",
+  "/join/[secret]": "Has to look up the invitation, if it could be one",
+  "/reset/[secret]": "Has to look up the reset link, if it could be one",
   "/shared/[secret]": "Has to look up the share link, if it could be one",
   "/shared/[secret]/recipes/[recipeId]":
     "Has to look up the share link, if it could be one",
@@ -66,6 +66,28 @@ test("a share link that cannot be one costs nothing", async ({ page }) => {
   // A scan has no page of its own to say so.
   const scan = "/shared/made-up/recipes/made-up/scans/made-up";
   expect((await page.request.get(scan)).status()).toBe(404);
+});
+
+test("an invitation or reset link that cannot be one costs nothing", async ({
+  page,
+}) => {
+  for (const path of ["/join/made-up", "/reset/made-up"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading")).toHaveText(/no longer works/);
+    await expect(page.getByText("part of it is missing")).toBeVisible();
+  }
+});
+
+test("a made-up session costs nothing", async ({ page, baseURL }) => {
+  const cookie = { name: "session", url: baseURL! };
+  await page.context().addCookies([{ ...cookie, value: "made-up" }]);
+  await page.goto("/");
+  await expect(page).toHaveURL("/sign-in");
+  // One that could be real has to be looked up. So the name above is right.
+  const value = "x".repeat(43);
+  await page.context().addCookies([{ ...cookie, value }]);
+  await page.goto("/");
+  await expect(page.locator("p[role=alert]")).toHaveText(unreachable);
 });
 
 test("signing in says when the database is unreachable", async ({ page }) => {

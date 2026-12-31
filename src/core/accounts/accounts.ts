@@ -12,7 +12,12 @@ import {
   type PasswordCost,
 } from "./password";
 import type { Person } from "./person";
-import { hashSecret, isSameSecret, newSecret } from "./secrets";
+import {
+  hashSecret,
+  isSameSecret,
+  looksLikeSecret,
+  newSecret,
+} from "./secrets";
 
 const DAY_MS = 24 * 60 * 60_000;
 /** A session ends after this long, or sooner if nobody uses it. */
@@ -106,6 +111,7 @@ export class Accounts {
 
   /** @returns whether an invitation can still be used (ACC-1) */
   async isInvitationOpen(secret: string): Promise<boolean> {
+    if (!looksLikeSecret(secret)) return false;
     const hash = hashSecret(secret);
     return (await this.store.findInvitation(hash, this.now())) !== null;
   }
@@ -248,6 +254,7 @@ export class Accounts {
 
   /** @returns whether a reset link can still be used (ACC-4) */
   async isResetOpen(secret: string): Promise<boolean> {
+    if (!looksLikeSecret(secret)) return false;
     const hash = hashSecret(secret);
     return (await this.store.findPasswordReset(hash, this.now())) !== null;
   }
@@ -262,7 +269,9 @@ export class Accounts {
   async resetPassword(secret: string, newPassword: string): Promise<Person> {
     const password = parse(newPasswordSchema, newPassword);
     const hash = hashSecret(secret);
-    const reset = await this.store.findPasswordReset(hash, this.now());
+    const reset = looksLikeSecret(secret)
+      ? await this.store.findPasswordReset(hash, this.now())
+      : null;
     const done =
       reset !== null &&
       (await this.store.resetPassword(
