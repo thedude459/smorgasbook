@@ -16,7 +16,7 @@ For the maintainer. [Release Please](https://github.com/googleapis/release-pleas
 
 The changelog lists every change, in the words of our pull requests. The notes say what matters to someone who runs a copy or builds on it, with what they must do first. That order comes from [how to write release notes](https://drewdevault.com/2021/05/19/How-to-write-release-notes.html).
 
-1. Copy [the template](releases/template.md) to `docs/releases/X.Y.Z.md`, with the version from the release pull request. [0.2.0](releases/0.2.0.md) is an example.
+1. Copy [the template](releases/template.md) to `docs/releases/X.Y.Z.md`, with the version from the release pull request. [0.3.0](releases/0.3.0.md) is an example.
 2. Fill it in. To find what a host must do, compare with the last release: `git diff vA.B.C origin/main -- src/config docker src/adapters/data/sql/migrations.ts`. After a new migration, an older version refuses to open the database.
 3. Take known problems from the open issues, but never a security problem that is not public yet.
 4. For a new minor version, also [keep a database](#keep-a-database-of-the-release) of it.

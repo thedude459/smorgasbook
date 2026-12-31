@@ -1,0 +1,320 @@
+{
+  "people": [
+    {
+      "person": {
+        "id": "host",
+        "name": "Test host",
+        "email": "host@example.com",
+        "isHost": true,
+        "createdAt": "2026-03-01T12:00:00.000Z"
+      },
+      "credentials": {
+        "personId": "host",
+        "passwordHash": "made-up hash of host"
+      },
+      "families": [
+        {
+          "family": {
+            "id": "family",
+            "name": "The Test family",
+            "createdAt": "2026-03-01T12:00:00.000Z"
+          },
+          "role": "owner"
+        }
+      ],
+      "cookbook": {
+        "id": "host-book",
+        "name": "The book of host",
+        "owner": {
+          "kind": "person",
+          "personId": "host"
+        }
+      }
+    },
+    {
+      "person": {
+        "id": "member",
+        "name": "Test member",
+        "email": "member@example.com",
+        "isHost": false,
+        "createdAt": "2026-03-01T12:00:00.000Z"
+      },
+      "credentials": {
+        "personId": "member",
+        "passwordHash": "made-up hash of member"
+      },
+      "families": [
+        {
+          "family": {
+            "id": "family",
+            "name": "The Test family",
+            "createdAt": "2026-03-01T12:00:00.000Z"
+          },
+          "role": "member"
+        }
+      ],
+      "cookbook": {
+        "id": "member-book",
+        "name": "The book of member",
+        "owner": {
+          "kind": "person",
+          "personId": "member"
+        }
+      }
+    }
+  ],
+  "cookbooks": [
+    {
+      "cookbook": {
+        "id": "host-book",
+        "name": "The book of host",
+        "owner": {
+          "kind": "person",
+          "personId": "host"
+        }
+      },
+      "recipes": [],
+      "deleted": [],
+      "shareLinks": []
+    },
+    {
+      "cookbook": {
+        "id": "member-book",
+        "name": "The book of member",
+        "owner": {
+          "kind": "person",
+          "personId": "member"
+        }
+      },
+      "recipes": [
+        {
+          "id": "copy",
+          "cookbookId": "member-book",
+          "content": {
+            "title": "Crème d'Ærtesuppe 🥣",
+            "fromPerson": "Grandma Test",
+            "description": "She called it \"the good one\".\nWe never asked why; 100% true.",
+            "servings": "4 to 6",
+            "prepTime": "a while",
+            "cookTime": "until done",
+            "ingredients": [
+              "# For the soup",
+              "1½ cups peas",
+              "a pinch of salt"
+            ],
+            "steps": [
+              "Soak\\rinse the peas.",
+              "Cook them."
+            ],
+            "notes": "Better the next day",
+            "tags": [
+              "soup",
+              "winter"
+            ],
+            "language": "sv"
+          },
+          "scans": [],
+          "addedBy": "member",
+          "addedAt": "2026-03-01T12:00:00.000Z",
+          "changedBy": "host",
+          "changedAt": "2026-03-01T12:00:00.000Z",
+          "version": 3,
+          "deletedAt": null,
+          "copiedFrom": "soup",
+          "photo": null
+        }
+      ],
+      "deleted": [],
+      "shareLinks": []
+    },
+    {
+      "cookbook": {
+        "id": "family-book",
+        "name": "The Test cookbook",
+        "owner": {
+          "kind": "family",
+          "familyId": "family"
+        }
+      },
+      "recipes": [
+        {
+          "id": "plain",
+          "cookbookId": "family-book",
+          "content": {
+            "title": "Only a title",
+            "fromPerson": "",
+            "description": "",
+            "servings": "",
+            "prepTime": "",
+            "cookTime": "",
+            "ingredients": [],
+            "steps": [],
+            "notes": "",
+            "tags": [],
+            "language": ""
+          },
+          "scans": [],
+          "addedBy": "member",
+          "addedAt": "2026-03-01T12:00:00.000Z",
+          "changedBy": "host",
+          "changedAt": "2026-03-01T12:00:00.000Z",
+          "version": 1,
+          "deletedAt": null,
+          "copiedFrom": null,
+          "photo": null
+        },
+        {
+          "id": "soup",
+          "cookbookId": "family-book",
+          "content": {
+            "title": "Crème d'Ærtesuppe 🥣",
+            "fromPerson": "Grandma Test",
+            "description": "She called it \"the good one\".\nWe never asked why; 100% true.",
+            "servings": "4 to 6",
+            "prepTime": "a while",
+            "cookTime": "until done",
+            "ingredients": [
+              "# For the soup",
+              "1½ cups peas",
+              "a pinch of salt"
+            ],
+            "steps": [
+              "Soak\\rinse the peas.",
+              "Cook them."
+            ],
+            "notes": "Better the next day",
+            "tags": [
+              "soup",
+              "winter"
+            ],
+            "language": "sv"
+          },
+          "scans": [
+            {
+              "id": "back",
+              "type": "application/pdf",
+              "addedAt": "2026-03-01T12:00:00.000Z",
+              "hash": "hash of back"
+            },
+            {
+              "id": "front",
+              "type": "image/jpeg",
+              "addedAt": "2026-03-01T12:00:00.000Z",
+              "hash": "hash of front"
+            }
+          ],
+          "addedBy": "member",
+          "addedAt": "2026-03-01T12:00:00.000Z",
+          "changedBy": "host",
+          "changedAt": "2026-03-01T12:00:00.000Z",
+          "version": 3,
+          "deletedAt": null,
+          "copiedFrom": null,
+          "photo": {
+            "id": "photo",
+            "smallId": "small"
+          }
+        }
+      ],
+      "deleted": [
+        {
+          "id": "deleted",
+          "cookbookId": "family-book",
+          "content": {
+            "title": "Only a title",
+            "fromPerson": "",
+            "description": "",
+            "servings": "",
+            "prepTime": "",
+            "cookTime": "",
+            "ingredients": [],
+            "steps": [],
+            "notes": "",
+            "tags": [],
+            "language": ""
+          },
+          "scans": [],
+          "addedBy": "member",
+          "addedAt": "2026-03-01T12:00:00.000Z",
+          "changedBy": "host",
+          "changedAt": "2026-03-01T12:00:00.000Z",
+          "version": 3,
+          "deletedAt": "2026-03-01T12:00:00.000Z",
+          "copiedFrom": null,
+          "photo": null
+        }
+      ],
+      "shareLinks": [
+        {
+          "secret": "made-up secret null",
+          "cookbookId": "family-book",
+          "recipeId": null,
+          "showsScans": false,
+          "createdBy": "host",
+          "createdAt": "2026-03-01T12:00:00.000Z"
+        },
+        {
+          "secret": "made-up secret soup",
+          "cookbookId": "family-book",
+          "recipeId": "soup",
+          "showsScans": true,
+          "createdBy": "host",
+          "createdAt": "2026-03-01T12:00:00.000Z"
+        }
+      ]
+    }
+  ],
+  "members": [
+    {
+      "person": {
+        "id": "host",
+        "name": "Test host",
+        "email": "host@example.com",
+        "isHost": true,
+        "createdAt": "2026-03-01T12:00:00.000Z"
+      },
+      "role": "owner"
+    },
+    {
+      "person": {
+        "id": "member",
+        "name": "Test member",
+        "email": "member@example.com",
+        "isHost": false,
+        "createdAt": "2026-03-01T12:00:00.000Z"
+      },
+      "role": "member"
+    }
+  ],
+  "session": {
+    "person": {
+      "id": "member",
+      "name": "Test member",
+      "email": "member@example.com",
+      "isHost": false,
+      "createdAt": "2026-03-01T12:00:00.000Z"
+    },
+    "session": {
+      "tokenHash": "session",
+      "personId": "member",
+      "expiresAt": "2099-01-01T00:00:00.000Z",
+      "endsAt": "2099-01-01T00:00:00.000Z"
+    }
+  },
+  "passwordReset": {
+    "tokenHash": "reset",
+    "personId": "member",
+    "expiresAt": "2099-01-01T00:00:00.000Z"
+  },
+  "invitation": {
+    "tokenHash": "not used yet",
+    "familyId": "family",
+    "createdBy": "host",
+    "expiresAt": "2099-01-01T00:00:00.000Z"
+  },
+  "count": 1,
+  "discardedScans": [
+    "unused"
+  ],
+  "isSetUp": true
+}
