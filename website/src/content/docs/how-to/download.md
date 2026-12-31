@@ -20,6 +20,10 @@ If any recipe has a photo of the dish or [scans of the original](/smorgasbook/ho
 
 Wait until the download is complete. If it breaks off, your browser says so, and that file is of no use.
 
+### A very large cookbook
+
+A cookbook with very many photos or long texts comes in parts. You then see a button for each, such as **Download part 1**. Download them all. Each part holds some of the recipes, with their photos and PDFs, and opens by itself.
+
 Do this now and then, and before anything you cannot undo.
 
 ## Restore a cookbook
@@ -31,5 +35,7 @@ Do this now and then, and before anything you cannot undo.
 The recipes are added to what is there. Nothing is replaced, and a recipe that says exactly the same is not added twice.
 
 A zip file goes in as it is, without unpacking. If your Mac unpacked it by itself, compress the folder again. Keep the page open until it says how many photos and PDFs were restored. If that breaks off, choose the same file again: it adds only what is missing. A recipe that has a photo of the dish keeps the one it has. One person can add 1,000 photos and PDFs a day, so a very large cookbook can take more than one.
+
+If the cookbook came in parts, restore them one after the other, in any order.
 
 To try it, save the [sample cookbook](/smorgasbook/sample-cookbook.html) on your computer and restore it into your own cookbook.

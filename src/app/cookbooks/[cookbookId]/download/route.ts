@@ -1,18 +1,37 @@
+import { notFound, redirect } from "next/navigation";
 import { openSite } from "../../../../config/site";
 import { isAppError } from "../../../../core/errors";
+import { downloadPartSchema } from "../../../../core/recipes/download-parts";
 import { forPage, getSignedIn } from "../../../visitor";
 import { writeZip } from "./write-zip";
 
-/** Sends the whole cookbook as one file, a zip if it has scans (BOOK-8). */
+/**
+ * Sends a cookbook as one file, a zip if it has scans (BOOK-8). If it is too
+ * large for that, the page to download it says which parts to ask for.
+ */
 export async function GET(
-  _: Request,
+  request: Request,
   { params }: RouteContext<"/cookbooks/[cookbookId]/download">,
 ): Promise<Response> {
   const person = await getSignedIn();
   const { cookbookId } = await params;
   const { cookbooks, scans: keeper } = await openSite();
+  const withScans = keeper !== null;
+  const asked = new URL(request.url).searchParams;
+  if (asked.size === 0) {
+    const { parts } = await forPage(() =>
+      cookbooks.planDownload(person, cookbookId, withScans),
+    );
+    if (parts.length > 1) redirect(`/cookbooks/${cookbookId}/backup`);
+  }
+  const part = downloadPartSchema.safeParse({
+    number: 1,
+    count: 1,
+    ...Object.fromEntries(asked),
+  });
+  if (!part.success) notFound();
   const { name, file, scans } = await forPage(() =>
-    cookbooks.download(person, cookbookId, keeper !== null),
+    cookbooks.download(person, cookbookId, withScans, part.data),
   );
   const today = new Date().toISOString().slice(0, 10);
   // Only letters and digits, which are safe in a header and a file name.

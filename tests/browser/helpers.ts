@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { globSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import {
@@ -160,7 +161,8 @@ export async function openAsNewPerson(
 
   const page = await (await browser.newContext()).newPage();
   await page.goto(link);
-  const email = `${name.toLowerCase().replaceAll(" ", "-")}@example.com`;
+  // Two stories may pick the same name.
+  const email = `${randomUUID()}@example.com`;
   await fillAccount(page, name, { email, password: `${name} password` });
   await page.getByRole("button", { name: "Create your account" }).click();
   await expect(heading(page)).toHaveText("My cookbook");

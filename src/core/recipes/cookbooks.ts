@@ -12,6 +12,11 @@ import {
   writeCookbookFile,
   type ScanFile,
 } from "./cookbook-file";
+import {
+  isInPart,
+  splitForDownload,
+  type DownloadPart,
+} from "./download-parts";
 import { settleDoubts, type DoubtAnswers } from "./doubt";
 import { newRecipe, requireRoom } from "./new-recipe";
 import type { Recipe, RecipeContent } from "./recipe";
@@ -286,23 +291,54 @@ export class Cookbooks {
   }
 
   /**
-   * Writes the whole cookbook as one file (BOOK-8). Owners only.
+   * Says in which parts a cookbook is downloaded (BOOK-8). Owners only.
    *
    * @param withScans - whether the scans can go beside it
+   * @returns a single part for all but large cookbooks
+   */
+  async planDownload(
+    actor: Person | null,
+    cookbookId: string,
+    withScans: boolean,
+  ): Promise<{ name: string; parts: DownloadPart[] }> {
+    const { name } = await this.openAsOwner(actor, cookbookId);
+    const recipes = await this.listForDownload(cookbookId, withScans);
+    return { name, parts: splitForDownload(recipes) };
+  }
+
+  /**
+   * Writes a part of a cookbook as one file (BOOK-8). Owners only.
+   *
+   * @param withScans - whether the scans can go beside it
+   * @param part - from `planDownload`
    * @returns also which scans those are, and where they go
    */
   async download(
     actor: Person | null,
     cookbookId: string,
     withScans: boolean,
+    part: DownloadPart,
   ): Promise<{ name: string; file: string; scans: ScanFile[] }> {
-    const { name } = await this.openAsOwner(actor, cookbookId);
-    const all = await this.listByTitle(cookbookId);
-    const recipes = withScans
-      ? all
-      : all.map((recipe) => ({ ...recipe, scans: [], photo: null }));
+    const cookbook = await this.openAsOwner(actor, cookbookId);
+    const all = await this.listForDownload(cookbookId, withScans);
+    const recipes = all.filter((recipe) => isInPart(recipe, part));
+    const { number, count } = part;
+    const name =
+      count > 1
+        ? `${cookbook.name}, part ${number} of ${count}`
+        : cookbook.name;
     const file = writeCookbookFile(name, recipes);
     return { name, file, scans: listScanFiles(recipes) };
+  }
+
+  private async listForDownload(
+    cookbookId: string,
+    withScans: boolean,
+  ): Promise<Recipe[]> {
+    const recipes = await this.listByTitle(cookbookId);
+    return withScans
+      ? recipes
+      : recipes.map((recipe) => ({ ...recipe, scans: [], photo: null }));
   }
 
   /**

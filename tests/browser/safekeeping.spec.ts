@@ -112,6 +112,51 @@ test("the largest file allowed gets through", async () => {
   await expect(page.getByText("Already here: 1.")).toBeVisible();
 });
 
+test("a large cookbook comes in parts (BOOK-8)", async ({ browser }) => {
+  const page = await openAsNewPerson(browser, "Test Collector");
+  watchForProblems(page, problems);
+  // Only the data, so that it is small enough to restore. Its download has the
+  // page as well.
+  const recipes = Array.from({ length: 130 }, (_, i) => ({
+    name: `Test long story ${i}`,
+    comment: { text: "x".repeat(20_000) },
+  }));
+  const data = JSON.stringify({ "@graph": recipes });
+  await chooseFromMenu(page, "Download or restore");
+  await page.getByLabel("The downloaded file").setInputFiles({
+    name: "cookbook.html",
+    mimeType: "text/html",
+    buffer: Buffer.from(
+      `<script type="application/ld+json" id="smorgasbook-1">${data}</script>`,
+    ),
+  });
+  await page.getByRole("button", { name: "Restore from this file" }).click();
+  await expect(page.getByText("Recipes added: 130.")).toBeVisible();
+
+  // The other links to a download lead here.
+  await page.goto("/account");
+  await page.getByText("Delete my account").click();
+  await page.getByRole("link", { name: /Download your cookbook/ }).click();
+  await expect(page.getByText("comes in 2 parts")).toBeVisible();
+  await expectGoodPage(page, "Download or restore");
+  const titles = new Set<string>();
+  for (const number of [1, 2]) {
+    const download = page.waitForEvent("download");
+    await page
+      .getByRole("link", { name: `Download part ${number}`, exact: true })
+      .click();
+    expect((await download).suggestedFilename()).toMatch(
+      new RegExp(`^My-cookbook-part-${number}-of-2-.*\\.html$`),
+    );
+    const text = readFileSync(await (await download).path(), "utf8");
+    for (const [title] of text.matchAll(/Test long story \d+/g)) {
+      titles.add(title);
+    }
+  }
+  expect(titles.size).toBe(130);
+  await page.context().close();
+});
+
 test("a download is offered before anything is deleted for good (FAM-6)", async () => {
   await page.getByRole("link", { name: "Families" }).click();
   await page.getByRole("link", { name: "The Test Keepers" }).click();
