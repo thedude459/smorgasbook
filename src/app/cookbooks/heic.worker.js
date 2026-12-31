@@ -7,8 +7,11 @@ import libheif from "./libheif-bundle.mjs";
  * It is sent the photo as an ArrayBuffer, and sends back an ImageBitmap, or
  * `null` if it cannot open it.
  */
-self.onmessage = async ({ data }) => {
-  self.postMessage(await open(data).catch(() => null));
+self.onmessage = async (event) => {
+  // Browsers leave it empty for the page that started this worker, which is
+  // the only one that can reach it.
+  if (event.origin !== "" && event.origin !== self.location.origin) return;
+  self.postMessage(await open(event.data).catch(() => null));
 };
 
 /** @param {ArrayBuffer} photo */
