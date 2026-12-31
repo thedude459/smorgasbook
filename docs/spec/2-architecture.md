@@ -144,7 +144,7 @@ The version number is how the app notices that someone else saved first (BOOK-2)
 
 Each recipe is stored as one self-contained record, which suits both SQL and key-value databases. Each ingredient and step is kept as the line the family wrote (IMP-5), never split into an amount, a unit and a name, because "butter the size of an egg" has none. A line can instead be a heading (BOOK-12). A line may also carry one or more estimates or suggestions: the amount, its kind, and the list entry or person it came from.
 
-The kept "original" photo is the JPEG from step 1. PDFs are kept unchanged.
+The kept "original" photo is the JPEG from step 1. A PDF that is kept stays unchanged.
 
 **Scans have records of their own**, one for each file and one for each recipe that has it. A file is written down before it is stored, so that none can be forgotten. When the cookbook is next used, or a scan, account or family is removed, the app looks for files that no recipe has. It first marks them, after which no recipe can get them again, and only then deletes them. A file added in the last hour is spared, because its recipe may still be on the way.
 
