@@ -1,6 +1,6 @@
 ---
 title: Start from an old card
-description: Turn photos of recipe cards into recipes, and check them against the card.
+description: Turn photos and PDFs of recipe cards into recipes, and check them against the card.
 ---
 
 Take a photo of an old card, and Smorgasbook writes down what it says. You compare it with the card, and save it.
@@ -10,7 +10,7 @@ Whether the site can read photos is up to the person who runs it. If it cannot, 
 ## Add the photos
 
 1. Open the cookbook, press **Add a recipe**, and follow **Take a photo of it**. In an empty cookbook, choose **The one on an old card**.
-2. Press **Take or choose photos**. Put in both sides of a card, a long recipe or several recipes at once, up to 10 photos.
+2. Press **Take or choose photos or PDFs**. Put in both sides of a card, a long recipe or several recipes at once, up to 10 photos or pages.
 3. If you have more than one cookbook, choose where it goes.
 4. Press **Read it**.
 
@@ -38,6 +38,10 @@ You get a list, and check them one by one. If two of them are really one recipe,
 
 The page says why, such as too dark or blurry. Take that photo again, or write the recipe yourself. Your photos are kept either way.
 
-## PDFs
+## PDFs and photos from an iPhone
 
-A PDF cannot be read yet. You can [keep it with a recipe](/smorgasbook/how-to/recipes/#keep-the-original) that you write yourself.
+A PDF works like photos: each page becomes one, typed or scanned. It needs room for all its pages, so save the pages with the recipe as a PDF of their own if it is long. A PDF with a password cannot be opened. Save a copy without one first.
+
+The site keeps the pages, not the PDF. To keep the PDF too, [add it to the recipe](/smorgasbook/how-to/recipes/#keep-the-original) once that is saved.
+
+Photos that an iPhone keeps as HEIC work in every browser. The first one takes a little longer.

@@ -3,7 +3,7 @@
 import { useState, type ChangeEvent, type ReactNode } from "react";
 import { FormTokenField } from "../../../../../ui/form-token";
 import { addImportPage } from "../../../../import-actions";
-import { preparePage } from "../../../prepare-picture";
+import { PICTURES, preparePages } from "../../../prepare-picture";
 
 /** Puts another photo in place of one. */
 export function TakeAgain({
@@ -26,12 +26,12 @@ export function TakeAgain({
     setError("");
     setIsSending(true);
     try {
-      const page = await preparePage(file, maxBytes);
-      if (typeof page === "string") setError(page);
+      const pages = await preparePages(file, { maxBytes, maxPages: 1 });
+      if (typeof pages === "string") setError(pages);
       else {
         const sent = new FormData(form);
         sent.set("position", String(position));
-        sent.set("file", page);
+        sent.set("file", pages[0]!);
         setError((await addImportPage(sent)).error ?? "");
       }
     } catch {
@@ -49,7 +49,7 @@ export function TakeAgain({
         {isSending ? "One moment…" : `Take photo ${position + 1} again`}
         <input
           type="file"
-          accept="image/*"
+          accept={PICTURES}
           disabled={isSending}
           onChange={(event) => void replace(event)}
         />

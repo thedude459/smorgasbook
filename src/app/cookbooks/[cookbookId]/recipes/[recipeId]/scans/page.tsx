@@ -34,7 +34,12 @@ export default async function ScansPage({
         Share.
       </p>
       {scans.length < MAX_SCANS ? (
-        <AddScansForm maxBytes={MAX_SCAN_BYTES}>{fields}</AddScansForm>
+        <AddScansForm
+          maxBytes={MAX_SCAN_BYTES}
+          maxPages={MAX_SCANS - scans.length}
+        >
+          {fields}
+        </AddScansForm>
       ) : (
         <p>This recipe has {MAX_SCANS} scans, the most it can have.</p>
       )}

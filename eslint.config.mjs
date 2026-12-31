@@ -34,6 +34,7 @@ const config = [
       ".next/**",
       "coverage/**",
       "next-env.d.ts",
+      "public/libraries/**",
       // Playwright deletes and makes it again while it runs.
       "test-results/**",
       "website/.astro/**",

@@ -5,7 +5,7 @@ import { Form } from "../../../../../../ui/form";
 import type { FormState } from "../../../../../../ui/form-state";
 import { useHasScripts } from "../../../../../../ui/use-has-scripts";
 import { savePhoto } from "../../../../../actions";
-import { preparePhoto } from "../../../../prepare-picture";
+import { PICTURES, preparePhoto } from "../../../../prepare-picture";
 
 /** Makes a photo smaller in the browser, and saves it with the recipe. */
 export function PhotoForm({
@@ -30,7 +30,7 @@ export function PhotoForm({
       {children}
       <label className="field">
         <span>A photo</span>
-        <input required type="file" name="photo" accept="image/*" />
+        <input required type="file" name="photo" accept={PICTURES} />
       </label>
       <noscript>
         <p>Adding photos needs JavaScript, which is off in your browser.</p>

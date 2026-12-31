@@ -1,5 +1,7 @@
 node_modules/
 .next/
+# Copied from packages by scripts/copy-libraries.ts
+/public/libraries/
 .vercel/
 .env*
 !.env.example

@@ -131,7 +131,7 @@ export class Imports {
     if (type !== "image/jpeg") {
       throw new AppError(
         "invalid-input",
-        "Only photos can be read here for now. You can add a PDF to a recipe that is saved.",
+        "The pages of a PDF have to be pictures here. Please reload the page and choose it again.",
       );
     }
     const now = this.now();

@@ -106,7 +106,7 @@ async function startFamily(
 async function startImport(owner: Page, cookbookId: string) {
   await owner.goto(`/cookbooks/${cookbookId}/import`);
   await owner
-    .getByLabel("Take or choose photos")
+    .getByLabel("Take or choose photos or PDFs")
     .setInputFiles(await drawCard(owner));
   await owner.getByRole("button", { name: /^Write it/ }).click();
   await expect(heading(owner)).toHaveText("Write it down");

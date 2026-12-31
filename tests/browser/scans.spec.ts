@@ -6,9 +6,11 @@ import { Uint8ArrayReader, Uint8ArrayWriter, ZipReader } from "@zip.js/zip.js";
 import {
   alertOn,
   chooseFromMenu,
+  countDarkDots,
   drawCard,
   expectGoodPage,
   heading,
+  makePdf,
   openAsNewPerson,
   watchForProblems,
 } from "./helpers";
@@ -123,6 +125,30 @@ test("the original stays with a recipe (BOOK-6, IMP-9), and guests see it only i
 
   expect(problems).toEqual([]);
   await guest.context().close();
+  await page.context().close();
+});
+
+test("a PDF is kept as it is, and shows its pages (BOOK-6)", async ({
+  browser,
+}) => {
+  const page = await openAsNewPerson(browser, "Test Printer");
+  await page.getByRole("link", { name: "Add a recipe" }).click();
+  await page.getByLabel("What is it called?").fill("Test plum cake");
+  await page.getByRole("button", { name: "Save recipe" }).click();
+  await chooseFromMenu(page, "Add the original");
+  const file = makePdf("3 c. flour", "Bake till golden");
+  await page.getByLabel("Photos or a PDF").setInputFiles(file);
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Added: 3.");
+  const link = page.getByRole("link", { name: "Scan 1, a PDF" });
+  const kept = await page.request.get((await link.getAttribute("href"))!);
+  expect(await kept.body()).toEqual(file.buffer);
+  for (const name of ["Scan 2", "Scan 3"]) {
+    const picture = page.getByRole("img", { name });
+    await picture.scrollIntoViewIfNeeded();
+    await expect(picture).toHaveJSProperty("naturalHeight", 2576);
+    expect(await countDarkDots(picture)).toBeGreaterThan(20);
+  }
   await page.context().close();
 });
 

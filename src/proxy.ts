@@ -56,7 +56,9 @@ function protectFromScripts(request: NextRequest): NextResponse {
     `style-src 'self' ${isDev ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
     "img-src 'self'",
     "object-src 'none'",
-    "worker-src 'none'",
+    // Only those in `public/libraries`, which open PDFs and HEIC photos. For
+    // every page, as the first one's policy stays while someone looks around.
+    "worker-src 'self'",
     "base-uri 'none'",
     "form-action 'self'",
     "frame-ancestors 'none'",
@@ -69,4 +71,6 @@ function protectFromScripts(request: NextRequest): NextResponse {
   return response;
 }
 
-export const config = { matcher: "/((?!_next/static|_next/image).*)" };
+export const config = {
+  matcher: "/((?!_next/static|_next/image|libraries/).*)",
+};

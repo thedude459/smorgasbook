@@ -1,12 +1,19 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import {
+  alertOn,
+  countDarkDots,
   drawCard,
   expectGoodPage,
   heading,
+  makePdf,
   openAsNewPerson,
   row,
   watchForProblems,
 } from "./helpers";
+
+/** A made-up card, in the way an iPhone keeps photos. */
+const heic = "tests/browser/card.heic";
 
 /** Opens the page to start from an old card, and chooses photos. */
 async function choosePhotos(page: Page, count: number): Promise<void> {
@@ -21,7 +28,7 @@ async function choosePhotos(page: Page, count: number): Promise<void> {
   }
   const card = await drawCard(page);
   const files = Array.from({ length: count }, () => card);
-  await page.getByLabel("Take or choose photos").setInputFiles(files);
+  await page.getByLabel("Take or choose photos or PDFs").setInputFiles(files);
   const last = page.getByRole("img", { name: `Photo ${count}` });
   await expect(last).toBeVisible();
 }
@@ -150,6 +157,49 @@ test("without an AI model, a photo starts a recipe too (IMP-9)", async ({
   await expect(heading(page)).toHaveText("Test plum cake");
   const original = page.getByRole("img", { name: "Original" });
   await expect(original).toHaveJSProperty("naturalHeight", 2576);
+  expect(problems).toEqual([]);
+  await page.context().close();
+});
+
+test("a HEIC photo and the pages of a PDF become photos (IMP-1, IMP-2)", async ({
+  browser,
+}) => {
+  const problems: string[] = [];
+  const page = await openAsNewPerson(browser, "Test Archivist");
+  watchForProblems(page, problems);
+  await choosePhotos(page, 1);
+  const files = page.locator("input[type=file]");
+  const pdf = makePdf("3 c. flour", "Bake till golden");
+  await files.setInputFiles([
+    // As from Windows, which does not say what it is
+    { ...pdf, name: "card.heic", mimeType: "", buffer: readFileSync(heic) },
+    pdf,
+  ]);
+  const photo = (number: number) =>
+    page.getByRole("img", { name: `Photo ${number}` });
+  await expect(photo(4)).toBeVisible();
+  for (const number of [2, 3, 4]) {
+    await expect.poll(() => countDarkDots(photo(number))).toBeGreaterThan(20);
+  }
+
+  const pages = Array.from({ length: 7 }, () => "Page");
+  await files.setInputFiles(makePdf(...pages));
+  await expect(alertOn(page)).toHaveText(/7 pages, and only 6 fit here/);
+  const broken = { ...pdf, buffer: Buffer.from("%PDF-1.7 made up") };
+  await files.setInputFiles(broken);
+  await expect(alertOn(page)).toHaveText(/This PDF cannot be opened/);
+  await expect(page.getByRole("img", { name: /^Photo/ })).toHaveCount(4);
+
+  await page.getByRole("button", { name: /^Write it/ }).click();
+  await expect(heading(page)).toHaveText("Write it down");
+  const originals = page.getByRole("img", { name: /^Original/ });
+  await expect(originals).toHaveCount(4);
+  // As the workers read files that anyone could have made
+  const { headers } = await page.evaluate(async () => {
+    const worker = await fetch("/libraries/heic/heic.worker.js");
+    return { headers: Object.fromEntries(worker.headers) };
+  });
+  expect(headers["content-security-policy"]).toContain("default-src 'none'");
   expect(problems).toEqual([]);
   await page.context().close();
 });

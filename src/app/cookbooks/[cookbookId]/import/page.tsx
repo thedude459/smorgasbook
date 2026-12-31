@@ -34,8 +34,8 @@ export default async function ImportPage({
       <h1>{reader ? "Read an old card" : "Start from an old card"}</h1>
       <p>
         {reader
-          ? "Take a photo, or choose photos you have. We write down what they say, and you check it."
-          : "Take a photo, or choose photos you have. Then write the recipe with the card in front of you."}
+          ? "Take a photo, or choose photos and PDFs you have. We write down what they say, and you check it."
+          : "Take a photo, or choose photos and PDFs you have. Then write the recipe with the card in front of you."}
       </p>
       <ChoosePhotos
         canRead={reader !== null}
