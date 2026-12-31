@@ -70,6 +70,8 @@ function toFound(
         scanId: scanIds[place.page]!,
         top: place.top,
         bottom: place.bottom,
+        left: place.left,
+        right: place.right,
       },
     };
   });

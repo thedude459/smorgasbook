@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { settleDoubts, type Doubt } from "./doubt";
+import { doubtSchema, settleDoubts, type Doubt } from "./doubt";
 import { recipeContentSchema } from "./recipe";
 
 const flour: Doubt = {
@@ -47,4 +47,17 @@ it("stays with a line that moves, and ends when its words change", () => {
   expect(moved.unsure).toEqual([flour, title]);
   const changed = settle({}, { ingredients: ["4 c. flour"], title: "Rolls" });
   expect(changed.unsure).toEqual([]);
+});
+
+it("shows the full width of a doubt that was stored without its sides (IMP-6)", () => {
+  const stored = {
+    field: "title",
+    text: "Buns",
+    otherReadings: [],
+    place: { scanId: "a-scan", top: 10, bottom: 20 },
+  };
+  expect(doubtSchema.parse(stored).place).toMatchObject({
+    left: 0,
+    right: 100,
+  });
 });

@@ -29,6 +29,8 @@ const answer = {
           page: 1,
           top: 40,
           bottom: 48,
+          left: 5,
+          right: 30,
         },
       ],
     },

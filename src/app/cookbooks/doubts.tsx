@@ -85,8 +85,7 @@ export function Doubts({
                 {place && (
                   <CardStrip
                     src={`${path}/scans/${place.scanId}`}
-                    top={place.top}
-                    bottom={place.bottom}
+                    place={place}
                   />
                 )}
                 {answers.map(({ answer, says }) => (

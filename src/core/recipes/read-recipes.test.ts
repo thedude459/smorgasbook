@@ -26,6 +26,8 @@ const doubt = {
   page: 1,
   top: 40,
   bottom: 48,
+  left: 5,
+  right: 30,
 };
 
 /** A model that gives these answers, one after the other. */
@@ -83,7 +85,7 @@ describe("reading recipes", () => {
         field: "ingredients",
         text: "3 1/2 c. flour",
         otherReadings: ["2 1/2 c. flour"],
-        place: { page: 0, top: 40, bottom: 48 },
+        place: { page: 0, top: 40, bottom: 48, left: 5, right: 30 },
       },
     ]);
   });
@@ -100,6 +102,18 @@ describe("reading recipes", () => {
       "3 1/2 c. flour",
     ]);
     expect(recipe.doubts[0]!.text).toBe("3 1/2 c. flour");
+  });
+
+  it.each([
+    ["an end before its start", { left: 60, right: 40 }],
+    ["pixels instead of percent", { left: 200, right: 900 }],
+  ])("shows the full width with %s", async (_, wrong) => {
+    const { doubts } = await readOne({
+      ...buns,
+      doubts: [{ ...doubt, ...wrong }],
+    });
+    const place = { page: 0, top: 40, bottom: 48, left: 0, right: 100 };
+    expect(doubts[0]!.place).toEqual(place);
   });
 
   it.each([

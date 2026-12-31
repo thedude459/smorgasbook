@@ -68,6 +68,8 @@ const buns = {
       page: 1,
       top: 40,
       bottom: 48,
+      left: 5,
+      right: 30,
     },
   ],
 };
@@ -177,7 +179,7 @@ describe("reading photos", () => {
             {
               text: "3 c. flour",
               otherReadings: ["2 c. flour"],
-              place: { scanId: front, top: 40, bottom: 48 },
+              place: { scanId: front, top: 40, bottom: 48, left: 5, right: 30 },
             },
           ],
         },
