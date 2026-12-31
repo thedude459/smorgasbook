@@ -121,7 +121,8 @@ A translation is stored beside the original and never replaces it. It is made on
 The app has no preferred model. The host chooses one that can read images.
 
 - **Quality varies.** Expect free and small local models to misread more handwriting. Checking against the original is therefore required for every model.
-- **Free hosted models** often have tight rate limits, and some may use what you send for training. The [website](../../website/src/content/docs/host/reader.md) tells hosts to check the terms before sending family scans. The demo site uses free models only, with made-up cards.
+- **Free hosted models** often have tight rate limits, and some may use what you send for training. The [website](../../website/src/content/docs/host/reader.md) tells hosts to check the terms before sending family scans.
+- **The demo site has no model.** Its visitors only look at a sample cookbook through a share link, and have no accounts, so there is nothing to import and nothing to pay for.
 - **Local models** keep scans at home, but need a capable computer and can be slow.
 - **PDF pages as images** lose the PDF's own text. If typed PDFs turn out to suffer, the text can be sent alongside the images.
 
