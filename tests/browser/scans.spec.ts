@@ -8,6 +8,7 @@ import {
   chooseFromMenu,
   countDarkDots,
   drawCard,
+  expectAccessible,
   expectGoodPage,
   heading,
   makePdf,
@@ -205,6 +206,13 @@ test("a download has the scans, and restores them (BOOK-8, BOOK-9)", async ({
       height,
     );
   }
+  // The font for its titles is inside it.
+  const hasFont = () =>
+    [...document.fonts].map(({ family, status }) => `${family} ${status}`);
+  await expect
+    .poll(() => alone.evaluate(hasFont))
+    .toEqual(["Caprasimo loaded"]);
+  await expectAccessible(alone);
   await alone.context().close();
 
   // Into another cookbook
