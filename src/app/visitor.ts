@@ -6,6 +6,7 @@ import { isFormToken, makeFormToken } from "../config/form-token";
 import { readSettings } from "../config/settings";
 import { openSite } from "../config/site";
 import { visitorAddress } from "../config/visitor-address";
+import { looksLikeSecret } from "../core/accounts/secrets";
 import type { Session } from "../core/accounts/accounts";
 import type { Person } from "../core/accounts/person";
 import { isAppError } from "../core/errors";
@@ -49,9 +50,11 @@ export async function getAddress(): Promise<string | null> {
   return visitorAddress(forwardedFor, settings.behindProxy);
 }
 
+/** @returns `null` also for a made-up cookie that cannot be a session's */
 export async function getSessionSecret(): Promise<string | null> {
   const { name } = describeCookie("session");
-  return (await cookies()).get(name)?.value ?? null;
+  const secret = (await cookies()).get(name)?.value ?? "";
+  return looksLikeSecret(secret) ? secret : null;
 }
 
 /** Signs this browser in. Ends the session it had, which nobody needs now. */

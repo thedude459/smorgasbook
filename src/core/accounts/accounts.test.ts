@@ -89,12 +89,27 @@ describe("setting up the site (ACC-5)", () => {
   });
 });
 
+it("refuses links that cannot be one without asking the database", async () => {
+  const findInvitation = vi.spyOn(store, "findInvitation");
+  const findPasswordReset = vi.spyOn(store, "findPasswordReset");
+  const cutOff = "x".repeat(42);
+  expect(await accounts.isInvitationOpen(cutOff)).toBe(false);
+  expect(await accounts.isResetOpen(cutOff)).toBe(false);
+  await expect(
+    accounts.resetPassword(cutOff, "a brand new one"),
+  ).rejects.toEqual(failure("not-found"));
+  expect(findInvitation).not.toHaveBeenCalled();
+  expect(findPasswordReset).not.toHaveBeenCalled();
+});
+
 describe("joining (ACC-1)", () => {
   it("needs an invitation, which works once", async () => {
     const host = await addHost();
-    await expect(accounts.join("made up", guestForm)).rejects.toEqual(
-      failure("not-found"),
-    );
+    for (const madeUp of ["made up", "x".repeat(43)]) {
+      await expect(accounts.join(madeUp, guestForm)).rejects.toEqual(
+        failure("not-found"),
+      );
+    }
     const { secret } = await accounts.inviteToSite(host);
     expect(await accounts.isInvitationOpen(secret)).toBe(true);
     const session = await accounts.join(secret, guestForm);

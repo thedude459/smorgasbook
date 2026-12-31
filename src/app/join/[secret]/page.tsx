@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { looksLikeSecret } from "../../../core/accounts/secrets";
 import { NewAccountFields } from "../../../ui/field";
 import { Form } from "../../../ui/form";
+import { LinkIsOver } from "../../../ui/link-is-over";
 import { JarLabel, Table } from "../../../ui/table";
 import { join, joinFamily } from "../../actions";
 import { getPerson } from "../../visitor";
@@ -13,21 +15,16 @@ export default async function JoinPage({
   params,
 }: PageProps<"/join/[secret]">) {
   const { secret } = await params;
+  const over = "This invitation no longer works";
+  // Before opening the site, which would wake the database.
+  if (!looksLikeSecret(secret)) return <LinkIsOver title={over} />;
   return withSite(async ({ families }) => {
     const [person, invitation] = await Promise.all([
       getPerson(),
       families.findInvitation(secret),
     ]);
     if (!invitation) {
-      return (
-        <>
-          <h1>This invitation no longer works</h1>
-          <p>
-            It was used already or has expired. Please ask the person who sent
-            it for a new one.
-          </p>
-        </>
-      );
+      return <LinkIsOver title={over} />;
     }
     const { family } = invitation;
     if (person && !family) {

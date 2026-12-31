@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryDataStore } from "../../adapters/data/memory/memory-data-store";
 import { addFamily, addPerson } from "../../../tests/people";
 import type { Person } from "../accounts/person";
@@ -32,6 +32,13 @@ function failure(kind: AppErrorKind, message = /./) {
     message: expect.stringMatching(message),
   });
 }
+
+it("refuses an invitation that cannot be one without asking the database", async () => {
+  const findInvitation = vi.spyOn(store, "findInvitation");
+  expect(await families.findInvitation("x".repeat(42))).toBeNull();
+  expect(findInvitation).not.toHaveBeenCalled();
+  expect(await families.findInvitation("x".repeat(43))).toBeNull();
+});
 
 type Act = (who: Person | null) => Promise<unknown>;
 const onlyOwners: [string, Act][] = [
