@@ -52,7 +52,7 @@ Before merging the release pull request:
 - [ ] Every check on it has passed
 - [ ] The notes say what to do before updating, or that there is nothing to do
 - [ ] The kept database has every migration of this release
-- [ ] The website describes this release: its pages, settings and screenshots
+- [ ] The website describes this release: its pages, settings and screenshots. `npm run pictures` takes them all again. The QR code differs each time
 
 After Publish and Website have finished:
 

@@ -35,14 +35,14 @@ const buns = {
 const soup = { ...buns, title: "Test pea soup", pages: [2], doubts: [] };
 
 /** What it finds, by the number of photos it is asked about. */
-const answers: Record<number, object> = {
+const testAnswers: Record<number, object> = {
   1: { recipes: [buns], unreadable: [] },
   2: { recipes: [buns, soup], unreadable: [] },
   3: { recipes: [], unreadable: [{ page: 1, problem: "too-dark" }] },
 };
 
 /** Runs a stand-in for an AI service, as slow as a very fast one. */
-export function runReaderStandIn(port: number): Server {
+export function runReaderStandIn(port: number, answers = testAnswers): Server {
   const server = createServer((request, response) => {
     let body = "";
     request.on("data", (part: Buffer) => (body += part.toString()));

@@ -23,6 +23,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:browser": "playwright test",
+    "pictures": "npm run build && playwright test --config tests/pictures",
     "copy-scans": "node --env-file-if-exists=.env.scans scripts/copy-scans.ts",
     "read-card": "node --env-file-if-exists=.env.reader scripts/read-card.ts"
   },

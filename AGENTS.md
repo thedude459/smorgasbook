@@ -79,6 +79,7 @@ Use Node.js 24.
 | `npm test` | Runs the tests |
 | `npm run check` | Runs every check that exists so far: layout, lint, unused code, types, tests with coverage, and build. Run it before each pull request |
 | `npm run test:browser` | Runs the browser and accessibility tests on the last build. Needs `npx playwright install chromium` once. For the iPhone tests, install `webkit` too and set `TEST_WEBKIT=1`. CI always runs them |
+| `npm run pictures` | Takes the website's screenshots again, on a throwaway site with made-up recipes. Needs the same browser. Run it when a page in them changes |
 
 Tests against Postgres and S3 are skipped unless `TEST_POSTGRES_URL` and `TEST_S3_URL` name servers where they may create databases and buckets of their own. CI always runs them. Set them when you touch a data store or scan store. For example:
 

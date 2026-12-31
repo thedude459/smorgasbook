@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { cardAnswer } from "../pictures/card.ts";
 import { runReaderStandIn } from "./reader-stand-in.ts";
 
 /** Runs the built app on an empty database, until Playwright stops it. */
@@ -25,7 +26,8 @@ async function openPostgres() {
 // One site has no AI model, as many will not.
 const hasReader = kind !== "postgres";
 const readerPort = Number(port) + 100;
-const reader = hasReader ? runReaderStandIn(readerPort) : null;
+const answers = kind === "pictures" ? { 1: cardAnswer } : undefined;
+const reader = hasReader ? runReaderStandIn(readerPort, answers) : null;
 const readerSettings = {
   READER: "openai-compatible",
   READER_MODEL: "made-up",

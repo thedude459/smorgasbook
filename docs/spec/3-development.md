@@ -92,7 +92,8 @@ smorgasbook/
 ├── scripts/            Commands a host runs on their own computer
 ├── tests/
 │   ├── contract/       The shared suite for each port
-│   └── browser/        Playwright
+│   ├── browser/        Playwright
+│   └── pictures/       Takes the website's screenshots
 ├── docker/             Dockerfile and Compose examples
 ├── docs/               spec/, decisions/, hosting/
 └── .github/            Checks, and issue and pull request templates
