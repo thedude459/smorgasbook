@@ -1,8 +1,13 @@
 import { notFound } from "next/navigation";
-import { openSite } from "../config/site";
-import type { OpenScan, Scans } from "../core/recipes/scans";
+import { openSite, type Site } from "../config/site";
+import type { OpenScan } from "../core/recipes/scan-files";
 import { forPage } from "./visitor";
 import { explainProblem } from "./with-site";
+
+interface SiteWithScans {
+  scans: NonNullable<Site["scans"]>;
+  imports: NonNullable<Site["imports"]>;
+}
 
 /**
  * Sends the file of a scan. The browser keeps a copy but asks each time, so
@@ -13,12 +18,12 @@ import { explainProblem } from "./with-site";
 export async function sendScan(
   request: Request,
   scanId: string,
-  open: (scans: Scans) => Promise<OpenScan>,
+  open: (site: SiteWithScans) => Promise<OpenScan>,
 ): Promise<Response> {
   try {
-    const { scans } = await openSite();
-    if (!scans) notFound();
-    const scan = await forPage(() => open(scans));
+    const { scans, imports } = await openSite();
+    if (!scans || !imports) notFound();
+    const scan = await forPage(() => open({ scans, imports }));
     return await respond(request, scanId, scan);
   } catch (error) {
     // Throws "not found" and bugs again, which Next.js handles.

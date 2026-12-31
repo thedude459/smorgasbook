@@ -233,6 +233,47 @@ const migrations: Record<string, Migration> = {
       }
     },
   },
+
+  "0007_imports": {
+    async up(db: Kysely<unknown>) {
+      await db.schema
+        .createTable("imports")
+        .addColumn("id", "text", (c) => c.primaryKey())
+        .addColumn("cookbook_id", "text", (c) =>
+          c.notNull().references("cookbooks.id").onDelete("cascade"),
+        )
+        // Referenced, because nobody else can see it or finish it.
+        .addColumn("added_by", "text", (c) =>
+          c.notNull().references("people.id").onDelete("cascade"),
+        )
+        .addColumn("added_at", "text", (c) => c.notNull())
+        .addColumn("progress", "text", (c) => c.notNull())
+        .addColumn("version", "integer", (c) => c.notNull())
+        .execute();
+      for (const column of ["cookbook_id", "added_by"]) {
+        await db.schema
+          .createIndex(`imports_${column}`)
+          .on("imports")
+          .column(column)
+          .execute();
+      }
+      await db.schema
+        .createTable("import_scans")
+        .addColumn("import_id", "text", (c) =>
+          c.notNull().references("imports.id").onDelete("cascade"),
+        )
+        .addColumn("position", "integer", (c) => c.notNull())
+        // Not "cascade": a scan that an import has cannot be discarded.
+        .addColumn("scan_id", "text", (c) => c.notNull().references("scans.id"))
+        .addPrimaryKeyConstraint("import_scans_key", ["import_id", "position"])
+        .execute();
+      await db.schema
+        .createIndex("import_scans_scan_id")
+        .on("import_scans")
+        .column("scan_id")
+        .execute();
+    },
+  },
 };
 
 /**

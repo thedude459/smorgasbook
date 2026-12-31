@@ -9,6 +9,7 @@ import type {
   StoredSession,
 } from "../../../core/ports/data-store";
 import type { Cookbook, CookbookOwner } from "../../../core/recipes/cookbook";
+import type { Import } from "../../../core/recipes/import";
 import type { DishPhoto, Recipe } from "../../../core/recipes/recipe";
 import type { Scan } from "../../../core/recipes/scan";
 import type { ShareLink } from "../../../core/sharing/share-link";
@@ -43,6 +44,7 @@ export class MemoryDataStore implements DataStore {
   private readonly invitations = new Map<string, Invitation>();
   private readonly scans = new Map<string, Scan>();
   private readonly discardedScans = new Set<string>();
+  private readonly imports = new Map<string, Import>();
   /** By the id of the recipe or cookbook each one opens. */
   private readonly links = new Map<string, ShareLink>();
   private readonly counters = new Map<string, Counter>();
@@ -94,6 +96,7 @@ export class MemoryDataStore implements DataStore {
     removeWhere(this.sessions, (s) => s.personId === personId);
     removeWhere(this.resets, (r) => r.personId === personId);
     removeWhere(this.invitations, (i) => i.createdBy === personId);
+    removeWhere(this.imports, (i) => i.addedBy === personId);
     return "removed";
   }
 
@@ -223,6 +226,11 @@ export class MemoryDataStore implements DataStore {
     if (this.isLastOwner(familyId, personId)) return "last-owner";
     this.removeInvitations(familyId, personId);
     members.delete(personId);
+    const cookbook = this.cookbookOf({ kind: "family", familyId });
+    removeWhere(
+      this.imports,
+      (i) => i.addedBy === personId && i.cookbookId === cookbook?.id,
+    );
     return "removed";
   }
 
@@ -243,6 +251,11 @@ export class MemoryDataStore implements DataStore {
   }
 
   async addRecipes(recipes: Recipe[]) {
+    this.putRecipes(recipes);
+  }
+
+  /** Never waits, so that nothing can come in between. */
+  private putRecipes(recipes: Recipe[]) {
     const ids = new Set(this.recipes.keys());
     for (const { id, cookbookId, scans, photo } of recipes) {
       if (ids.has(id)) throw new Error(`Recipe ${id} is there already.`);
@@ -348,12 +361,15 @@ export class MemoryDataStore implements DataStore {
   }
 
   async discardUnusedScans(addedBefore: Date) {
-    const used = new Set(
-      [...this.recipes.values()].flatMap(({ scans, photo }) => [
+    const used = new Set([
+      ...[...this.recipes.values()].flatMap(({ scans, photo }) => [
         ...scans.map(({ id }) => id),
         ...(photo ? [photo.id, photo.smallId] : []),
       ]),
-    );
+      ...[...this.imports.values()].flatMap(({ pages }) =>
+        pages.map(({ id }) => id),
+      ),
+    ]);
     for (const { id, addedAt } of this.scans.values()) {
       if (used.has(id) || addedAt >= addedBefore) continue;
       this.scans.delete(id);
@@ -364,6 +380,49 @@ export class MemoryDataStore implements DataStore {
 
   async forgetDiscardedScans(ids: string[]) {
     for (const id of ids) this.discardedScans.delete(id);
+  }
+
+  async addImport(added: Omit<Import, "pages">) {
+    this.requirePerson(added.addedBy);
+    if (!this.cookbooks.has(added.cookbookId)) {
+      throw new Error(`There is no cookbook ${added.cookbookId}.`);
+    }
+    this.imports.set(added.id, { ...structuredClone(added), pages: [] });
+  }
+
+  async setImportPage(importId: string, position: number, scanId: string) {
+    const scan = structuredClone(this.requireScan(scanId));
+    const found = this.imports.get(importId);
+    if (!found) return false;
+    found.pages[position] = scan;
+    return true;
+  }
+
+  async findImport(importId: string) {
+    return structuredClone(this.imports.get(importId) ?? null);
+  }
+
+  async listImports(personId: string) {
+    const all = [...this.imports.values()];
+    return structuredClone(all.filter((each) => each.addedBy === personId));
+  }
+
+  async changeImport(
+    changed: Pick<Import, "id" | "version" | "progress" | "pages">,
+    recipe?: Recipe,
+  ) {
+    const found = this.imports.get(changed.id);
+    if (found?.version !== changed.version) return false;
+    // It throws before it changes anything.
+    if (recipe) this.putRecipes([recipe]);
+    found.progress = structuredClone(changed.progress);
+    found.pages.length = Math.min(found.pages.length, changed.pages.length);
+    found.version += 1;
+    return true;
+  }
+
+  async removeImport(importId: string) {
+    this.imports.delete(importId);
   }
 
   async addShareLink(link: ShareLink) {
@@ -483,6 +542,7 @@ export class MemoryDataStore implements DataStore {
     this.cookbooks.delete(cookbook.id);
     removeWhere(this.recipes, (r) => r.cookbookId === cookbook.id);
     removeWhere(this.links, (l) => l.cookbookId === cookbook.id);
+    removeWhere(this.imports, (i) => i.cookbookId === cookbook.id);
   }
 
   private isLastOwner(familyId: string, personId: string): boolean {

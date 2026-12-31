@@ -25,12 +25,12 @@ export function FirstRecipe({
           The dish your family would miss most.
         </Start>
         <Start
-          href={`${path}/new`}
+          href={keepsScans ? `${path}/import` : `${path}/new`}
           title="The one on an old card"
           drawing="M9 12h22v16H9zM13 17h14M13 22h9"
         >
           {keepsScans
-            ? "Keep a photo of it too, handwriting and all."
+            ? "Start with a photo of it, handwriting and all."
             : "Write it down before the ink fades."}
         </Start>
         <Start

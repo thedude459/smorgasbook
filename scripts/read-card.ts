@@ -36,17 +36,17 @@ function print({ recipes, unreadable }: Reading): void {
     console.log(`\n=== ${content.title || "(no title)"}`);
     console.log(`photos: ${pages.map((page) => page + 1).join(", ")}`);
     for (const [name, value] of Object.entries(content)) {
-      if (name === "title" || value.length === 0) continue;
+      if (name === "title" || name === "unsure" || value.length === 0) continue;
       const lines = Array.isArray(value)
         ? value.map((row, index) => `\n  ${index + 1}. ${row}`)
         : [` ${value}`];
       console.log(`${name}:${lines.join("")}`);
     }
     console.log(`\nTo check: ${doubts.length || "nothing"}`);
-    for (const { field, row, otherReadings } of doubts) {
-      const where = row === null ? field : `${field} ${row + 1}`;
+    for (const { field, text, otherReadings } of doubts) {
+      const where = `${field}: "${text}"`;
       const others = otherReadings.map((other) => `"${other}"`).join(" or ");
-      console.log(`  ${where}${others && `: or ${others}`}`);
+      console.log(`  ${where}${others && `, or ${others}`}`);
     }
   }
 }

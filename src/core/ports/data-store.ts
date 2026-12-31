@@ -1,6 +1,7 @@
 import type { Person } from "../accounts/person";
 import type { Family, FamilyRole } from "../families/family";
 import type { Cookbook, CookbookOwner } from "../recipes/cookbook";
+import type { Import } from "../recipes/import";
 import type { DishPhoto, Recipe, RecipeContent } from "../recipes/recipe";
 import type { Scan } from "../recipes/scan";
 import type { ShareLink } from "../sharing/share-link";
@@ -107,7 +108,8 @@ export interface DataStore {
   findCredentials(email: string): Promise<Credentials | null>;
 
   /**
-   * Deletes an account with its personal cookbook, sessions and invitations.
+   * Deletes an account with its personal cookbook, sessions, invitations and
+   * imports.
    * Recipes the person added to a family's cookbook stay there.
    *
    * @returns `last-owner`, changing nothing, if a family would have no owner.
@@ -179,7 +181,8 @@ export interface DataStore {
     role: FamilyRole,
   ): Promise<"changed" | "missing" | "last-owner">;
   /**
-   * Ends someone's membership, and the invitations they made for the family.
+   * Ends someone's membership, with the invitations they made for the family
+   * and their imports for its cookbook.
    *
    * @returns `last-owner`, changing nothing, if the family would have no owner.
    */
@@ -249,8 +252,8 @@ export interface DataStore {
     photo: DishPhoto | null,
   ): Promise<boolean>;
   /**
-   * Gives up the scans and photos that no recipe has, deleted recipes included. No recipe
-   * can get them again.
+   * Gives up the scans and photos that no import and no recipe has, deleted
+   * recipes included. None can get them again.
    *
    * @param addedBefore - spares newer ones, which may be waiting for a recipe
    * @returns the ids of files to delete, also those not yet forgotten from
@@ -259,6 +262,37 @@ export interface DataStore {
   discardUnusedScans(addedBefore: Date): Promise<string[]>;
   /** For when the files of discarded scans are gone. */
   forgetDiscardedScans(ids: string[]): Promise<void>;
+
+  /** Begins an import. Its pages are added with `setImportPage`. */
+  addImport(added: Omit<Import, "pages">): Promise<void>;
+  /**
+   * Gives an import a page, in place of any that was there. Its file is
+   * written down with `addScan` before.
+   *
+   * @param position - counted from 0
+   * @returns `false` if there is no such import
+   */
+  setImportPage(
+    importId: string,
+    position: number,
+    scanId: string,
+  ): Promise<boolean>;
+  findImport(importId: string): Promise<Import | null>;
+  /** Lists all of someone's imports, for any cookbook. */
+  listImports(personId: string): Promise<Import[]>;
+  /**
+   * Changes how far an import is, and can add a recipe that came from it.
+   *
+   * @param changed - `pages` can only become shorter, at its end
+   * @returns `false`, doing neither, if it is gone or was changed since
+   * `version`
+   */
+  changeImport(
+    changed: Pick<Import, "id" | "version" | "progress" | "pages">,
+    recipe?: Recipe,
+  ): Promise<boolean>;
+  /** Does nothing if there is no such import. */
+  removeImport(importId: string): Promise<void>;
 
   /**
    * Adds a link, unless there is one to the same recipe or cookbook.

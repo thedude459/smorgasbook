@@ -1,42 +1,33 @@
-import { createHash, randomUUID } from "node:crypto";
 import { requireCookbook, requireShareLink, requireSignedIn } from "../access";
 import type { Person } from "../accounts/person";
 import { AppError } from "../errors";
 import type { DataStore } from "../ports/data-store";
 import type { ScanStore } from "../ports/scan-store";
 import type { Recipe } from "./recipe";
+import { hashOf, noSuchScan, ScanFiles, type OpenScan } from "./scan-files";
 import {
   MAX_PHOTO_BYTES,
   MAX_SCANS,
   MAX_SMALL_PHOTO_BYTES,
   readPhoto,
   readScan,
-  type ScanType,
 } from "./scan";
-
-const DAY_MS = 24 * 60 * 60_000;
-
-/** The most scans one person can add in a day (BOOK-17). */
-const MAX_PER_DAY = 1_000;
 
 /** How long a new file may be without a recipe, while it is being added. */
 const KEEP_UNUSED_MS = 60 * 60_000;
 
-/** A scan that someone may see. */
-export interface OpenScan {
-  type: ScanType;
-  /** Fetches the file, which can wait until it is needed. */
-  read: () => Promise<Uint8Array>;
-}
-
 /** Scans of the originals, and photos of the dish. Each method first asks the access rule. */
 export class Scans {
+  private readonly files: ScanFiles;
+
   /** @param now - can be replaced in tests */
   constructor(
     private readonly store: DataStore,
-    private readonly files: ScanStore,
+    files: ScanStore,
     private readonly now: () => Date = () => new Date(),
-  ) {}
+  ) {
+    this.files = new ScanFiles(store, files);
+  }
 
   /**
    * Adds a photo or PDF of the original to a recipe (BOOK-6). One that the
@@ -63,8 +54,8 @@ export class Scans {
       );
     }
     const now = this.now();
-    await this.countUpload(person, now);
-    const id = await this.keep(type, file, now);
+    await this.files.countUpload(person, now);
+    const id = await this.files.keep(type, file, now);
     if (!(await this.store.attachScan(cookbookId, recipeId, id))) {
       throw noSuchRecipe();
     }
@@ -107,9 +98,9 @@ export class Scans {
     const photo = readPhoto(upload.photo, MAX_PHOTO_BYTES);
     const small = readPhoto(upload.small, MAX_SMALL_PHOTO_BYTES);
     const now = this.now();
-    await this.countUpload(person, now);
-    const id = await this.keep("image/jpeg", photo, now);
-    const smallId = await this.keep("image/jpeg", small, now);
+    await this.files.countUpload(person, now);
+    const id = await this.files.keep("image/jpeg", photo, now);
+    const smallId = await this.files.keep("image/jpeg", small, now);
     if (!(await this.store.setPhoto(cookbookId, recipeId, { id, smallId }))) {
       throw noSuchRecipe();
     }
@@ -188,63 +179,18 @@ export class Scans {
     return recipe;
   }
 
-  /**
-   * Keeps a file that no recipe has yet. It is written down first, so that
-   * `clean` finds it if anything fails after this.
-   *
-   * @returns its id
-   */
-  private async keep(
-    type: ScanType,
-    file: Uint8Array,
-    addedAt: Date,
-  ): Promise<string> {
-    const id = randomUUID();
-    await this.store.addScan({ id, type, addedAt, hash: hashOf(file) });
-    await this.files.save(id, file);
-    return id;
-  }
-
   private openFrom({ scans, photo }: Recipe, scanId: string): OpenScan {
     const isPhoto = scanId === photo?.id || scanId === photo?.smallId;
     const type = isPhoto
       ? "image/jpeg"
       : scans.find(({ id }) => id === scanId)?.type;
-    if (!type) throw noSuchScan();
-    const read = async () => {
-      const file = await this.files.read(scanId);
-      if (!file) throw noSuchScan();
-      return file;
-    };
-    return { type, read };
+    return this.files.open(scanId, type);
   }
-
-  private async countUpload({ id }: Person, now: Date): Promise<void> {
-    const tomorrow = new Date(now.getTime() + DAY_MS);
-    const count = await this.store.countUp(`scans:${id}`, now, tomorrow);
-    if (count > MAX_PER_DAY) {
-      throw new AppError(
-        "limit-reached",
-        `You can add ${MAX_PER_DAY.toLocaleString("en")} scans a day. Please go on tomorrow.`,
-      );
-    }
-  }
-}
-
-function hashOf(file: Uint8Array): string {
-  return createHash("sha256").update(file).digest("hex");
 }
 
 function noSuchRecipe(): AppError {
   return new AppError(
     "not-found",
     "This recipe is not here. It may have been deleted.",
-  );
-}
-
-function noSuchScan(): AppError {
-  return new AppError(
-    "not-found",
-    "This scan is not here. It may have been removed.",
   );
 }

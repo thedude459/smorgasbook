@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { doubtSchema } from "./doubt.ts";
 import type { Scan } from "./scan";
 
 /**
- * What a person writes in a recipe, kept in their own words.
+ * What a recipe says, kept in their own words.
  *
  * Only the title is required. An empty text or list means "not written down".
  * New fields need a default, so that recipes stored earlier can still be read.
@@ -27,9 +28,11 @@ export const recipeContentSchema = z.object({
   tags: z.array(z.string()).default([]),
   /** A language tag such as "en", "sv" or "fr-CA". Empty when unknown. */
   language: z.string().default(""),
+  /** What nobody has checked since an AI model read it (IMP-6). */
+  unsure: z.array(doubtSchema).default([]),
 });
 
-/** What a person writes in a recipe. */
+/** What a recipe says. */
 export type RecipeContent = z.infer<typeof recipeContentSchema>;
 
 /** A photo of the dish (BOOK-11), always a JPEG. */

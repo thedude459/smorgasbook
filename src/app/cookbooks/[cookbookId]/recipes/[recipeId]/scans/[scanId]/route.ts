@@ -10,7 +10,7 @@ export async function GET(
 ): Promise<Response> {
   const person = await getSignedIn();
   const { cookbookId, recipeId, scanId } = await params;
-  return sendScan(request, scanId, (scans) =>
+  return sendScan(request, scanId, ({ scans }) =>
     scans.open(person, { cookbookId, id: recipeId }, scanId),
   );
 }

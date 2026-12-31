@@ -16,6 +16,25 @@ export function row(page: Page, name: string) {
   return page.getByRole("textbox", { name, exact: true });
 }
 
+/** Draws a picture as large as a phone's, and gives it as a file. */
+export async function drawCard(on: Page) {
+  const base64 = await on.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 3000;
+    canvas.height = 4000;
+    const context = canvas.getContext("2d")!;
+    context.fillStyle = "#fdf3dc";
+    context.fillRect(0, 0, 3000, 4000);
+    context.fillStyle = "#234";
+    context.font = "200px serif";
+    context.fillText("3 c. flour", 200, 600);
+    context.fillText("1 T. cardamom", 200, 1000);
+    return canvas.toDataURL("image/png").split(",")[1]!;
+  });
+  const buffer = Buffer.from(base64, "base64");
+  return { name: "card.png", mimeType: "image/png", buffer };
+}
+
 /** Opens the "⋯" menu at the top of a page, and follows one of its links. */
 export async function chooseFromMenu(on: Page, name: string): Promise<void> {
   await on.getByRole("button", { name: "More", exact: true }).click();

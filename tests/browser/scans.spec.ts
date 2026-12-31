@@ -6,26 +6,12 @@ import { Uint8ArrayReader, Uint8ArrayWriter, ZipReader } from "@zip.js/zip.js";
 import {
   alertOn,
   chooseFromMenu,
+  drawCard,
   expectGoodPage,
   heading,
   openAsNewPerson,
   watchForProblems,
 } from "./helpers";
-
-/** Draws a picture as large as a phone's, and gives it as a file. */
-async function drawCard(page: Page) {
-  const base64 = await page.evaluate(() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 3000;
-    canvas.height = 4000;
-    const context = canvas.getContext("2d")!;
-    context.font = "200px serif";
-    context.fillText("Test plum cake", 200, 600);
-    return canvas.toDataURL("image/png").split(",")[1]!;
-  });
-  const buffer = Buffer.from(base64, "base64");
-  return { name: "card.png", mimeType: "image/png", buffer };
-}
 
 const pdf = {
   name: "card.pdf",

@@ -81,7 +81,7 @@ describe("reading recipes", () => {
     expect(doubts).toEqual([
       {
         field: "ingredients",
-        row: 1,
+        text: "3 1/2 c. flour",
         otherReadings: ["2 1/2 c. flour"],
         place: { page: 0, top: 40, bottom: 48 },
       },
@@ -99,7 +99,7 @@ describe("reading recipes", () => {
       "1 c. warm milk",
       "3 1/2 c. flour",
     ]);
-    expect(recipe.doubts[0]!.row).toBe(1);
+    expect(recipe.doubts[0]!.text).toBe("3 1/2 c. flour");
   });
 
   it.each([
@@ -111,15 +111,15 @@ describe("reading recipes", () => {
       ...buns,
       doubts: [{ ...doubt, ...wrong }],
     });
-    expect(doubts).toMatchObject([{ row: 1, place: null }]);
+    expect(doubts).toMatchObject([{ text: "3 1/2 c. flour", place: null }]);
   });
 
-  it("has no row for a doubt about another field", async () => {
+  it("keeps the whole text for a doubt about another field", async () => {
     const { doubts } = await readOne({
       ...buns,
       doubts: [{ ...doubt, field: "title", row: 0 }],
     });
-    expect(doubts).toMatchObject([{ field: "title", row: null }]);
+    expect(doubts).toMatchObject([{ field: "title", text: "Cardamom buns" }]);
   });
 
   it("takes all pages if the model names none that exist", async () => {

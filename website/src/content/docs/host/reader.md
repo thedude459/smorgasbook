@@ -12,7 +12,7 @@ The site sends them to the service you choose, and to nobody else. Old cards can
 - **Does it learn from what it is sent?** Free offers often do, and people may look at the photos. Do not use such a service for real family cards.
 - **How long does it keep them?**
 
-Only a model on your own computer keeps everything at home.
+Only a model on your own computer keeps everything at home. Before people send a photo, the page tells them which service gets it.
 
 ## Choose a service
 
@@ -23,7 +23,7 @@ Only a model on your own computer keeps everything at home.
 | **Anthropic, OpenAI, Google Gemini** | Directly from the maker. Google's free offer learns from what it is sent |
 | **Ollama** | Runs on your own computer, at no cost. Needs a capable one, and small models misread more handwriting |
 
-Set a spending limit at the service if it has one.
+Set a spending limit at the service if it has one. Each person can have photos read 20 times a day, which `IMPORTS_PER_DAY` changes. The site also needs [a place for scans](/smorgasbook/host/scans/).
 
 ### Vercel AI Gateway
 

@@ -4,10 +4,15 @@ import { revalidatePath } from "next/cache";
 import { openSite } from "../config/site";
 import { requireSignedIn } from "../core/access";
 import { AppError } from "../core/errors";
-import { recipeFormSchema, type RecipeForm } from "../core/recipes/recipe-form";
 import type { Scans } from "../core/recipes/scans";
 import type { FormState } from "../ui/form-state";
 import { cleanScansAfterwards } from "./clean-scans";
+import {
+  readAnswers,
+  readRecipeForm,
+  readUpload,
+  typedRecipe,
+} from "./read-recipe-form";
 import { field, runForm } from "./run-form";
 import {
   forgetSession,
@@ -175,7 +180,11 @@ export async function addRecipe(
     const { cookbooks } = await openSite();
     const person = await getPerson();
     const cookbookId = field(form, "cookbookId");
-    const id = await cookbooks.addRecipe(person, cookbookId, recipe(form));
+    const id = await cookbooks.addRecipe(
+      person,
+      cookbookId,
+      readRecipeForm(form),
+    );
     return { goTo: `/cookbooks/${cookbookId}/recipes/${id}` };
   });
   return { ...result, typed: typedRecipe(form) };
@@ -192,7 +201,9 @@ export async function editRecipe(
       id: field(form, "recipeId"),
       version: Number(field(form, "version")),
     };
-    await cookbooks.editRecipe(await getPerson(), edited, recipe(form));
+    const typed = readRecipeForm(form);
+    const answers = readAnswers(form);
+    await cookbooks.editRecipe(await getPerson(), edited, typed, answers);
     return { goTo: `/cookbooks/${edited.cookbookId}/recipes/${edited.id}` };
   });
   return { ...result, typed: typedRecipe(form) };
@@ -466,12 +477,6 @@ async function openScans(): Promise<Scans> {
   throw new AppError("not-found", "This site does not keep scans.");
 }
 
-/** A missing file is the same as an empty one. */
-async function readUpload(form: FormData, name: string): Promise<Uint8Array> {
-  const file = form.get(name);
-  return file instanceof File ? file.bytes() : new Uint8Array();
-}
-
 function recipeOf(form: FormData): { cookbookId: string; id: string } {
   return { cookbookId: field(form, "cookbookId"), id: field(form, "recipeId") };
 }
@@ -482,20 +487,6 @@ function recipeOf(form: FormData): { cookbookId: string; id: string } {
  */
 function sharedRecipe(form: FormData): string | null {
   return field(form, "whole") === "yes" ? null : field(form, "recipeId");
-}
-
-function recipe(form: FormData): RecipeForm {
-  const names = Object.keys(recipeFormSchema.shape);
-  return Object.fromEntries(
-    names.map((name) => [name, field(form, name)]),
-  ) as RecipeForm;
-}
-
-/** For someone whose browser runs no scripts, which would keep it. */
-function typedRecipe(form: FormData): Record<string, string> {
-  // With the version they began with, so that they cannot overwrite an edit
-  // that someone else saves in the meantime.
-  return { ...recipe(form), version: field(form, "version") };
 }
 
 function newAccount(form: FormData) {

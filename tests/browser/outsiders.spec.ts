@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { findPaths, heading, openAsNewPerson } from "./helpers";
+import { drawCard, findPaths, heading, openAsNewPerson } from "./helpers";
 
 /** Pages that open for whoever holds the secret, so not about access. */
 const byLink = [
@@ -17,6 +17,9 @@ const ownersOnly = [
   "/cookbooks/[cookbookId]/sharing/qr-code",
 ];
 
+/** Nobody else sees what someone has not saved, even in their family. */
+const ownImport = "/cookbooks/[cookbookId]/imports/";
+
 const paths = findPaths().filter((path) => !byLink.includes(path));
 const familyPaths = paths.filter((path) => path.includes("["));
 
@@ -31,7 +34,9 @@ test("signed-in people reach only what is theirs (SHR-1, SHR-2)", async ({
   const outsider = await openAsNewPerson(browser, "Test Outsider");
   const ids = await startFamily(owner, member);
   const open = async (who: Page, path: string) => {
-    const response = await who.request.get(fill(path, ids));
+    const { pageId } = ids;
+    const own = path.startsWith(ownImport) ? { ...ids, scanId: pageId! } : ids;
+    const response = await who.request.get(fill(path, own));
     return { status: response.status(), text: await response.text() };
   };
 
@@ -40,7 +45,8 @@ test("signed-in people reach only what is theirs (SHR-1, SHR-2)", async ({
     // First that the address is right, or the refusals would prove nothing.
     expect(await open(owner, path), path).toMatchObject({ status: 200 });
 
-    const asMember = ownersOnly.includes(path) ? 404 : 200;
+    const isClosed = ownersOnly.includes(path) || path.startsWith(ownImport);
+    const asMember = isClosed ? 404 : 200;
     expect(await open(member, path), path).toMatchObject({ status: asMember });
 
     const refused = await open(outsider, path);
@@ -92,7 +98,22 @@ async function startFamily(
   await owner.goto(`/cookbooks/${cookbookId}/sharing`);
   await owner.getByRole("button", { name: "Make a link" }).click();
   await expect(owner.getByLabel("Link to pass on")).toBeVisible();
-  return { familyId, cookbookId, recipeId, scanId };
+
+  const imported = await startImport(owner, cookbookId);
+  return { familyId, cookbookId, recipeId, scanId, ...imported };
+}
+
+async function startImport(owner: Page, cookbookId: string) {
+  await owner.goto(`/cookbooks/${cookbookId}/import`);
+  await owner
+    .getByLabel("Take or choose photos")
+    .setInputFiles(await drawCard(owner));
+  await owner.getByRole("button", { name: /^Write it/ }).click();
+  await expect(heading(owner)).toHaveText("Write it down");
+  const [importId, , foundId] = owner.url().split("/").slice(-3);
+  const photo = owner.getByRole("img", { name: "Original" });
+  const pageId = (await photo.getAttribute("src"))!.split("/").at(-1)!;
+  return { importId: importId!, foundId: foundId!, pageId };
 }
 
 function lastPart(page: Page): string {

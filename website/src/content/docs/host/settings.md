@@ -46,7 +46,7 @@ The files are ordinary copies of your scans, so you can take them along. Changin
 
 ## Which AI model reads scans
 
-Without `READER`, nobody's scans are sent anywhere, and recipes are written by hand. [Read old cards with AI](/smorgasbook/host/reader/) helps you choose.
+It needs a [place for scans](/smorgasbook/host/scans/) too. Without `READER`, nobody's scans are sent anywhere, and recipes are written by hand. [Read old cards with AI](/smorgasbook/host/reader/) helps you choose.
 
 | Setting | Value |
 |---|---|
@@ -55,6 +55,7 @@ Without `READER`, nobody's scans are sent anywhere, and recipes are written by h
 | `READER_API_KEY` | The key. Leave it out for a model on your own computer, and for Vercel AI Gateway if the site is on Vercel |
 | `READER_BASE_URL` | For `openai-compatible`: the address of the service |
 | `READER_MAY_TRAIN` | `yes` to allow models whose makers learn from what they are sent. Some free models work only with this |
+| `IMPORTS_PER_DAY` | How often each person may have photos read in a day. 20 if you leave it out |
 
 If a setting is missing or wrong, the log names it. A wrong key, bucket or model shows only when someone uses it.
 

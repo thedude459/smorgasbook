@@ -1,4 +1,4 @@
-import type { Kysely, Selectable, Transaction } from "kysely";
+import { sql, type Kysely, type Selectable, type Transaction } from "kysely";
 import type { Person } from "../../../core/accounts/person";
 import type { Family, FamilyRole } from "../../../core/families/family";
 import type {
@@ -12,6 +12,10 @@ import type {
   StoredSession,
 } from "../../../core/ports/data-store";
 import type { Cookbook, CookbookOwner } from "../../../core/recipes/cookbook";
+import {
+  importProgressSchema,
+  type Import,
+} from "../../../core/recipes/import";
 import {
   recipeContentSchema,
   type DishPhoto,
@@ -366,6 +370,16 @@ export class SqlDataStore implements DataStore {
         .where("family_id", "=", familyId)
         .where("person_id", "=", personId)
         .execute();
+      await tx
+        .deleteFrom("imports")
+        .where("added_by", "=", personId)
+        .where("cookbook_id", "in", (eb) =>
+          eb
+            .selectFrom("cookbooks")
+            .select("id")
+            .where("family_id", "=", familyId),
+        )
+        .execute();
       return "removed";
     });
   }
@@ -400,17 +414,7 @@ export class SqlDataStore implements DataStore {
   }
 
   addRecipes(recipes: Recipe[]): Promise<void> {
-    return this.transaction(async (tx) => {
-      for (let i = 0; i < recipes.length; i += RECIPES_PER_INSERT) {
-        const rows = recipes.slice(i, i + RECIPES_PER_INSERT).map(fromRecipe);
-        await tx.insertInto("recipes").values(rows).execute();
-      }
-      for (const { id, scans } of recipes) {
-        if (scans.length === 0) continue;
-        const rows = scans.map((scan) => ({ recipe_id: id, scan_id: scan.id }));
-        await tx.insertInto("recipe_scans").values(rows).execute();
-      }
-    });
+    return this.transaction((tx) => insertRecipes(tx, recipes));
   }
 
   async findRecipe(cookbookId: string, recipeId: string) {
@@ -580,6 +584,15 @@ export class SqlDataStore implements DataStore {
             ),
           ),
         )
+        .where(({ not, exists, selectFrom }) =>
+          not(
+            exists(
+              selectFrom("import_scans")
+                .select("scan_id")
+                .whereRef("scan_id", "=", "scans.id"),
+            ),
+          ),
+        )
         // Apart, because a database finds each of these by its own index.
         .where(({ not, exists, selectFrom }) =>
           not(
@@ -603,7 +616,7 @@ export class SqlDataStore implements DataStore {
         .execute();
       if (unused.length > 0) {
         const ids = unused.map(({ id }) => id);
-        // Fails, and undoes all of this, if a recipe got one just now.
+        // Fails, and undoes all of this, if a recipe or import got one just now.
         await tx.deleteFrom("scans").where("id", "in", ids).execute();
         await tx
           .insertInto("discarded_scans")
@@ -626,6 +639,91 @@ export class SqlDataStore implements DataStore {
       .deleteFrom("discarded_scans")
       .where("id", "in", ids)
       .execute();
+  }
+
+  async addImport(added: Omit<Import, "pages">): Promise<void> {
+    await this.db
+      .insertInto("imports")
+      .values({
+        id: added.id,
+        cookbook_id: added.cookbookId,
+        added_by: added.addedBy,
+        added_at: toText(added.addedAt),
+        progress: JSON.stringify(added.progress),
+        version: added.version,
+      })
+      .execute();
+  }
+
+  async setImportPage(importId: string, position: number, scanId: string) {
+    const set = await this.db
+      .insertInto("import_scans")
+      .columns(["import_id", "position", "scan_id"])
+      .expression((eb) =>
+        eb
+          .selectFrom("imports")
+          .select([
+            "id",
+            sql<number>`cast(${position} as integer)`.as("position"),
+            eb.val(scanId).as("scan_id"),
+          ])
+          .where("id", "=", importId),
+      )
+      .onConflict((c) =>
+        c
+          .columns(["import_id", "position"])
+          .doUpdateSet((eb) => ({ scan_id: eb.ref("excluded.scan_id") })),
+      )
+      .returning("scan_id")
+      .executeTakeFirst();
+    return set !== undefined;
+  }
+
+  async findImport(importId: string): Promise<Import | null> {
+    const rows = await this.db
+      .selectFrom("imports")
+      .selectAll()
+      .where("id", "=", importId)
+      .execute();
+    return (await this.toImports(rows))[0] ?? null;
+  }
+
+  async listImports(personId: string): Promise<Import[]> {
+    const rows = await this.db
+      .selectFrom("imports")
+      .selectAll()
+      .where("added_by", "=", personId)
+      .execute();
+    return this.toImports(rows);
+  }
+
+  changeImport(
+    changed: Pick<Import, "id" | "version" | "progress" | "pages">,
+    recipe?: Recipe,
+  ): Promise<boolean> {
+    return this.transaction(async (tx) => {
+      const { numUpdatedRows } = await tx
+        .updateTable("imports")
+        .set({
+          progress: JSON.stringify(changed.progress),
+          version: changed.version + 1,
+        })
+        .where("id", "=", changed.id)
+        .where("version", "=", changed.version)
+        .executeTakeFirstOrThrow();
+      if (numUpdatedRows === 0n) return false;
+      await tx
+        .deleteFrom("import_scans")
+        .where("import_id", "=", changed.id)
+        .where("position", ">=", changed.pages.length)
+        .execute();
+      if (recipe) await insertRecipes(tx, [recipe]);
+      return true;
+    });
+  }
+
+  async removeImport(importId: string): Promise<void> {
+    await this.db.deleteFrom("imports").where("id", "=", importId).execute();
   }
 
   async addShareLink(link: ShareLink): Promise<ShareLink> {
@@ -785,6 +883,35 @@ export class SqlDataStore implements DataStore {
     return rows.map((row) => toRecipe(row, scans.get(row.id) ?? []));
   }
 
+  /** Adds their pages to imports. */
+  private async toImports(
+    rows: Selectable<Database["imports"]>[],
+  ): Promise<Import[]> {
+    if (rows.length === 0) return [];
+    const found = await this.db
+      .selectFrom("import_scans")
+      .innerJoin("scans", "scans.id", "import_scans.scan_id")
+      .selectAll("scans")
+      .select("import_id")
+      .where(
+        "import_id",
+        "in",
+        rows.map(({ id }) => id),
+      )
+      .orderBy("position")
+      .execute();
+    const pages = Map.groupBy(found, (page) => page.import_id);
+    return rows.map((row) => ({
+      id: row.id,
+      cookbookId: row.cookbook_id,
+      addedBy: row.added_by,
+      addedAt: new Date(row.added_at),
+      pages: (pages.get(row.id) ?? []).map(toScan),
+      progress: importProgressSchema.parse(JSON.parse(row.progress)),
+      version: row.version,
+    }));
+  }
+
   private async transaction<T>(
     work: (tx: Transaction<Database>) => Promise<T>,
   ): Promise<T> {
@@ -826,6 +953,21 @@ async function insertAccount(
     })
     .execute();
   return true;
+}
+
+async function insertRecipes(
+  tx: Transaction<Database>,
+  recipes: Recipe[],
+): Promise<void> {
+  for (let i = 0; i < recipes.length; i += RECIPES_PER_INSERT) {
+    const rows = recipes.slice(i, i + RECIPES_PER_INSERT).map(fromRecipe);
+    await tx.insertInto("recipes").values(rows).execute();
+  }
+  for (const { id, scans } of recipes) {
+    if (scans.length === 0) continue;
+    const rows = scans.map((scan) => ({ recipe_id: id, scan_id: scan.id }));
+    await tx.insertInto("recipe_scans").values(rows).execute();
+  }
 }
 
 /** Deletes the invitation, so that only one of two requests can have it. */
@@ -959,6 +1101,15 @@ function toShareLink(row: Selectable<Database["share_links"]>): ShareLink {
   };
 }
 
+function toScan(row: Selectable<Database["scans"]>): Scan {
+  return {
+    id: row.id,
+    type: row.type as ScanType,
+    addedAt: new Date(row.added_at),
+    hash: row.hash,
+  };
+}
+
 function toRecipe(
   row: Selectable<Database["recipes"]>,
   scans: Selectable<Database["scans"]>[],
@@ -967,12 +1118,7 @@ function toRecipe(
     id: row.id,
     cookbookId: row.cookbook_id,
     content: recipeContentSchema.parse(JSON.parse(row.content)),
-    scans: scans.map(({ id, type, added_at, hash }) => ({
-      id,
-      type: type as ScanType,
-      addedAt: new Date(added_at),
-      hash,
-    })),
+    scans: scans.map(toScan),
     addedBy: row.added_by,
     addedAt: new Date(row.added_at),
     changedBy: row.changed_by,

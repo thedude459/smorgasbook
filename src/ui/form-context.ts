@@ -15,3 +15,13 @@ export function useSent(name: string | undefined): {
   if (!name) return {};
   return { error: fields?.[name], typed: typed?.[name] };
 }
+
+/** The words in a form that were hard to read, by the name of their field. */
+export const MarksContext = createContext<Readonly<Record<string, string[]>>>(
+  {},
+);
+
+/** @returns the words in a field that nobody has checked yet */
+export function useMarks(name: string | undefined): string[] {
+  return useContext(MarksContext)[name ?? ""] ?? [];
+}

@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { writeRow } from "../../core/recipes/rows";
+import { readRow, writeRow } from "../../core/recipes/rows";
 import { TextArea } from "../../ui/field";
-import { useSent } from "../../ui/form-context";
+import { useMarks, useSent } from "../../ui/form-context";
 import {
   emptyRow,
   open,
@@ -97,6 +97,7 @@ function Rows({
 }) {
   const id = useId();
   const { error } = useSent(name);
+  const marks = useMarks(name).map((line) => readRow(line).text);
   const [active, setActive] = useState<number | null>(null);
   const [removed, setRemoved] = useState<{ row: OpenRow; at: number } | null>(
     null,
@@ -159,6 +160,7 @@ function Rows({
               label={row.isHeading ? "Heading" : `${names.one} ${count}`}
               number={isNumbered && !row.isHeading ? count : null}
               error={index === 0 && error ? `${id}-error` : undefined}
+              isMarked={marks.includes(row.text)}
               words={row.isHeading ? [] : words}
               isActive={active === row.key}
               isFirst={index === 0}

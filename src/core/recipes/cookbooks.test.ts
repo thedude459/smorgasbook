@@ -90,7 +90,7 @@ describe("who may open a cookbook (SHR-1, SHR-2)", () => {
         {
           id: `in-${book}`,
           cookbookId: book,
-          content: { ...recipeFormSchema.parse(form), tags: [] },
+          content: { ...recipeFormSchema.parse(form), tags: [], unsure: [] },
           addedBy: "ann",
           addedAt: now,
           changedBy: "ann",
@@ -164,9 +164,10 @@ describe("writing recipes", () => {
       notes: "",
       tags: [],
       language: "sv",
+      unsure: [],
     });
     const again = recipeFormSchema.parse(toRecipeForm(recipe.content));
-    expect({ ...again, tags: [] }).toEqual(recipe.content);
+    expect({ ...again, tags: [], unsure: [] }).toEqual(recipe.content);
   });
 
   it("lists the person's own recipes by title", async () => {
