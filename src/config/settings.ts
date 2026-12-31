@@ -16,11 +16,29 @@ export type ScanSettings =
     }
   | { kind: "vercel-blob"; access: { storeId: string } | { token: string } };
 
+/** Which AI model reads scans, and how to get in. */
+export type ReaderSettings =
+  | { kind: "anthropic"; model: string; apiKey: string }
+  | {
+      kind: "openai-compatible";
+      model: string;
+      baseUrl: string;
+      /**
+       * `null` for a model at home that needs none. With `"vercel"`, Vercel
+       * says who the project is, so that there is no key to leak.
+       */
+      apiKey: string | { from: "vercel" } | null;
+      /** Whether the service may learn from what it is sent. */
+      mayTrain: boolean;
+    };
+
 /** What the host chose, after checking. */
 export interface Settings {
   database: DatabaseSettings;
   /** `null` if recipes on this site have no scans. */
   scans: ScanSettings | null;
+  /** `null` if no AI model reads scans (IMP-9). */
+  reader: ReaderSettings | null;
   /** Where people reach the site, without a slash at the end. */
   siteUrl: string;
   /** Lets the host create the first account, or `null` if not set. */
@@ -53,6 +71,7 @@ export function readSettings(env: Env): Settings {
   return {
     database: readDatabase(env),
     scans: readScanSettings(env),
+    reader: readReaderSettings(env),
     siteUrl: readSiteUrl(env),
     setupCode: readSetupCode(env),
     behindProxy: readBehindProxy(env),
@@ -105,10 +124,14 @@ function readSetupCode(env: Env): string | null {
 }
 
 function readBehindProxy(env: Env): boolean {
-  if (env.VERCEL) return true;
-  const value = env.BEHIND_PROXY?.trim() || "no";
+  return Boolean(env.VERCEL) || readYesOrNo(env, "BEHIND_PROXY");
+}
+
+/** Reads a setting that is "no" unless the host says otherwise. */
+function readYesOrNo(env: Env, setting: string): boolean {
+  const value = env[setting]?.trim() || "no";
   if (value !== "yes" && value !== "no") {
-    throw new SettingsError("BEHIND_PROXY", "must be yes or no.");
+    throw new SettingsError(setting, "must be yes or no.");
   }
   return value === "yes";
 }
@@ -182,9 +205,14 @@ function readPath(value: string): string {
   return path;
 }
 
-/** Whether it is on this computer, or has a one-word name as in Docker. */
+/**
+ * Whether it is on this computer, or has a one-word name as in Docker, which
+ * also has a name for the computer it runs on.
+ */
 function hasNearbyHost(url: URL): boolean {
-  return /^(127\.\d+\.\d+\.\d+|\[::1\]|[^.:]*)$/.test(url.hostname);
+  return /^(host\.docker\.internal|127\.\d+\.\d+\.\d+|\[::1\]|[^.:]*)$/.test(
+    url.hostname,
+  );
 }
 
 /**
@@ -246,19 +274,31 @@ function readS3(env: Env): ScanSettings {
 }
 
 function readEndpoint(env: Env): string | null {
-  const value = env.S3_ENDPOINT?.trim();
+  return readAddress(env, "S3_ENDPOINT", {
+    example: "https://s3.example.com",
+    contents: "scans",
+  });
+}
+
+/** Reads the address of a service that is sent private things. */
+function readAddress(
+  env: Env,
+  setting: string,
+  { example, contents }: { example: string; contents: string },
+): string | null {
+  const value = env[setting]?.trim();
   if (!value) return null;
   const url = URL.canParse(value) ? new URL(value) : null;
   if (!url || !/^https?:$/.test(url.protocol) || url.username || url.search) {
     throw new SettingsError(
-      "S3_ENDPOINT",
-      "must be only an address, such as https://s3.example.com",
+      setting,
+      `must be only an address, such as ${example}`,
     );
   }
   if (url.protocol === "http:" && !hasNearbyHost(url)) {
     throw new SettingsError(
-      "S3_ENDPOINT",
-      "must start with https://, or scans would cross the network unprotected.",
+      setting,
+      `must start with https://, or ${contents} would cross the network unprotected.`,
     );
   }
   return url.href;
@@ -301,5 +341,83 @@ function readVercelBlob(env: Env): ScanSettings {
     env.VERCEL
       ? "is missing. Connect a private Blob store to the project in Vercel, then deploy again. If its settings have other names, put the store's id in SCAN_BLOB_STORE_ID."
       : "is missing. Copy it from the Blob store in Vercel.",
+  );
+}
+
+/**
+ * Reads and checks only which AI model reads scans.
+ *
+ * @returns `null` if there is none
+ * @throws SettingsError naming the setting to fix
+ */
+export function readReaderSettings(env: Env): ReaderSettings | null {
+  const kind = env.READER?.trim() || "none";
+  if (kind === "none") return null;
+  if (kind !== "anthropic" && kind !== "openai-compatible") {
+    throw new SettingsError(
+      "READER",
+      "must be anthropic, openai-compatible or none.",
+    );
+  }
+  const model = env.READER_MODEL?.trim();
+  if (!model) {
+    throw new SettingsError(
+      "READER_MODEL",
+      "is missing. Use the service's own name for a model that can read pictures.",
+    );
+  }
+  return kind === "anthropic"
+    ? readAnthropic(env, model)
+    : readOpenAiCompatible(env, model);
+}
+
+function readAnthropic(env: Env, model: string): ReaderSettings {
+  if (env.READER_BASE_URL?.trim()) {
+    throw new SettingsError(
+      "READER_BASE_URL",
+      "is only for READER=openai-compatible. Remove it, or change READER.",
+    );
+  }
+  const apiKey = env.READER_API_KEY?.trim();
+  if (!apiKey) throw missingReaderKey();
+  return { kind: "anthropic", model, apiKey };
+}
+
+function readOpenAiCompatible(env: Env, model: string): ReaderSettings {
+  const baseUrl = readAddress(env, "READER_BASE_URL", {
+    example: "https://ai-gateway.vercel.sh/v1",
+    contents: "scans",
+  });
+  if (!baseUrl) {
+    throw new SettingsError(
+      "READER_BASE_URL",
+      "is missing. Use the address of the AI service, such as https://ai-gateway.vercel.sh/v1",
+    );
+  }
+  return {
+    kind: "openai-compatible",
+    model,
+    baseUrl,
+    apiKey: readReaderKey(env, new URL(baseUrl)),
+    mayTrain: readYesOrNo(env, "READER_MAY_TRAIN"),
+  };
+}
+
+function readReaderKey(env: Env, url: URL): string | { from: "vercel" } | null {
+  const apiKey = env.READER_API_KEY?.trim();
+  if (apiKey) return apiKey;
+  // The project's identity opens more than AI models, so no other service may
+  // ever be shown it.
+  if (env.VERCEL && url.origin === "https://ai-gateway.vercel.sh") {
+    return { from: "vercel" };
+  }
+  if (hasNearbyHost(url)) return null;
+  throw missingReaderKey();
+}
+
+function missingReaderKey(): SettingsError {
+  return new SettingsError(
+    "READER_API_KEY",
+    "is missing. Create a key at the AI service.",
   );
 }

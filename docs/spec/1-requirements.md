@@ -70,7 +70,7 @@ Each requirement has an ID that tests and pull requests refer to.
 | IMP-3 | One recipe can span several files | The front and back of a card become one recipe |
 | IMP-4 | One upload can hold several recipes | A PDF with three recipes makes three drafts |
 | IMP-5 | Transcribe, don't rewrite | Wording, quantities and units match the source; missing details stay missing in the transcription |
-| IMP-6 | Point out doubtful readings | A smudged "1/2" or "1 1/2" is listed for checking |
+| IMP-6 | Point out doubtful readings | A smudged "1/2" or "1 1/2" is listed for checking. Someone may save before every one is checked, and the line then stays marked until a person checks it |
 | IMP-7 | A person checks every import | An import stays a draft until someone saves it, with the original beside the form |
 | IMP-8 | Failures are clear and lose nothing | The message says what to do, and the chosen files are still selected |
 | IMP-9 | Works with no AI model | Without one, scans can still be attached and the recipe typed in beside them |

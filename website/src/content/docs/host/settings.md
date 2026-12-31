@@ -44,6 +44,18 @@ We test every change with a folder and with Versity, and have tried rclone. The 
 
 The files are ordinary copies of your scans, so you can take them along. Changing the setting does not move them: [copy them](/smorgasbook/host/scans/#move-to-another-storage-product). In a folder, they are directly in it. In S3 and Vercel Blob, they are under `scans/`. Keep each file's name.
 
-If a setting is missing or wrong, the log names it. A wrong key or bucket shows only when someone uses a scan.
+## Which AI model reads scans
 
-`DATABASE_URL`, `SETUP_CODE`, `BLOB_READ_WRITE_TOKEN` and `S3_SECRET_ACCESS_KEY` are secrets. Never put them in a public place, such as an issue on GitHub.
+Without `READER`, nobody's scans are sent anywhere, and recipes are written by hand. [Read old cards with AI](/smorgasbook/host/reader/) helps you choose.
+
+| Setting | Value |
+|---|---|
+| `READER` | `openai-compatible`, `anthropic` or `none` |
+| `READER_MODEL` | The service's own name for the model. It must be able to read pictures |
+| `READER_API_KEY` | The key. Leave it out for a model on your own computer, and for Vercel AI Gateway if the site is on Vercel |
+| `READER_BASE_URL` | For `openai-compatible`: the address of the service |
+| `READER_MAY_TRAIN` | `yes` to allow models whose makers learn from what they are sent. Some free models work only with this |
+
+If a setting is missing or wrong, the log names it. A wrong key, bucket or model shows only when someone uses it.
+
+`DATABASE_URL`, `SETUP_CODE`, `BLOB_READ_WRITE_TOKEN`, `S3_SECRET_ACCESS_KEY` and `READER_API_KEY` are secrets. Never put them in a public place, such as an issue on GitHub.
