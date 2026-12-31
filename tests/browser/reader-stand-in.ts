@@ -21,6 +21,8 @@ const buns = {
       page: 1,
       top: 10,
       bottom: 20,
+      left: 5,
+      right: 35,
     },
     {
       field: "ingredients",
@@ -29,6 +31,8 @@ const buns = {
       page: 1,
       top: 20,
       bottom: 30,
+      left: 5,
+      right: 50,
     },
   ],
 };

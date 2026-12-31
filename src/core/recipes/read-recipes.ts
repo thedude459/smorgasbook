@@ -21,6 +21,9 @@ interface DoubtfulReading {
     /** Percent of the page's height, from its top. */
     top: number;
     bottom: number;
+    /** Percent of its width, from its left. All of it if that made no sense. */
+    left: number;
+    right: number;
   } | null;
 }
 
@@ -55,7 +58,7 @@ The form:
 Doubtful readings go in "doubts". Amounts matter most: a wrong one spoils the dish.
 - List every place that is smudged, faded, cut off or can be read in more than one way, such as "1/2" or "1 1/2", or "T." or "t.". Put your best reading in the recipe itself, and other likely ones in "otherReadings", each as the whole entry.
 - "row" is the number of the ingredient or step, counted from 1 and with headings, or 0 for other fields.
-- "page" is the page's number. "top" and "bottom" say where the words are, in percent of the page's height from its top.
+- "page" is the page's number. "top" and "bottom" say where the words are, in percent of the page's height from its top. "left" and "right" say it in percent of its width from its left.
 - Do not list what is clear.
 
 List a page in "unreadable" only if no recipe can be read from it for that reason. If there is no recipe on any page, "recipes" is empty.
@@ -88,6 +91,8 @@ const answerSchema = z.object({
               page: z.number(),
               top: z.number(),
               bottom: z.number(),
+              left: z.number(),
+              right: z.number(),
             }),
           )
           .refine(({ length }) => length <= MAX_ROWS, "has too many entries"),
@@ -239,15 +244,23 @@ function toDoubt(
   recipe: AnsweredRecipe,
   toPage: ToPage,
 ): DoubtfulReading {
-  const { field, top, bottom } = doubt;
+  const { field, top, bottom, left, right } = doubt;
   const page = toPage(doubt.page);
-  const isPlace = top >= 0 && top < bottom && bottom <= 100;
+  const sides = isSpan(left, right) ? { left, right } : { left: 0, right: 100 };
   return {
     field,
     text: findText(doubt, recipe),
     otherReadings: doubt.otherReadings.filter((reading) => reading !== ""),
-    place: page !== null && isPlace ? { page, top, bottom } : null,
+    place:
+      page !== null && isSpan(top, bottom)
+        ? { page, top, bottom, ...sides }
+        : null,
   };
+}
+
+/** Whether two numbers can be the start and end of something, in percent. */
+function isSpan(start: number, end: number): boolean {
+  return start >= 0 && start < end && end <= 100;
 }
 
 /**

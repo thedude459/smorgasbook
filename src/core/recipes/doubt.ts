@@ -33,6 +33,9 @@ export const doubtSchema = z.object({
       /** Percent of the picture's height, from its top. */
       top: z.number(),
       bottom: z.number(),
+      /** Percent of its width, from its left. All of it if that is not known. */
+      left: z.number().default(0),
+      right: z.number().default(100),
     })
     .nullable(),
 });

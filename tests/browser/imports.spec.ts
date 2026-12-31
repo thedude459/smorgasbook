@@ -53,6 +53,15 @@ test("a photo of a card becomes a recipe, once a person has checked it (IMP-1, I
   await expect(count).toHaveText("Two things were hard to read");
   const strips = page.getByRole("img", { name: "This part of the card" });
   await expect(strips).toHaveCount(2);
+  // The part is larger than on the whole card.
+  const original = page.getByRole("img", { name: "Original" });
+  const scale = await original.evaluate(
+    (card: HTMLImageElement) => card.clientWidth / card.naturalWidth,
+  );
+  const partScale = await strips
+    .first()
+    .evaluate((part: SVGSVGElement) => part.getScreenCTM()!.a);
+  expect(partScale).toBeGreaterThan(scale * 1.5);
   await expectGoodPage(page, "Is this what the card says?");
 
   const choice = (name: string) =>
