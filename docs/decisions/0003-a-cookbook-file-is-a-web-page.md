@@ -15,6 +15,7 @@ The download is one `.html` file. Any browser shows it, on a phone too, without 
 - Times and servings stay as written. Schema.org prefers a form such as `PT1H`, but "until golden" has no such form, and the family's words come first. Strict apps may skip them.
 - The file holds the names written in recipes, but not who added or changed them. A file cannot prove that, so restored recipes are credited to the person who restores them.
 - Restoring only adds. A recipe that says exactly the same is skipped, and one that differs is added beside it.
+- The look of the app is written into the page, with the font for its titles, which takes about 28 KB. Nothing is loaded from anywhere else, and no script can run. If the app cannot read the font, the download still works, with titles in another font.
 
 We considered a zip file with one data file for each recipe. It needs a library, protection against harmful archives, and an explanation for people who have never unpacked one.
 

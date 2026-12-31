@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   listScanFiles,
   readCookbookFile,
-  writeCookbookFile,
+  writeCookbookFile as write,
 } from "./cookbook-file";
 import type { Recipe, RecipeContent } from "./recipe";
 
@@ -45,6 +45,13 @@ const bare: RecipeContent = {
   language: "",
   unsure: [],
 };
+
+const look = {
+  style: "h1 { color: red }",
+  stylePlate: (name: string) => ({ letter: name.slice(0, 1), colour: 3 }),
+};
+const writeCookbookFile = (name: string, recipes: Recipe[]) =>
+  write(name, recipes, look);
 
 function recipe(content: RecipeContent): Recipe {
   return {
@@ -124,6 +131,16 @@ describe("a cookbook file (BOOK-8, BOOK-9)", () => {
       '<li>Mix.</li>\n</ol>\n<h4 lang="sv">The &lt;sauce&gt;</h4>\n<ol lang="sv" start="2">\n<li>Stir.</li>',
     );
     expect(contentsOf(file)[0]!.steps).toEqual(steps);
+  });
+
+  it("has the look it was given, with a plate for each person", () => {
+    const evil = { ...bare, fromPerson: "<b>Test" };
+    const file = writeCookbookFile("Test", [recipe(evil), recipe(bare)]);
+    expect(file).toContain("<style>\nh1 { color: red }\n</style>");
+    const plate = '<span class="plate plate-3" aria-hidden="true">&lt;</span>';
+    expect(file).toContain(`<p class="from">${plate}<span>From &lt;b&gt;Test`);
+    expect(file).toContain('<span class="plate" aria-hidden="true"></span>');
+    expect(file).toContain("<p>2 recipes</p>");
   });
 
   it("does not give away the ids of people", () => {

@@ -12,6 +12,7 @@ import {
   writeCookbookFile,
   type ScanFile,
 } from "./cookbook-file";
+import type { PageLook } from "./cookbook-page";
 import {
   isInPart,
   splitForDownload,
@@ -35,6 +36,15 @@ export interface OpenCookbook {
   recipes: Recipe[];
   /** Whether the person may download and restore the whole cookbook. */
   isOwner: boolean;
+}
+
+/** What a downloaded file holds, and how it looks. */
+interface DownloadOptions {
+  /** Whether the scans can go beside it. */
+  withScans: boolean;
+  /** From `planDownload`. */
+  part: DownloadPart;
+  look: PageLook;
 }
 
 /** A recipe that can still be restored. */
@@ -309,15 +319,12 @@ export class Cookbooks {
   /**
    * Writes a part of a cookbook as one file (BOOK-8). Owners only.
    *
-   * @param withScans - whether the scans can go beside it
-   * @param part - from `planDownload`
    * @returns also which scans those are, and where they go
    */
   async download(
     actor: Person | null,
     cookbookId: string,
-    withScans: boolean,
-    part: DownloadPart,
+    { withScans, part, look }: DownloadOptions,
   ): Promise<{ name: string; file: string; scans: ScanFile[] }> {
     const cookbook = await this.openAsOwner(actor, cookbookId);
     const all = await this.listForDownload(cookbookId, withScans);
@@ -327,7 +334,7 @@ export class Cookbooks {
       count > 1
         ? `${cookbook.name}, part ${number} of ${count}`
         : cookbook.name;
-    const file = writeCookbookFile(name, recipes);
+    const file = writeCookbookFile(name, recipes, look);
     return { name, file, scans: listScanFiles(recipes) };
   }
 

@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { cleanText } from "../clean-text";
 import { AppError } from "../errors";
+import { writeCookbookPage, type PageLook, type Paths } from "./cookbook-page";
 import { doubtFields, settleDoubts } from "./doubt";
 import type { Recipe, RecipeContent } from "./recipe";
 import { MAX_ROWS, recipeFormSchema, toRecipeForm } from "./recipe-form";
-import { groupRows } from "./rows";
 
 /**
  * The file a cookbook is downloaded as: a web page that any browser can show,
@@ -74,14 +74,9 @@ export interface ScanFile {
   scanId: string;
 }
 
-type Paths = Pick<RecipeInFile, "photo" | "scans">;
-
 /** A recipe from a file, and where its files are, seen from the file. */
-export interface RecipeInFile {
+export interface RecipeInFile extends Paths {
   content: RecipeContent;
-  scans: string[];
-  /** Of the dish, or `null`. */
-  photo: string | null;
 }
 
 /** Says where the scans and photos go that belong beside a cookbook's file. */
@@ -112,7 +107,11 @@ function findPaths({ scans, photo }: Recipe, index: number): Paths {
 }
 
 /** Writes a cookbook as a file (BOOK-8). */
-export function writeCookbookFile(name: string, recipes: Recipe[]): string {
+export function writeCookbookFile(
+  name: string,
+  recipes: Recipe[],
+  look: PageLook,
+): string {
   const paths = recipes.map(findPaths);
   const data = {
     "@context": "https://schema.org",
@@ -135,31 +134,12 @@ export function writeCookbookFile(name: string, recipes: Recipe[]): string {
   };
   // Without "<", nothing in a recipe can end the script early.
   const json = JSON.stringify(data).replaceAll("<", "\\u003c");
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' file:">
-<meta name="viewport" content="width=device-width">
-<title>${escape(name)}</title>
-<script type="application/ld+json" id="smorgasbook-${FORMAT}">${json}</script>
-<style>
-:root { color-scheme: light dark }
-body { max-width: 34rem; margin: 0 auto; padding: 1rem; font: 1.125rem/1.6 Georgia, serif; overflow-wrap: anywhere }
-article { margin-top: 3rem; border-top: 1px solid; break-before: page }
-.written { white-space: pre-line }
-img { display: block; max-width: 100%; margin: 1rem 0 }
-</style>
-</head>
-<body>
-<h1>${escape(name)}</h1>
-<ol>
-${recipes.map(({ content }, i) => `<li><a href="#recipe-${i + 1}">${escape(content.title)}</a></li>`).join("\n")}
-</ol>
-${recipes.map((recipe, i) => showRecipe(recipe.content, `recipe-${i + 1}`, paths[i]!)).join("\n")}
-</body>
-</html>
-`;
+  const script = `<script type="application/ld+json" id="smorgasbook-${FORMAT}">${json}</script>`;
+  const shown = recipes.map(({ content }, i) => ({
+    content,
+    paths: paths[i]!,
+  }));
+  return writeCookbookPage(name, shown, look, script);
 }
 
 /**
@@ -259,61 +239,6 @@ function readRecipe(recipe: z.infer<typeof recipeInFileSchema>): RecipeContent {
     "invalid-input",
     `Nothing was restored, because of the recipe “${title}”: ${checked.error.issues[0]!.message}`,
   );
-}
-
-function showRecipe(
-  content: RecipeContent,
-  id: string,
-  { photo, scans }: Paths,
-): string {
-  const lang = content.language ? ` lang="${escape(content.language)}"` : "";
-  const show = (before: string, value: string, after: string) =>
-    value && before + escape(value) + after;
-  const list = (title: string, tag: "ul" | "ol", rows: string[]) =>
-    rows.length === 0
-      ? ""
-      : [
-          `<h3>${title}</h3>`,
-          ...groupRows(rows).flatMap(({ heading, lines, start }) => [
-            show(`<h4${lang}>`, heading, "</h4>"),
-            `<${tag}${lang}${tag === "ol" ? ` start="${start}"` : ""}>`,
-            ...lines.map((line) => `<li>${escape(line)}</li>`),
-            `</${tag}>`,
-          ]),
-        ].join("\n");
-  return [
-    `<article id="${id}">`,
-    `<h2${lang}>${escape(content.title)}</h2>`,
-    show("<p>From ", content.fromPerson, "</p>"),
-    photo && `<img src="${photo}" alt="The dish" loading="lazy">`,
-    show(`<p class="written"${lang}>`, content.description, "</p>"),
-    show(`<p>Servings: <span${lang}>`, content.servings, "</span></p>"),
-    show(`<p>Preparation: <span${lang}>`, content.prepTime, "</span></p>"),
-    show(`<p>Cooking: <span${lang}>`, content.cookTime, "</span></p>"),
-    list("Ingredients", "ul", content.ingredients),
-    list("Steps", "ol", content.steps),
-    show(`<h3>Notes</h3>\n<p class="written"${lang}>`, content.notes, "</p>"),
-    content.unsure.length > 0 &&
-      `<p>Hard to read on the original, and not checked yet: ${content.unsure.map((doubt) => `“${escape(doubt.text)}”`).join(", ")}</p>`,
-    show("<p>Tags: ", content.tags.join(", "), "</p>"),
-    scans.length > 0 && "<h3>The original</h3>",
-    ...scans.map((path, i) =>
-      path.endsWith(".jpg")
-        ? `<img src="${path}" alt="Original, ${i + 1} of ${scans.length}" loading="lazy">`
-        : `<p><a href="${path}">Open the PDF (original, ${i + 1} of ${scans.length})</a></p>`,
-    ),
-    "</article>",
-  ]
-    .filter(Boolean)
-    .join("\n");
-}
-
-function escape(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
 }
 
 function parseJson(json: string): unknown {

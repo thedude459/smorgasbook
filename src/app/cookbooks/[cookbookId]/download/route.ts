@@ -3,6 +3,7 @@ import { openSite } from "../../../../config/site";
 import { isAppError } from "../../../../core/errors";
 import { downloadPartSchema } from "../../../../core/recipes/download-parts";
 import { forPage, getSignedIn } from "../../../visitor";
+import { getPageLook } from "./page-look";
 import { writeZip } from "./write-zip";
 
 /**
@@ -30,8 +31,13 @@ export async function GET(
     ...Object.fromEntries(asked),
   });
   if (!part.success) notFound();
+  const look = await getPageLook();
   const { name, file, scans } = await forPage(() =>
-    cookbooks.download(person, cookbookId, withScans, part.data),
+    cookbooks.download(person, cookbookId, {
+      withScans,
+      part: part.data,
+      look,
+    }),
   );
   const today = new Date().toISOString().slice(0, 10);
   // Only letters and digits, which are safe in a header and a file name.

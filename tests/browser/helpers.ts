@@ -94,6 +94,11 @@ export async function expectGoodPage(on: Page, title: string): Promise<void> {
   await expect(heading(on)).toHaveText(title);
   // Next.js may send the title just after the page itself.
   await expect(on).toHaveTitle(/Smorgasbook/);
+  await expectAccessible(on);
+}
+
+/** The part of `expectGoodPage` that also holds for a downloaded page. */
+export async function expectAccessible(on: Page): Promise<void> {
   for (const colorScheme of ["light", "dark"] as const) {
     await on.emulateMedia({ colorScheme });
     const { violations } = await new AxeBuilder({ page: on })

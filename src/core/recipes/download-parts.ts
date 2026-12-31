@@ -12,6 +12,9 @@ import type { Recipe } from "./recipe";
  */
 const MAX_FILES = 200;
 
+/** Leaves room for the look of the page, mostly its font. */
+const MAX_BYTES = MAX_FILE_BYTES - 100_000;
+
 /**
  * A part of a cookbook that is too large for one download. It holds the
  * recipes whose ids are in a range, which stays the same when recipes are
@@ -37,8 +40,7 @@ export function splitForDownload(recipes: readonly Recipe[]): DownloadPart[] {
   for (const recipe of recipes.toSorted(byId)) {
     const ownFiles = recipe.scans.length + (recipe.photo ? 1 : 0);
     const ownBytes = measure(recipe);
-    const isFull =
-      files + ownFiles > MAX_FILES || bytes + ownBytes > MAX_FILE_BYTES;
+    const isFull = files + ownFiles > MAX_FILES || bytes + ownBytes > MAX_BYTES;
     if (isFull && bytes > 0) {
       starts.push(recipe.id);
       files = 0;
@@ -66,5 +68,7 @@ function byId(a: Recipe, b: Recipe): number {
 
 /** Counts a page of its own for each, so a little more than it will take. */
 function measure(recipe: Recipe): number {
-  return new TextEncoder().encode(writeCookbookFile("", [recipe])).length;
+  const look = { style: "", stylePlate: () => ({ letter: "", colour: 1 }) };
+  const page = writeCookbookFile("", [recipe], look);
+  return new TextEncoder().encode(page).length;
 }

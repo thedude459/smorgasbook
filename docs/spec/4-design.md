@@ -63,6 +63,12 @@ Colour is never the only sign of anything. Text has a contrast of at least 4.5 t
 
 Write as you would speak to a relative: "Add a recipe", not "Create new entry". Say what happened and what to do next. A button says what it does, and a page says when something cannot be undone.
 
+## A downloaded cookbook
+
+The page in a download has the look of the app: the cloth with the label, a plate for each person, and the same colours. It has to work for decades without the app and the internet. So its style is short and its own, in `page-look.ts` beside the download route, and the font for titles is written into it. Everything to read is in the font of the device. A test compares its colours with those of the app. On paper, each recipe starts a new page.
+
+After changing it, write `website/public/sample-cookbook.html` again, which shows visitors what a download looks like.
+
 ## The website
 
 The [website](../../website/) has the same colours and fonts, in `website/src/styles/theme.css`, and its front page has the tablecloth and the label. When a page of the app changes, take its picture in `website/src/assets/` again, with the recipes from `website/public/sample-cookbook.html` and nobody's own. `website/public/link.png` shows when someone sends a link to the website. The maintainer uploads the same picture for the repository, under Settings, General, Social preview.
