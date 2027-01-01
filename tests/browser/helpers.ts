@@ -94,7 +94,20 @@ export async function expectGoodPage(on: Page, title: string): Promise<void> {
   await expect(heading(on)).toHaveText(title);
   // Next.js may send the title just after the page itself.
   await expect(on).toHaveTitle(/Smorgasbook/);
+  await expectMenuOnOneLine(on);
   await expectAccessible(on);
+}
+
+/** Signed-in people have a menu, which would wrap without sticking out. */
+async function expectMenuOnOneLine(on: Page): Promise<void> {
+  const links = on.getByRole("navigation", { name: "Main" }).getByRole("link");
+  const middles = await links.evaluateAll((all) =>
+    all.map((link) => {
+      const { top, bottom } = link.getBoundingClientRect();
+      return Math.round((top + bottom) / 2);
+    }),
+  );
+  expect(new Set(middles).size).toBeLessThanOrEqual(1);
 }
 
 /** The part of `expectGoodPage` that also holds for a downloaded page. */

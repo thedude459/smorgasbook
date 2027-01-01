@@ -140,6 +140,18 @@ header a:first-child {
   font-weight: 700;
 }
 
+/* Keeps the menu on one line on a phone. It still wraps for larger text. */
+@media (max-width: 27rem) {
+  header nav {
+    column-gap: 0.875rem;
+  }
+
+  header a:first-child {
+    gap: 0.5rem;
+    font-size: 1.0625rem;
+  }
+}
+
 .logo {
   flex: none;
   width: 2.125rem;
