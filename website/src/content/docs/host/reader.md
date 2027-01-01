@@ -33,7 +33,7 @@ READER_BASE_URL=https://ai-gateway.vercel.sh/v1
 READER_MODEL=anthropic/claude-haiku-5.5
 ```
 
-The model is an example. Choose one that can read pictures from [Vercel's list](https://vercel.com/ai-gateway/models), and copy its name from there. On Vercel you need no key. Anywhere else, create one in Vercel and set `READER_API_KEY`.
+The model is an example. Choose [one that we tried](#models-that-we-tried), or another that can read pictures, from [Vercel's list](https://vercel.com/ai-gateway/models), and copy its name from there. On Vercel you need no key. Anywhere else, create one in Vercel and set `READER_API_KEY`.
 
 ### OpenRouter
 
@@ -81,6 +81,24 @@ READER_MODEL=qwen3-vl
 If the site runs in Docker, `localhost` is the container itself. Use `http://host.docker.internal:11434/v1` for the computer it runs on, or the name of Ollama's own container, such as `http://ollama:11434/v1`. For a computer elsewhere on your network the address must start with `https://`, so that nobody can look at the photos on their way.
 
 A site on Vercel cannot use a model at your home.
+
+## Models that we tried
+
+In January 2027 we let five models read five old cards, three times each: three typed cards and two in clear handwriting. One card leaves out how much flour it needs. A good model says that it is unsure there.
+
+| Model | Cost of 100 cards | Wrong amounts |
+|---|---|---|
+| **Gemini 3.8 Flash** | about 55 cents | None. Guessed the missing flour twice, and marked it to check |
+| **Claude Sonnet 5.6** | about $1.20 | None. Guessed the missing flour once, and marked it to check |
+| **Claude Haiku 5.5** | about 8 cents | Read 1½ as ½ every time, and another amount once, and marked them all to check |
+| **Gemini 3.5 Flash-Lite** | about 15 cents | Guessed the missing flour every time, and once did not mark it |
+| **GPT-6 Luna** | about 4 cents | Several, and never marked that it read 3 eggs as 2. We do not recommend it |
+
+Gemini 3.8 Flash and Claude Sonnet 5.6 read best. Claude Haiku 5.5 costs least among those that marked every mistake. We asked all of them through OpenRouter, in US dollars. A photo from a phone is larger than these were, and costs more.
+
+We found **no free model** to recommend for family cards. Most were too busy to answer, their makers may learn from the photos, and the one that answered got an amount wrong without marking it.
+
+Five cards are few, and models change. Try your own before you decide.
 
 ## Models whose makers learn from what they are sent
 

@@ -29,7 +29,7 @@ flowchart LR
 |---|---|
 | **Data store** | Keep people, families, cookbooks, recipes, links and sessions; list a cookbook's recipes and tags; check whether a scan is still used |
 | **Scan store** | Save, read, delete and list files under an id. It knows nothing about recipes, so the app checks access before it asks |
-| **Recipe reader** | Put a question about page images to an AI model, and give back its answer. What is asked, and whether the answer can be used, is decided in `core/`, the same for every model |
+| **Recipe reader** | Put a question about page images to an AI model, and give back its answer. What is asked, and whether the answer can be used, is decided in `core/`, the same for every model. It asks for [little thinking](../decisions/0012-little-thinking.md), which costs the most |
 
 Rules that keep them open to new services:
 
