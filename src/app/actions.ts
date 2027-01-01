@@ -141,6 +141,8 @@ export async function turnOnSecondStep(
     };
     const session = (await getSessionSecret()) ?? "";
     await accounts.turnOnSecondStep(await getPerson(), typed, session);
+    // Or the back button would show the key and the backup codes again.
+    revalidatePath("/account/codes");
     return { goTo: "/account" };
   });
 }

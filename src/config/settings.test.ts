@@ -153,11 +153,14 @@ describe("SETUP_CODE (ACC-5)", () => {
     expect(readSettings({ ...valid, SETUP_CODE: code }).setupCode).toBe(code);
   });
 
-  it.each(["short", "aaaaaaaaaaaaaaaaaaaa"])("refuses %s", (value) => {
-    const problem = problemWith({ SETUP_CODE: value });
-    expect(problem).toMatch(/^SETUP_CODE: .*easy to guess/);
-    expect(problem).not.toContain(value);
-  });
+  it.each(["short", "aaaaaaaaaaaaaaaaaaaa", "choose-16-or-more-characters"])(
+    "refuses %s",
+    (value) => {
+      const problem = problemWith({ SETUP_CODE: value });
+      expect(problem).toMatch(/^SETUP_CODE: .*easy to guess/);
+      expect(problem).not.toContain(value);
+    },
+  );
 });
 
 describe("BEHIND_PROXY", () => {

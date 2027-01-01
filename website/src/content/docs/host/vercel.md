@@ -22,7 +22,7 @@ Free accounts at GitHub, Vercel and Neon. Turn on two-factor sign-in for all thr
 
 4. **Follow releases, not daily work.** In the project's settings, under Environments → Production, change the branch from `main` to `release`. Under Functions, choose the region nearest the database.
 5. **Deploy the `release` branch:** Deployments → Create Deployment → `release`.
-6. **Create your account:** go to `/setup` on the site's address and enter the setup code. Then delete `SETUP_CODE` in Vercel. It works only once.
+6. **Create your account:** go to `/setup` on the site's address and enter the setup code. Then delete `SETUP_CODE` in Vercel. It creates an account only once, but could help someone who knows your password to sign in as you.
 
 If a setting is wrong, the page and the log name the one to fix.
 

@@ -229,6 +229,13 @@ test("the host turns on codes from an app, and off again (ACC-10)", async ({
   await page.getByLabel(/^Code/).fill(codeIn(0));
   await page.getByRole("button", { name: "Turn on codes" }).click();
   await expect(page.getByText("You have 10 of 10 backup codes")).toBeVisible();
+  // The page said that the codes are not shown again.
+  await page.goBack();
+  await expect(
+    page.getByRole("button", { name: "Turn off codes" }),
+  ).toBeVisible();
+  await expect(page.getByText(backupCode)).toHaveCount(0);
+  await page.goto("/account");
 
   const phone = await (await browser.newContext()).newPage();
   await phone.goto("/sign-in");

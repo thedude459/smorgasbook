@@ -24,4 +24,4 @@ The host can make reset links and remove accounts, so their password opens the m
 - Backup codes follow from the key, so that the page can show them before codes are turned on, without keeping anything that nobody confirmed. Only their hashes are stored.
 - Wrong codes are counted for a day, not 15 minutes, because six digits are few. Someone who knows the password can use the tries up and keep the host from signing in. Devices already signed in keep working, and can change the password.
 - A reset link or a new password does not turn codes off.
-- A site whose `SETUP_CODE` was never removed has a longer-lived way in. It still takes the password too.
+- The setup code is not used up. Until it is removed from the settings, someone who saw it can use it again, together with the password. So the guides say to remove it, and `/setup` does not tell whether a code is right once the site is set up.
