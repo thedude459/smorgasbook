@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.4.0](https://github.com/thedude459/smorgasbook/compare/v0.3.0...v0.4.0) (2027-01-01)
+
+
+### Features
+
+* **accounts:** let the host add codes from an authenticator app ([#138](https://github.com/thedude459/smorgasbook/issues/138)) ([f9cd0b0](https://github.com/thedude459/smorgasbook/commit/f9cd0b0f4c7d201c385efa3200562c556628b2e2a81b6a27770577e73f75a4c5))
+* **import:** read PDFs, and HEIC photos in every browser ([#127](https://github.com/thedude459/smorgasbook/issues/127)) ([903447a](https://github.com/thedude459/smorgasbook/commit/903447a3169fccc842f60506dbb07fbfdab72b41e5b5da96ca16e12ff91260f9))
+* **imports:** read cards at lower cost, and recommend AI models ([#143](https://github.com/thedude459/smorgasbook/issues/143)) ([c643eb1](https://github.com/thedude459/smorgasbook/commit/c643eb1db2dddf21d8292ace3aa911c7cd460bab0d2fa05254010270c081895e))
+* **import:** start a recipe from photos of an old card ([#125](https://github.com/thedude459/smorgasbook/issues/125)) ([fdfd061](https://github.com/thedude459/smorgasbook/commit/fdfd06167594e9ef0c800586d7655ffa32a42c06d008be6647948bae0be9436f))
+* **reader:** let the host choose the AI model that reads scans ([#123](https://github.com/thedude459/smorgasbook/issues/123)) ([ac9d0cc](https://github.com/thedude459/smorgasbook/commit/ac9d0cc94ac814fc8be82db9da3fe219266894e20983ecbcda98cb8bf8a2e10e))
+* **recipes:** download a very large cookbook in parts ([#131](https://github.com/thedude459/smorgasbook/issues/131)) ([d1dc1ee](https://github.com/thedude459/smorgasbook/commit/d1dc1ee1a7132ad6fad08eae37ca315c5e9a1faf9adda762889131e580e638e3))
+* **recipes:** give a downloaded cookbook the look of the app ([#133](https://github.com/thedude459/smorgasbook/issues/133)) ([4b6698a](https://github.com/thedude459/smorgasbook/commit/4b6698acce5a7d0fb14952ed8747ea313d4ac5647f0ab232feb19b3006bcad78))
+
+
+### Bug Fixes
+
+* **design:** keep the menu on one line on a phone ([#139](https://github.com/thedude459/smorgasbook/issues/139)) ([dbedd4a](https://github.com/thedude459/smorgasbook/commit/dbedd4a00dc27cb8b7c009372743357a6158f11485fdb448fea567cc152d47d4))
+* **import:** show the doubtful part of a wide card larger ([#130](https://github.com/thedude459/smorgasbook/issues/130)) ([c3aa66c](https://github.com/thedude459/smorgasbook/commit/c3aa66c3f00e8fb1966eb5204e498686326ba16d05c3f93a74edb9057e45c6f1))
+* **security:** keep the setup code and backup codes to the host ([#140](https://github.com/thedude459/smorgasbook/issues/140)) ([52625ff](https://github.com/thedude459/smorgasbook/commit/52625ff7144c22a84b4e3a3eddcd5cddc9d3fafab9c3482711865c4787cce3b9))
+* **security:** turn away links and sessions that cannot be real ([#134](https://github.com/thedude459/smorgasbook/issues/134)) ([c11b0dc](https://github.com/thedude459/smorgasbook/commit/c11b0dc052976843069e441caaa3cab20aaea39f911ca2ac210dd0066daf1499))
+
 ## [0.3.0](https://github.com/thedude459/smorgasbook/compare/v0.2.0...v0.3.0) (2026-12-31)
 
 
