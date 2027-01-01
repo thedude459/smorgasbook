@@ -17,10 +17,11 @@
 
 | | |
 |---|---|
-| **Accounts** | One-time invitations, passwords hashed with scrypt, sessions that can be ended at once. No email service needed |
+| **Accounts** | One-time invitations, passwords hashed with scrypt, sessions that can be ended at once, codes from an authenticator app for the host. No email service needed |
 | **Families** | Shared cookbooks with owners and members |
 | **Recipes** | Write, edit, copy, print, delete and restore. An edit never overwrites someone else's |
 | **Scans and photos** | Photos and PDFs of the original card, and a photo of the dish, in a folder, S3 or Vercel Blob. Location and other metadata are removed from photos |
+| **Import** | An AI model of the host's choice reads photos and PDFs of old cards, and someone checks the result beside the photo. Works without one too |
 | **Share links** | Guests read a recipe or a cookbook without an account, until the link is turned off |
 | **Export and restore** | A cookbook as one HTML file with [schema.org](https://schema.org/Recipe) data inside, or a zip file with its photos and scans |
 | **Hosting** | Vercel or Docker, Postgres or SQLite, chosen by settings |
