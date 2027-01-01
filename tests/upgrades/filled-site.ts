@@ -7,6 +7,13 @@ import {
 const then = new Date("2026-03-01T12:00:00.000Z");
 const later = new Date("2099-01-01T00:00:00.000Z");
 
+const doubt = (text: string, scanId: string) => ({
+  field: "ingredients",
+  text,
+  otherReadings: ["1¼ cups peas"],
+  place: { scanId, top: 20, bottom: 30, left: 5, right: 95 },
+});
+
 const recipe: Recipe = {
   id: "soup",
   cookbookId: "family-book",
@@ -23,6 +30,7 @@ const recipe: Recipe = {
     notes: "Better the next day",
     tags: ["soup", "winter"],
     language: "sv",
+    unsure: [doubt("1½ cups peas", "front")],
   }),
   scans: [],
   photo: null,
@@ -79,8 +87,23 @@ export async function fillSite(store: DataStore): Promise<void> {
     expiresAt: later,
   });
   await store.countUp("counter", then, later);
+  await store.addSecondStep({
+    personId: "host",
+    key: "made-up key",
+    lastStep: 1,
+    backupCodeHashes: ["used", "not used"],
+  });
+  await store.useBackupCode("host", "used");
 
-  for (const id of ["front", "back", "photo", "small", "unused"]) {
+  for (const id of [
+    "front",
+    "back",
+    "photo",
+    "small",
+    "card",
+    "dark",
+    "unused",
+  ]) {
     const type = id === "back" ? "application/pdf" : "image/jpeg";
     await store.addScan({ id, type, addedAt: then, hash: `hash of ${id}` });
   }
@@ -98,15 +121,25 @@ export async function fillSite(store: DataStore): Promise<void> {
     id: "photo",
     smallId: "small",
   });
+  const pie = recipeContentSchema.parse({
+    title: "Pie",
+    ingredients: ["1½ cups peas"],
+    unsure: [doubt("1½ cups peas", "card")],
+  });
   await store.addImport({
     id: "import",
     cookbookId: "family-book",
     addedBy: "member",
     addedAt: then,
-    progress: { kind: "failed", message: "Made up" },
+    progress: {
+      kind: "read",
+      recipes: [{ id: "pie", content: pie, scanIds: ["card"], isSaved: false }],
+      unreadable: [{ scanId: "dark", problem: "too-dark" }],
+    },
     version: 1,
   });
-  await store.setImportPage("import", 0, "front");
+  await store.setImportPage("import", 0, "card");
+  await store.setImportPage("import", 1, "dark");
   // The one that nothing has
   await store.discardUnusedScans(later);
 
@@ -131,6 +164,8 @@ export async function readSite(store: DataStore): Promise<unknown> {
       credentials: await store.findCredentials(`${id}@example.com`),
       families: await store.listFamiliesOf(id),
       cookbook: await store.findCookbookOf({ kind: "person", personId: id }),
+      secondStep: await store.findSecondStep(id),
+      imports: await store.listImports(id),
     });
   }
   const cookbooks = [];
