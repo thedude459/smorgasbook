@@ -29,5 +29,6 @@ Whoever runs a site pays for each card that is read. Most models now think befor
 
 ## Consequences
 
+- The cards were small pictures. With one as large as the app sends from a phone, Claude's models read about twice as many words, and Gemini's the same number. Whether that helps them read needs real photos.
 - New models may behave differently. Count again before changing any of this.
 - The numbers come from few cards in clear handwriting. They show what thinking costs better than they show how well a model reads.
