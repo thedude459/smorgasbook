@@ -136,10 +136,14 @@ function readSiteUrl(env: Env): string {
   return url.origin;
 }
 
+/** Everyone could read this one in our README until 0.4.0. */
+const OLD_EXAMPLE = "choose-16-or-more-characters";
+
 function readSetupCode(env: Env): string | null {
   const value = env.SETUP_CODE?.trim() ?? "";
   if (value === "") return null;
-  if (value.length < 16 || new Set(value).size < 8) {
+  const isWeak = value.length < 16 || new Set(value).size < 8;
+  if (isWeak || value === OLD_EXAMPLE) {
     throw new SettingsError(
       "SETUP_CODE",
       "is too easy to guess. Use at least 16 random characters.",

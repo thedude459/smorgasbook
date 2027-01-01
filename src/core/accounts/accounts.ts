@@ -112,14 +112,15 @@ export class Accounts {
         "This site has no setup code yet. Add SETUP_CODE to its settings and start it again.",
       );
     }
+    // First, or this would tell strangers whether they guessed the code, which
+    // the host can also sign in with (ACC-10).
+    if (!(await this.needsSetUp())) throw setUpAlready();
     await countAttempt(this.store, "setup", "code", this.now());
     if (!isSameSecret(code.trim(), setupCode)) {
       throw new AppError("invalid-input", "That setup code is not right.");
     }
     const account = await this.newAccount(form, true);
-    if (!(await this.store.createHost(account))) {
-      throw new AppError("not-found", "This site has been set up already.");
-    }
+    if (!(await this.store.createHost(account))) throw setUpAlready();
     return this.startSession(account.person.id);
   }
 
@@ -476,6 +477,10 @@ export class Accounts {
   private inDays(days: number): Date {
     return new Date(this.now().getTime() + days * DAY_MS);
   }
+}
+
+function setUpAlready(): AppError {
+  return new AppError("not-found", "This site has been set up already.");
 }
 
 function invalidInvitation(): AppError {

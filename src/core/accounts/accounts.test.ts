@@ -80,6 +80,15 @@ describe("setting up the site (ACC-5)", () => {
     );
   });
 
+  it("does not say whether a code is right once it is done (ACC-10)", async () => {
+    await addHost();
+    for (let i = 0; i < 11; i++) {
+      await expect(accounts.setUp("wrong", guestForm)).rejects.toEqual(
+        failure("not-found", /set up already/),
+      );
+    }
+  });
+
   it("refuses a wrong code, and stops guessing after 10 tries", async () => {
     for (let i = 0; i < 10; i++) {
       await expect(accounts.setUp("wrong", hostForm)).rejects.toEqual(

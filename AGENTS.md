@@ -96,5 +96,6 @@ To try the app, make a file named `.env.local`, then run `npm run dev`:
 ```sh
 DATABASE_URL=file:/tmp/cookbook.db
 SITE_URL=http://localhost:3000
-SETUP_CODE=choose-16-or-more-characters
+# Any 16 or more random characters, such as from `openssl rand -hex 16`
+SETUP_CODE=
 ```

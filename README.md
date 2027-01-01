@@ -35,15 +35,15 @@ You need Node.js 24.
 git clone https://github.com/thedude459/smorgasbook.git
 cd smorgasbook
 npm ci
-cat > .env.local <<'EOF'
+cat > .env.local <<EOF
 DATABASE_URL=file:/tmp/cookbook.db
 SITE_URL=http://localhost:3000
-SETUP_CODE=choose-16-or-more-characters
+SETUP_CODE=$(openssl rand -hex 16)
 EOF
 npm run dev
 ```
 
-Open <http://localhost:3000/setup> and create the first account with the setup code. The database is created and upgraded by itself.
+Open <http://localhost:3000/setup> and create the first account with the setup code from `.env.local`. The database is created and upgraded by itself.
 
 To host it for real, see the guides for [Docker](https://thedude459.github.io/smorgasbook/host/docker/) and [Vercel](https://thedude459.github.io/smorgasbook/host/vercel/), and [every setting](https://thedude459.github.io/smorgasbook/host/settings/).
 
