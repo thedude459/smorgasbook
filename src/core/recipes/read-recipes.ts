@@ -51,6 +51,7 @@ Copy, do not rewrite:
 
 The form:
 - One recipe can go on over several pages, such as the front and back of a card. Pages can also hold several recipes. Give each recipe once, with the numbers of its pages.
+- Read columns one after another, each from top to bottom, and never across them.
 - "ingredients" has one entry for each ingredient, and "steps" one for each step, without its number. Split running text into steps at the ends of sentences. A heading within either, such as "For the sauce", is an entry that starts with "# ".
 - "fromPerson" is whose recipe the page says it is, "description" a story or dedication on it, and "notes" anything else that belongs to the recipe.
 - "language" is the language tag of the recipe, such as "en" or "sv".

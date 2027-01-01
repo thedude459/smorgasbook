@@ -1,6 +1,7 @@
 import { getVercelOidcToken } from "@vercel/oidc";
 import OpenAI from "openai";
 import type { RecipeReader } from "../../../core/ports/recipe-reader";
+import { withLittleThinking } from "../little-thinking.ts";
 import {
   answerRefused,
   answerTooLong,
@@ -70,20 +71,25 @@ export function openOpenAiCompatible(
         );
       }
       try {
-        const parts = await client.chat.completions.create(
-          {
-            model,
-            messages,
-            response_format: {
-              type: "json_schema",
-              json_schema: { name: "recipes", strict: true, schema },
-            },
-            // In pieces, so that a long answer does not look like a lost
-            // connection
-            stream: true,
-            ...privacyFor(new URL(baseUrl).hostname, mayTrain),
-          },
-          { signal },
+        const parts = await withLittleThinking(
+          { reasoning_effort: "low" } as const,
+          (effort) =>
+            client.chat.completions.create(
+              {
+                model,
+                messages,
+                response_format: {
+                  type: "json_schema",
+                  json_schema: { name: "recipes", strict: true, schema },
+                },
+                // In pieces, so that a long answer does not look like a lost
+                // connection
+                stream: true,
+                ...effort,
+                ...privacyFor(new URL(baseUrl).hostname, mayTrain),
+              },
+              { signal },
+            ),
         );
         return await join(parts);
       } catch (error) {

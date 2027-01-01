@@ -33,7 +33,7 @@ READER_BASE_URL=https://ai-gateway.vercel.sh/v1
 READER_MODEL=anthropic/claude-haiku-5.5
 ```
 
-The model is an example. Choose one that can read pictures from [Vercel's list](https://vercel.com/ai-gateway/models), and copy its name from there. On Vercel you need no key. Anywhere else, create one in Vercel and set `READER_API_KEY`.
+The model is an example. Choose [one that we tried](#what-it-costs-and-which-models-we-tried), or another that can read pictures, from [Vercel's list](https://vercel.com/ai-gateway/models), and copy its name from there. On Vercel you need no key. Anywhere else, create one in Vercel and set `READER_API_KEY`.
 
 ### OpenRouter
 
@@ -81,6 +81,26 @@ READER_MODEL=qwen3-vl
 If the site runs in Docker, `localhost` is the container itself. Use `http://host.docker.internal:11434/v1` for the computer it runs on, or the name of Ollama's own container, such as `http://ollama:11434/v1`. For a computer elsewhere on your network the address must start with `https://`, so that nobody can look at the photos on their way.
 
 A site on Vercel cannot use a model at your home.
+
+## What it costs, and which models we tried
+
+In January 2027 we let five models read five old cards, 25 times each. Three cards were typed, and two were in clear handwriting. One leaves out how much flour it needs, and a good model says that it is unsure there.
+
+| Model | 20 recipes | How well it read |
+|---|---|---|
+| **Gemini 3.8 Flash** | about 10 cents | Every amount right. Sometimes guessed the missing flour, and always marked it to check |
+| **Claude Sonnet 5.6** | about 35 cents | The same |
+| **Claude Haiku 5.5** | about 2 cents | Some amounts wrong. It marked most of them, but not all |
+| **Gemini 3.5 Flash-Lite** | about 3 cents | A few amounts wrong, and it did not mark most of them |
+| **GPT-6 Luna** | about 1 cent | Several amounts wrong, and it often did not mark them |
+
+**We recommend Gemini 3.8 Flash or Claude Sonnet 5.6.** The others cost less, but then every line needs a closer look.
+
+The costs are estimates in US dollars, through OpenRouter, for one phone photo per recipe. The back of a card, or a second page, adds to them. Prices change, so look them up before a big evening with the recipe box, and set a spending limit.
+
+We found **no free model** to recommend for family cards. Most were too busy to answer, their makers may learn from the photos, and the one that answered got an amount wrong without marking it.
+
+Five cards are few, and models change. Try your own before you decide.
 
 ## Models whose makers learn from what they are sent
 

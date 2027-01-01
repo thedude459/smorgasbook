@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { RecipeReader } from "../../../core/ports/recipe-reader";
+import { withLittleThinking } from "../little-thinking.ts";
 import {
   answerRefused,
   answerTooLong,
@@ -46,18 +47,25 @@ export function openAnthropic(options: {
       }
       try {
         // In pieces, so that a long answer does not look like a lost connection
-        const answer = await client.messages
-          .stream(
-            {
-              model,
-              max_tokens: 32_000,
-              system: instructions,
-              messages,
-              output_config: { format: { type: "json_schema", schema } },
-            },
-            { signal },
-          )
-          .finalMessage();
+        const answer = await withLittleThinking(
+          { effort: "low" } as const,
+          (effort) =>
+            client.messages
+              .stream(
+                {
+                  model,
+                  max_tokens: 32_000,
+                  system: instructions,
+                  messages,
+                  output_config: {
+                    ...effort,
+                    format: { type: "json_schema", schema },
+                  },
+                },
+                { signal },
+              )
+              .finalMessage(),
+        );
         if (answer.stop_reason === "refusal") throw answerRefused();
         if (answer.stop_reason === "max_tokens") throw answerTooLong();
         return answer.content

@@ -6,6 +6,8 @@ export interface StandInAnswer {
   stopped?: "done" | "too-long" | "refused" | "broke-off";
   /** An error to give instead, as an HTTP status. */
   status?: number;
+  /** A word for which the service refuses a question that has it. */
+  unknownWord?: string;
 }
 
 /** What the adapter sent. */
@@ -95,7 +97,10 @@ export function makeAiService(speak: Speak, answer: StandInAnswer) {
       redirect: init?.redirect,
       body: JSON.parse(init?.body as string) as Record<string, unknown>,
     });
-    if (answer.status) {
+    const isRefused =
+      answer.unknownWord && String(init?.body).includes(answer.unknownWord);
+    const status = answer.status ?? (isRefused ? 400 : null);
+    if (status) {
       const error = {
         type: "made_up_error",
         code: "made_up_code",
@@ -103,7 +108,7 @@ export function makeAiService(speak: Speak, answer: StandInAnswer) {
       };
       return Response.json(
         { type: "error", error },
-        { status: answer.status, headers: { "x-should-retry": "false" } },
+        { status, headers: { "x-should-retry": "false" } },
       );
     }
     const events = speak(answer).map((event) => {

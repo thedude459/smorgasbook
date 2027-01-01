@@ -68,6 +68,20 @@ export function describeRecipeReader(
       ]);
     });
 
+    it("asks for little thinking, which costs the most", async () => {
+      const sent = serve({ pieces: ["{}"] });
+      await open().read({ ...request, signal: inTime() });
+      expect(JSON.stringify(sent[0]!.body)).toMatch(/effort":"low"/);
+    });
+
+    it("asks again without that if the model cannot be told", async () => {
+      const sent = serve({ pieces: ["{}"], unknownWord: "effort" });
+      const reply = await open().read({ ...request, signal: inTime() });
+      expect(reply).toBe("{}");
+      expect(sent).toHaveLength(2);
+      expect(log).not.toHaveBeenCalled();
+    });
+
     it("sends the photos nowhere else if the service redirects", async () => {
       const sent = serve({ pieces: ["{}"] });
       await open().read({ ...request, signal: inTime() });
