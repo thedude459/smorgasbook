@@ -9,6 +9,8 @@ export interface FormState {
    * a password.
    */
   typed?: Record<string, string>;
+  /** The password is right, but a code is needed too (ACC-10). */
+  needsCode?: boolean;
   /** What was done. */
   done?: string;
   /** Scans and photos to send next, after restoring their recipes. */

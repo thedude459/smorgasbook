@@ -56,7 +56,9 @@ test("signed-in people reach only what is theirs (SHR-1, SHR-2)", async ({
   for (const path of paths.filter((each) => !familyPaths.includes(each))) {
     expect((await open(outsider, path)).text, path).not.toMatch(secrets);
   }
-  expect((await open(outsider, "/people")).status).toBe(404);
+  for (const hostOnly of ["/people", "/account/codes"]) {
+    expect((await open(outsider, hostOnly)).status, hostOnly).toBe(404);
+  }
 
   for (const page of [owner, member, outsider]) await page.context().close();
 });

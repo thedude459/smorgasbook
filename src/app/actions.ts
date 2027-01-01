@@ -47,11 +47,13 @@ export async function join(_: FormState, form: FormData): Promise<FormState> {
 export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   return runForm("sign-in", form, async () => {
     const { accounts } = await openSite();
-    const session = await accounts.signIn(
-      field(form, "email"),
-      field(form, "password"),
-      await getAddress(),
-    );
+    const typed = {
+      email: field(form, "email"),
+      password: field(form, "password"),
+      code: field(form, "code"),
+    };
+    const session = await accounts.signIn(typed, await getAddress());
+    if (session === "needs-code") return { needsCode: true };
     await keepSession(session);
     const invitation = field(form, "invitation");
     return {
@@ -91,8 +93,7 @@ export async function resetPassword(
     const secret = field(form, "secret");
     const password = field(form, "newPassword");
     const { email } = await accounts.resetPassword(secret, password);
-    await keepSession(await accounts.signIn(email, password, null));
-    return { goTo: "/" };
+    return signInAgain(email, password, { goTo: "/" });
   });
 }
 
@@ -105,10 +106,56 @@ export async function changePassword(
     const person = requireSignedIn(await getPerson());
     const password = field(form, "newPassword");
     await accounts.changePassword(person, field(form, "password"), password);
-    await keepSession(await accounts.signIn(person.email, password, null));
-    return {
+    return signInAgain(person.email, password, {
       done: "Your password is changed. Any other devices are signed out.",
+    });
+  });
+}
+
+/** After a new password. Someone with a second step has to do it themselves. */
+async function signInAgain(
+  email: string,
+  password: string,
+  result: FormState & { goTo?: string },
+): Promise<FormState & { goTo?: string }> {
+  const { accounts } = await openSite();
+  const session = await accounts.signIn({ email, password }, null);
+  if (session === "needs-code") {
+    await forgetSession();
+    return { goTo: "/sign-in" };
+  }
+  await keepSession(session);
+  return result;
+}
+
+export async function turnOnSecondStep(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return runForm("turn-on-second-step", form, async () => {
+    const { accounts } = await openSite();
+    const typed = {
+      password: field(form, "password"),
+      key: field(form, "key"),
+      code: field(form, "code"),
     };
+    const session = (await getSessionSecret()) ?? "";
+    await accounts.turnOnSecondStep(await getPerson(), typed, session);
+    return { goTo: "/account" };
+  });
+}
+
+export async function turnOffSecondStep(
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return runForm("turn-off-second-step", form, async () => {
+    const { accounts } = await openSite();
+    await accounts.turnOffSecondStep(await getPerson(), {
+      password: field(form, "password"),
+      code: field(form, "code"),
+    });
+    return { goTo: "/account" };
   });
 }
 

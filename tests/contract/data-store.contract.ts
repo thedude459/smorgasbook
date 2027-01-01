@@ -306,6 +306,69 @@ export function describeDataStore(
       });
     });
 
+    describe("second steps (ACC-10)", () => {
+      async function turnOn() {
+        const { person } = await addHost();
+        const secondStep = {
+          personId: person.id,
+          key: "KEY",
+          lastStep: 60_000_000,
+          backupCodeHashes: ["one", "two"],
+        };
+        expect(await store.addSecondStep(secondStep)).toBe(true);
+        return secondStep;
+      }
+
+      it("keeps one for each person until it is removed", async () => {
+        const secondStep = await turnOn();
+        const { personId } = secondStep;
+        const found = { key: "KEY", backupCodesLeft: 2 };
+        expect(await store.findSecondStep(personId)).toEqual(found);
+        expect(await store.findSecondStep("nobody")).toBeNull();
+        const another = {
+          ...secondStep,
+          key: "OTHER",
+          backupCodeHashes: ["x"],
+        };
+        expect(await store.addSecondStep(another)).toBe(false);
+        expect(await store.findSecondStep(personId)).toEqual(found);
+
+        await store.removeSecondStep(personId);
+        await store.removeSecondStep(personId);
+        expect(await store.findSecondStep(personId)).toBeNull();
+        expect(await store.useBackupCode(personId, "one")).toBe(false);
+        expect(await store.addSecondStep(another)).toBe(true);
+      });
+
+      it("uses up each code once, also when two come together", async () => {
+        const { personId, lastStep } = await turnOn();
+        expect(await store.useCodeStep(personId, lastStep)).toBe(false);
+        const steps = await Promise.all([
+          store.useCodeStep(personId, lastStep + 2),
+          store.useCodeStep(personId, lastStep + 2),
+        ]);
+        expect(steps.sort()).toEqual([false, true]);
+        expect(await store.useCodeStep(personId, lastStep + 1)).toBe(false);
+        expect(await store.useCodeStep("nobody", lastStep + 3)).toBe(false);
+
+        const codes = await Promise.all([
+          store.useBackupCode(personId, "one"),
+          store.useBackupCode(personId, "one"),
+        ]);
+        expect(codes.sort()).toEqual([false, true]);
+        expect(await store.useBackupCode("nobody", "two")).toBe(false);
+        expect(await store.findSecondStep(personId)).toMatchObject({
+          backupCodesLeft: 1,
+        });
+      });
+
+      it("goes with the account (ACC-6)", async () => {
+        const { personId } = await turnOn();
+        await store.removePerson(personId);
+        expect(await store.findSecondStep(personId)).toBeNull();
+      });
+    });
+
     describe("families", () => {
       it("starts a family with an owner and a cookbook (FAM-1)", async () => {
         const host = await addHost();

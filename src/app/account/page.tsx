@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Your account" };
 
 export default async function AccountPage() {
   const person = await getSignedIn();
-  const { cookbooks } = await openSite();
+  const { accounts, cookbooks } = await openSite();
   const [own] = await cookbooks.list(person);
   return (
     <>
@@ -54,6 +54,9 @@ export default async function AccountPage() {
         <PasswordField label="Current password" />
         <NewPasswordField />
       </Form>
+      {person.isHost && (
+        <SecondStep codesLeft={await accounts.countBackupCodes(person)} />
+      )}
       <h2>Delete your account</h2>
       {person.isHost ? (
         <p>
@@ -79,6 +82,28 @@ export default async function AccountPage() {
         </details>
       )}
       {person.isHost && <Version />}
+    </>
+  );
+}
+
+/** Whether signing in takes a code too (ACC-10). */
+function SecondStep({ codesLeft }: { codesLeft: number | null }) {
+  const isOn = codesLeft !== null;
+  return (
+    <>
+      <h2>Codes from an app</h2>
+      <p>
+        {isOn
+          ? `On. Signing in takes a code from your authenticator app. You have ${codesLeft} of 10 backup codes left.`
+          : "As the host, you can help others back in and remove accounts. A code from an app on your phone keeps out someone who finds out your password."}
+      </p>
+      <ul className="links">
+        <li>
+          <Link href="/account/codes" prefetch={false}>
+            {isOn ? "Turn codes off, or change phones" : "Turn on codes"}
+          </Link>
+        </li>
+      </ul>
     </>
   );
 }
